@@ -3264,12 +3264,12 @@
           "value": "uniform",
           "declares_primary": true
         },
-        "checked_companion": false,
+        "checked_companion": true,
         "semantic_categories": [
           "operation"
         ],
         "fixed_shape_only": false,
-        "source_contract_sha256": "a169e721a3d4bfa3771b451e433ef021f79477341698c56003c30357ecf37b0a"
+        "source_contract_sha256": "cd7f1506883e0d22e41b3029f0f28973a92d255c6d68866e2b65e5bf00c3766f"
       },
       {
         "identity": "shift_left#v:=(v,sImm)@count_distribution=uniform",
@@ -3300,12 +3300,12 @@
           "value": "per_lane",
           "declares_primary": false
         },
-        "checked_companion": false,
+        "checked_companion": true,
         "semantic_categories": [
           "operation"
         ],
         "fixed_shape_only": false,
-        "source_contract_sha256": "ecb978b5c67c5c80e0e90c9264ee372aa4707636d7cbc9f9fa3a744b7353084c"
+        "source_contract_sha256": "494d9d15838501b43be09cbbc61656fec9cf8f037cfd510bacf0ca3e17436833"
       },
       {
         "identity": "shift_left[mask=pass_through]#v:=(m,v,sImm)@count_distribution=uniform",
@@ -3388,12 +3388,12 @@
           "value": "uniform",
           "declares_primary": true
         },
-        "checked_companion": false,
+        "checked_companion": true,
         "semantic_categories": [
           "operation"
         ],
         "fixed_shape_only": false,
-        "source_contract_sha256": "b24a76789d5633183943091838927f0298fd3ac4b9d56609215b677b4186150e"
+        "source_contract_sha256": "59872720b7abc8fbb074bd0b882f0967b8f9d8f0d40999dfbbafb1ab2574d9cc"
       },
       {
         "identity": "shift_right#v:=(v,sImm)@count_distribution=uniform",
@@ -3424,12 +3424,12 @@
           "value": "per_lane",
           "declares_primary": false
         },
-        "checked_companion": false,
+        "checked_companion": true,
         "semantic_categories": [
           "operation"
         ],
         "fixed_shape_only": false,
-        "source_contract_sha256": "5e1bf36b334a48eca4232d76a37405294d492915d9f42792d743025321d3d4cf"
+        "source_contract_sha256": "bb4e28dc54d1bbda47b03c17be041ec02e521f89e3eea2436d85afd63d0a77f8"
       },
       {
         "identity": "shift_right_imask#im:=(im,usize)",
@@ -4267,10 +4267,10 @@
     "public_api_baseline": {
       "path": "coverage/tsl-v1-public-api.json",
       "schema_version": 4,
-      "sha256": "2358c16e52c304a1c511ac7cf1b79d0264cb6ea996e0387ea3beccbe0856379c",
+      "sha256": "8b7c1a7151a08d967b16841dd563e11166b75b33db5b7d8a0f65244351e689a4",
       "exact_declaration_counts": {
-        "cpp": 9573,
-        "rust": 12957
+        "cpp": 9643,
+        "rust": 13151
       }
     }
   },

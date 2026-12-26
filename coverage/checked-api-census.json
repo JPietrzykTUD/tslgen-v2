@@ -1124,6 +1124,22 @@
       "family": "tooling_only"
     },
     {
+      "id": "tslc/src/tslc/value_tests/_render_rust_conversion.py|_differential|assert|68deb75fb8440e7a|0",
+      "path": "tslc/src/tslc/value_tests/_render_rust_conversion.py",
+      "owner": "_differential",
+      "kind": "assert",
+      "excerpt": "\"assert!(hw_out.0[i].lane_eq(ref_out.0[i]), \"",
+      "family": "tooling_only"
+    },
+    {
+      "id": "tslc/src/tslc/value_tests/_render_rust_conversion.py|_differential|assert|cdf80f68aab1e605|0",
+      "path": "tslc/src/tslc/value_tests/_render_rust_conversion.py",
+      "owner": "_differential",
+      "kind": "assert",
+      "excerpt": "f\" assert!(!mask_has_excess_bits(hw as u64, {case.lanes}), \"",
+      "family": "tooling_only"
+    },
+    {
       "id": "tslc/src/tslc/value_tests/_render_rust_conversion.py|_extension_extract|assert|df5e269c95f1d07f|0",
       "path": "tslc/src/tslc/value_tests/_render_rust_conversion.py",
       "owner": "_extension_extract",
@@ -1161,6 +1177,14 @@
       "owner": "_fixed_extension_repr_cast",
       "kind": "assert",
       "excerpt": "f\" for i in 0..{target_lanes} {{ assert!(out[i].lane_eq(expected[i]), \"",
+      "family": "tooling_only"
+    },
+    {
+      "id": "tslc/src/tslc/value_tests/_render_rust_conversion.py|_hardware_checked_precondition|assert|04e1e92f52b565fe|0",
+      "path": "tslc/src/tslc/value_tests/_render_rust_conversion.py",
+      "owner": "_hardware_checked_precondition",
+      "kind": "assert",
+      "excerpt": "f\" assert!(matches!(result, Err({rust_precondition_error(checked.error)})), \"",
       "family": "tooling_only"
     },
     {
@@ -1749,7 +1773,7 @@
         "raw_memory",
         "raw_pointer"
       ],
-      "implementation_count": 26,
+      "implementation_count": 28,
       "family": "selected_memory_contract",
       "checked_source_status": "declared",
       "preconditions": [

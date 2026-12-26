@@ -110,7 +110,7 @@ The exact callable-family records below are projected from
 `coverage/tsl-v1-public-api.json`; generated projects also carry their
 scope-exact backend declaration manifests.
 
-Public-API baseline SHA-256: `2358c16e52c304a1c511ac7cf1b79d0264cb6ea996e0387ea3beccbe0856379c`.
+Public-API baseline SHA-256: `8b7c1a7151a08d967b16841dd563e11166b75b33db5b7d8a0f65244351e689a4`.
 
 ### Primitive callable families
 
@@ -266,16 +266,16 @@ Public-API baseline SHA-256: `2358c16e52c304a1c511ac7cf1b79d0264cb6ea996e0387ea3
 | `set_mask_lane#m:=(m,usize,usize)` | yes | no | operation |
 | `set_undef[value=undef]#v:=()` | no | no | not yet annotated |
 | `set_zero[value=zero]#v:=()` | no | no | operation |
-| `shift_left#v:=(v,s)@count_distribution=uniform:primary` | no | no | operation |
+| `shift_left#v:=(v,s)@count_distribution=uniform:primary` | yes | no | operation |
 | `shift_left#v:=(v,sImm)@count_distribution=uniform` | no | no | operation |
-| `shift_left#v:=(v,v)@count_distribution=per_lane` | no | no | operation |
+| `shift_left#v:=(v,v)@count_distribution=per_lane` | yes | no | operation |
 | `shift_left[mask=pass_through]#v:=(m,v,sImm)@count_distribution=uniform` | no | no | operation |
 | `shift_left_imask#im:=(im,usize)` | no | no | not yet annotated |
 | `shift_left_wrapping#v:=(v,s)@count_distribution=uniform:primary` | no | no | operation, shift |
 | `shift_left_wrapping#v:=(v,v)@count_distribution=per_lane` | no | no | operation, shift |
-| `shift_right#v:=(v,s)@count_distribution=uniform:primary` | no | no | operation |
+| `shift_right#v:=(v,s)@count_distribution=uniform:primary` | yes | no | operation |
 | `shift_right#v:=(v,sImm)@count_distribution=uniform` | no | no | operation |
-| `shift_right#v:=(v,v)@count_distribution=per_lane` | no | no | operation |
+| `shift_right#v:=(v,v)@count_distribution=per_lane` | yes | no | operation |
 | `shift_right_imask#im:=(im,usize)` | no | no | not yet annotated |
 | `shift_right_wrapping#v:=(v,s)@count_distribution=uniform:primary` | no | no | operation, shift |
 | `shift_right_wrapping#v:=(v,v)@count_distribution=per_lane` | no | no | operation, shift |
