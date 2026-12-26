@@ -67,6 +67,29 @@ TSL_FORCE_INLINE Arg& scalar_or_register_arg(Arg& arg, ...) noexcept {
     return arg;
 }
 
+// Unevaluated: whether `scalar_or_register_arg` treats the argument as a scalar.
+template <class Vec, class Arg>
+auto is_scalar_argument(Arg& arg, int)
+    -> decltype(scalar_argument_conversion_probe<Vec>(arg), std::true_type{});
+
+template <class Vec, class Arg>
+std::false_type is_scalar_argument(Arg& arg, ...);
+
+// Reads the count as the caller passed it: narrowing it to the lane type first
+// could turn an invalid count into a valid one.
+template <class Vec, class Count>
+TSL_FORCE_INLINE bool scalar_shift_count_in_range(Count const& count) noexcept {
+    constexpr std::size_t lane_bits = 8 * sizeof(typename Vec::base_type);
+    if constexpr (std::is_integral_v<Count>) {
+        return static_cast<std::uint64_t>(count) < lane_bits;
+    } else if constexpr (std::is_floating_point_v<Count>) {
+        return count >= Count{0} && count < static_cast<Count>(lane_bits);
+    } else {
+        return scalar_shift_count_in_range<Vec>(
+            static_cast<typename Vec::base_type>(count));
+    }
+}
+
 }  // namespace detail
 
 // Type-punning bit reinterpret (`cast<bitcast>`): copy the object representation into a

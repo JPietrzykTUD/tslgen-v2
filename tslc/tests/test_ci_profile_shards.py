@@ -198,7 +198,7 @@ def test_generated_profile_shards_preserve_exhaustive_and_coexistence_lanes(
     values_workflow = Path(".github/workflows/generated-values.yml").read_text(
         encoding="utf-8"
     )
-    assert 'quality_args+=(--quality)' in values_workflow
+    assert 'test_args+=(--quality --fuzz)' in values_workflow
     assert 'TSLC_QEMU_RISCV64="/usr/bin/qemu-riscv64"' in values_workflow
     assert "vlen=256,elen=64" not in values_workflow
     assert "timeout --signal=KILL 60s /usr/bin/qemu-riscv64" not in values_workflow

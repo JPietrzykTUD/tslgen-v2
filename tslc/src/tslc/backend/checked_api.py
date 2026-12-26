@@ -321,7 +321,20 @@ def checked_api_plan(
             continue
         mask_name: str | None = None
         mask_index: int | None = None
-        check_requirements = descriptor.check_primitives
+        # Fixed and scalable specializations of one family may answer with different providers.
+        provider_sets = tuple(
+            requirements
+            for requirements in (
+                descriptor.check_primitives,
+                descriptor.scalable_check_primitives,
+            )
+            if requirements
+            and all(item in primitive_providers for item in requirements)
+        )
+        check_requirements = (
+            tuple(item for requirements in provider_sets for item in requirements)
+            or descriptor.check_primitives
+        )
         if first.mask_policy is not None and descriptor.masked_check_primitives:
             mask_indexes = tuple(
                 index for index, kind in enumerate(first.param_kinds) if kind == "m"
@@ -357,6 +370,10 @@ def checked_api_plan(
             binding = precondition.arithmetic_binding(ArithmeticOperandRole.DIVISOR)
             if binding is None:
                 raise ValueError("divisor precondition has no resolved divisor binding")
+        elif precondition.kind is PreconditionKind.SHIFT_COUNT_IN_RANGE:
+            binding = precondition.binding(OperandRole.COUNT)
+            if binding is None:
+                raise ValueError("shift-count precondition has no resolved count binding")
         elif precondition.kind is PreconditionKind.EQUAL_LANE_COUNT:
             binding = precondition.binding(OperandRole.PRIMARY)
             if binding is None:

@@ -27,6 +27,9 @@ from tslc.value_tests._pattern_base import (
     _BasePattern,
     PointerLayoutCasePlanBuilder,
     ValueTestCaseContext,
+    ValueTestFuzzContext,
+    hardware_differential_cases,
+    hardware_fuzz_cases,
 )
 from tslc.value_tests.model import ValueTestCasePlan
 from tslc.value_tests.param_layouts import unsupported_param_layout_reason
@@ -232,6 +235,7 @@ class _MaskedPointerStorePattern(_BasePattern):
             context.specs,
         )
         plans = [plan] if plan is not None else []
+        plans.extend(hardware_differential_cases(context))
         plans.extend(
             scalable_masked_pointer_store_cases(
                 context.emitted_name,
@@ -244,6 +248,9 @@ class _MaskedPointerStorePattern(_BasePattern):
             )
         )
         return tuple(plans)
+
+    def fuzz_cases(self, context: ValueTestFuzzContext) -> tuple[ValueTestCasePlan, ...]:
+        return hardware_fuzz_cases(context)
 
 
 class _PointerFreePattern(_BasePattern):

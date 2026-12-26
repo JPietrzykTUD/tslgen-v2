@@ -251,6 +251,12 @@ COMPARE_EQUAL_REQUIREMENT = PrimitiveProviderRequirement(
     ("v", "v"),
     (OperandRole.PRIMARY, OperandRole.SECONDARY),
 )
+COMPARE_LESS_REQUIREMENT = PrimitiveProviderRequirement(
+    PrimitiveOperation.COMPARE_LESS,
+    "m",
+    ("v", "v"),
+    (OperandRole.PRIMARY, OperandRole.SECONDARY),
+)
 MASK_AND_REQUIREMENT = PrimitiveProviderRequirement(
     PrimitiveOperation.MASK_AND,
     "m",
@@ -286,6 +292,12 @@ VECTOR_ZERO_REQUIREMENT = PrimitiveProviderRequirement(
     "v",
     (),
     (),
+)
+VECTOR_SPLAT_REQUIREMENT = PrimitiveProviderRequirement(
+    PrimitiveOperation.VECTOR_SPLAT,
+    "v",
+    ("s",),
+    (OperandRole.VALUE,),
 )
 VECTOR_FROM_ARRAY_REQUIREMENT = PrimitiveProviderRequirement(
     PrimitiveOperation.VECTOR_FROM_ARRAY,
@@ -412,6 +424,7 @@ def operand_role_values() -> tuple[str, ...]:
 
 __all__ = (
     "COMPARE_EQUAL_REQUIREMENT",
+    "COMPARE_LESS_REQUIREMENT",
     "COMPACTED_VECTOR_STORE_REQUIREMENT",
     "CONTIGUOUS_MASKED_VECTOR_STORE_REQUIREMENT",
     "CONTIGUOUS_VECTOR_LOAD_REQUIREMENT",
@@ -433,6 +446,7 @@ __all__ = (
     "ResolvedPrimitiveProvider",
     "RUNTIME_LANE_EXTRACT_REQUIREMENT",
     "VECTOR_FROM_ARRAY_REQUIREMENT",
+    "VECTOR_SPLAT_REQUIREMENT",
     "VECTOR_TO_ARRAY_REQUIREMENT",
     "VECTOR_ZERO_REQUIREMENT",
     "operand_role_values",

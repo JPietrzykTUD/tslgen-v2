@@ -8,6 +8,7 @@ from typing import Protocol
 from tslc.catalog.model import Catalog, Primitive, TestCase
 from tslc.catalog.signatures import parse_signature
 from tslc.lower.lowerer import LoweredSpecialization
+from tslc.value_tests._case_conversion import differential_cases, differential_fuzz_cases
 from tslc.value_tests.model import (
     HarnessPrimitiveNames,
     ValueTestBackendSupport,
@@ -113,6 +114,46 @@ class _BasePattern:
         return ()
 
 
+def hardware_differential_cases(
+    context: ValueTestCaseContext,
+    specs: tuple[LoweredSpecialization, ...] | None = None,
+) -> tuple[ValueTestCasePlan, ...]:
+    """Run one authored case on each matching hardware extension, not only on ``generic``."""
+
+    if not (context.backend.supports_differential and context.harness.round_trip_ready):
+        return ()
+    return tuple(
+        differential_cases(
+            context.emitted_name,
+            context.index,
+            context.case,
+            context.specs if specs is None else specs,
+            context.catalog,
+            context.harness,
+            context.backend.backend_id,
+        )
+    )
+
+
+def hardware_fuzz_cases(context: ValueTestFuzzContext) -> tuple[ValueTestCasePlan, ...]:
+    """Random-input differential cases; independent of authored tests, so even an untested
+    primitive gets a runtime hardware-vs-generic sweep."""
+
+    if not (context.backend.supports_differential and context.harness.round_trip_ready):
+        return ()
+    return tuple(
+        differential_fuzz_cases(
+            context.emitted_name,
+            context.specs,
+            context.catalog,
+            context.harness,
+            context.backend.backend_id,
+            primitive=context.primitive,
+            iterations=context.iterations,
+        )
+    )
+
+
 def unplanned_case_reason(
     pattern: ValueTestPattern | None,
     planned: tuple[ValueTestCasePlan, ...],
@@ -130,5 +171,7 @@ __all__ = (
     "ValueTestFuzzContext",
     "ValueTestPattern",
     "_BasePattern",
+    "hardware_differential_cases",
+    "hardware_fuzz_cases",
     "unplanned_case_reason",
 )

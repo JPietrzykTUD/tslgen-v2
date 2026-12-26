@@ -886,6 +886,8 @@ def test_rust_algorithm_helper_is_shipped_with_profile_mappings(
         "load_mask_checked",
         "load_maskz_checked",
         "set_mask_lane_checked",
+        "shift_left_checked",
+        "shift_right_checked",
         "store_checked",
         "store_mask_checked",
     }

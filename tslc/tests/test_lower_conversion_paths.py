@@ -404,22 +404,16 @@ def test_wasm_pack_memory_paths_compose_lane_primitives(
         assert "for " not in lowered.body_text
 
 
-@pytest.mark.parametrize(
-    ("primitive", "lane_primitive"),
-    [("compress_store", "extract_value"), ("expand_load", "insert_value")],
-)
 @pytest.mark.parametrize("type_tag", ["ui8", "ui32", "f32", "f64"])
-def test_neon_pack_memory_paths_compose_lane_primitives(
+def test_neon_expand_load_composes_lane_primitives(
     catalog: Catalog,
     machine_profiles,
-    primitive: str,
-    lane_primitive: str,
     type_tag: str,
 ) -> None:
     slot = next(
         selected
         for selected in Selector()
-        .select_profile(catalog, machine_profiles["neon"], primitive, (type_tag,))
+        .select_profile(catalog, machine_profiles["neon"], "expand_load", (type_tag,))
         .selected
         if selected.extension.name == "neon"
     )
@@ -430,7 +424,7 @@ def test_neon_pack_memory_paths_compose_lane_primitives(
         ).specialization
 
         assert lowered is not None
-        assert lane_primitive in lowered.body_text
+        assert "insert_value" in lowered.body_text
         assert "vgetq_lane" not in lowered.body_text
         assert "vsetq_lane" not in lowered.body_text
         assert "to_integral" in lowered.body_text
@@ -441,10 +435,10 @@ def test_neon_pack_memory_paths_compose_lane_primitives(
 
 @pytest.mark.parametrize(
     ("profile", "extension"),
-    [("sse2", "sse"), ("avx2", "avx2")],
+    [("sse2", "sse"), ("avx2", "avx2"), ("neon", "neon")],
 )
 @pytest.mark.parametrize("type_tag", ["ui8", "si32", "f32", "f64"])
-def test_x86_compress_store_uses_typed_register_lane_extraction(
+def test_compress_store_packs_lanes_and_stores_exactly_the_active_ones(
     catalog: Catalog,
     machine_profiles,
     profile: str,
@@ -465,8 +459,39 @@ def test_x86_compress_store_uses_typed_register_lane_extraction(
         ).specialization
 
         assert lowered is not None
-        assert "extract_value" in lowered.body_text
-        assert "to_integral" in lowered.body_text
-        assert "to_array" not in lowered.body_text
-        assert "from_array" not in lowered.body_text
-        assert "for " not in lowered.body_text
+        body = lowered.body_text
+        assert "compress" in body
+        assert "store_prefix(" in body
+        # One test for an empty mask, and no work or branch per lane.
+        assert body.count("if ") == 1
+        assert "extract_value" not in body
+        assert "for " not in body
+
+
+@pytest.mark.parametrize(
+    ("profile", "expected"),
+    [
+        ("avx2", "low_mask = extract::<"),
+        ("skylake", "extract_imask::<"),
+        ("icelake_rockerlake", "_mm256_mask_compressstoreu_epi8("),
+    ],
+)
+def test_avx2_byte_compress_store_follows_the_mask_representation(
+    catalog: Catalog,
+    machine_profiles,
+    profile: str,
+    expected: str,
+) -> None:
+    slot = next(
+        selected
+        for selected in Selector()
+        .select_profile(catalog, machine_profiles[profile], "compress_store", ("ui8",))
+        .selected
+        if selected.extension.isa_name == "avx2"
+    )
+    lowered = Lowerer().lower(
+        slot, catalog, create_backend_dialect(catalog, "rust")
+    ).specialization
+
+    assert lowered is not None
+    assert expected in lowered.body_text

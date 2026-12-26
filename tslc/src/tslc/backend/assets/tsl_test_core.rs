@@ -50,3 +50,9 @@ impl LaneEq for f64 {
 pub fn mask_bit(mask: u64, index: usize) -> bool {
     (mask >> index) & 1 != 0
 }
+
+/// Whether an integer-bitset mask sets any bit above its lane count.
+#[inline]
+pub fn mask_has_excess_bits(mask: u64, lanes: usize) -> bool {
+    lanes < 64 && mask >> lanes != 0
+}

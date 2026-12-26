@@ -2,9 +2,31 @@
 
 from __future__ import annotations
 
+from tslc.value_tests.case_components import (
+    ValueTestCheckedPrecondition,
+    ValueTestInvalidPreconditionValue,
+)
 from tslc.value_tests.lane_math import runtime_tile_index
 from tslc.value_tests.literals import cpp_literal, cpp_literal_list
 from tslc.value_tests.model import ValueTestCasePlan
+
+
+def replace_invalid_argument(
+    args: list[str],
+    checked: ValueTestCheckedPrecondition,
+    *,
+    vector: str = "Vec",
+) -> None:
+    """Substitute a target-spelled invalid value; other strategies edit the inputs."""
+
+    invalid = {
+        ValueTestInvalidPreconditionValue.LANE_COUNT: f"{vector}::lane_count()",
+        ValueTestInvalidPreconditionValue.SIZE_MAX: (
+            "std::numeric_limits<std::size_t>::max()"
+        ),
+    }.get(checked.invalid_value)
+    if invalid is not None:
+        args[checked.parameter_index] = invalid
 
 
 def append_call_args(lines: list[str], case: ValueTestCasePlan) -> list[str]:
@@ -247,6 +269,7 @@ __all__ = (
     "cast_literal_list",
     "cpp_string_literal",
     "render_extension_test_template",
+    "replace_invalid_argument",
     "scalable_header",
     "scalable_mask_check",
     "scalable_mask_from_bits",

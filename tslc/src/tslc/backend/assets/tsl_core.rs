@@ -45,6 +45,8 @@ pub enum ImplementationState {
     @{precondition_error_variant_address_overflow},
     /// Source and target SIMD types have different logical lane counts.
     @{precondition_error_variant_lane_count_mismatch},
+    /// A shift count is negative or not smaller than the lane width.
+    @{precondition_error_variant_shift_count_out_of_range},
 }
 
 mod checked_integer_lane_sealed {
@@ -307,6 +309,7 @@ pub mod detail {
         pub use super::super::mask::{
             clz, compress_lane_indices, ctz, imask_extract, imask_insert, popcount,
         };
+        pub use super::super::memory::store_prefix;
         pub use super::super::scalar::{
             arith_add, arith_div, arith_mul, arith_rem, arith_sub, lane_get_unchecked,
             lane_set_unchecked, saturating_cast_value, scalar_as_cast_value,

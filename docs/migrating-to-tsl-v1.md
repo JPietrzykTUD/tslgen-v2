@@ -48,6 +48,13 @@ Internal `raw_memory` alone is not a public unsafe reason. The public marker
 comes from `caller_unsafe`, such as raw-pointer validity or a typed catastrophic
 precondition.
 
+`shift_left` and `shift_right` with a runtime count follow the same rule. A valid
+count is nonnegative and smaller than the lane width, and the ordinary call does
+not check it. Pre-v1 code that relied on a large count producing zero or a sign
+fill must use `shift_left_checked` or `shift_right_checked`, or the `*_wrapping`
+forms, which accept every count and reduce it modulo the lane width. In Rust the
+ordinary forms are `unsafe fn`. Compile-time counts are unaffected.
+
 Do not mechanically invent a checked twin where none is generated. Mask-layout
 loads/stores, deallocation, raw memory copy, and pointer-indexed narrow gather
 currently need ownership/layout information that their bare-pointer signatures

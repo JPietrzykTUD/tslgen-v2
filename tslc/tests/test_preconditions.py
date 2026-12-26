@@ -403,6 +403,43 @@ def test_runtime_division_families_declare_nonzero_precondition(
     } == {(PreconditionKind.ACTIVE_DIVISOR_NONZERO,)}
 
 
+@pytest.mark.parametrize("primitive_name", ("shift_left", "shift_right"))
+def test_only_runtime_shift_counts_declare_the_range_precondition(
+    catalog: Catalog, primitive_name: str
+) -> None:
+    declared = {
+        primitive.signature: tuple(item.kind for item in primitive.preconditions)
+        for primitive in catalog.primitives_named(primitive_name, unmasked=False)
+    }
+
+    assert declared["v:=(v,s)"] == (PreconditionKind.SHIFT_COUNT_IN_RANGE,)
+    assert declared["v:=(v,v)"] == (PreconditionKind.SHIFT_COUNT_IN_RANGE,)
+    assert declared["v:=(v,sImm)"] == ()
+    # The wrapping forms accept every count, so they have nothing to check.
+    assert all(
+        primitive.preconditions == ()
+        for primitive in catalog.primitives_named(
+            f"{primitive_name}_wrapping", unmasked=False
+        )
+    )
+
+
+def test_runtime_shift_count_precondition_rejects_compile_time_immediate() -> None:
+    _parsed, _catalog, diagnostics = _build(
+        "prim<v:=(v,sImm)> shift(data, count):\n"
+        "  operation shift_left\n"
+        "  operand_roles:\n"
+        "    primary data\n"
+        "    count count\n"
+        "  preconditions [shift_count_in_range]\n"
+    )
+
+    assert any(
+        item.code == "TSL-CATALOG-PRECONDITION-STATIC-OPERAND"
+        for item in diagnostics
+    )
+
+
 def test_memory_preconditions_bind_the_typed_memory_operand_and_payload() -> None:
     source = (
         "prim<v:=cptr>[aligned=*] read(ptr):\n"

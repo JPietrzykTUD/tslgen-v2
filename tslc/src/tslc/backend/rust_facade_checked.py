@@ -12,9 +12,11 @@ from tslc.backend.precondition_error_rendering import rust_precondition_error
 from tslc.backend.rust_api_arms import RustComprehensivePrivateImplementationArm
 from tslc.backend.rust_api_model import RustComprehensiveMethod, RustFacadeParameter
 from tslc.backend.rust_api_kinds import RustFacadeParameterPlacement
+from tslc.backend.rust_checked_primitives import rust_shift_count_range
 from tslc.backend.rust_translation import rust_raw_identifier
 from tslc.catalog.memory import MemoryAccess, MemoryAddressing, MemoryPayloadExtent
 from tslc.catalog.preconditions import PreconditionErrorKind, PreconditionKind
+from tslc.catalog.scalar_types import SCALAR_TYPE_INFOS, ScalarTypeInfo
 from tslc.lower.model import LoweredSpecialization
 
 
@@ -116,6 +118,11 @@ def rust_checked_guards(
                     )
                 )
             continue
+        if condition.kind is PreconditionKind.SHIFT_COUNT_IN_RANGE:
+            guards.append(
+                _shift_count_guard(method, condition, element, error, indent)
+            )
+            continue
         if condition.kind is PreconditionKind.CONTIGUOUS_MEMORY_EXTENT:
             memory = _checked_parameter_expression(
                 method, condition.parameter_name
@@ -202,6 +209,31 @@ def rust_checked_guards(
     return tuple(guards)
 
 
+def _shift_count_guard(
+    method: RustComprehensiveMethod,
+    condition: CheckedConditionPlan,
+    element: str,
+    error: str,
+    indent: str,
+) -> str:
+    parameter = _checked_parameter(method, condition.parameter_name)
+    count = _checked_parameter_expression(method, condition.parameter_name)
+    in_range = rust_shift_count_range(_element_info(element))
+    invalid = (
+        f"{count}.to_array().iter().any(|count| !{in_range}.contains(count))"
+        if parameter.kind == "v"
+        else f"!{in_range}.contains(&{count})"
+    )
+    return f"{indent}if {invalid} {{ return Err({error}); }}"
+
+
+def _element_info(element: str) -> ScalarTypeInfo:
+    for info in SCALAR_TYPE_INFOS.values():
+        if info.documentation_short_label == element:
+            return info
+    raise ValueError(f"checked Rust facade needs a concrete element, not {element!r}")
+
+
 def rust_checked_memory_alignment_condition(
     conditions: tuple[CheckedConditionPlan, ...],
 ) -> CheckedConditionPlan | None:
@@ -273,16 +305,24 @@ def _checked_memory_extent(
     raise ValueError("checked Rust facade requires one memory payload extent")
 
 
-def _checked_parameter_expression(
+def _checked_parameter(
     method: RustComprehensiveMethod,
     source_name: str,
-) -> str:
+) -> RustFacadeParameter:
     parameter = next(
         (item for item in method.parameters if item.source_name == source_name),
         None,
     )
     if parameter is None:
         raise ValueError(f"checked facade parameter {source_name!r} is unresolved")
+    return parameter
+
+
+def _checked_parameter_expression(
+    method: RustComprehensiveMethod,
+    source_name: str,
+) -> str:
+    parameter = _checked_parameter(method, source_name)
     if parameter.placement is RustFacadeParameterPlacement.RECEIVER:
         return "self"
     return _identifier(parameter.public_name)

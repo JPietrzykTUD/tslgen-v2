@@ -4,6 +4,7 @@
 #include "tsl_core_detail_types.hpp"
 
 #include <cstdlib>
+#include <cstring>
 #include <limits>
 #include <type_traits>
 
@@ -133,5 +134,48 @@ template <class Idx>
 inline std::size_t idx_offset(Idx index, std::size_t scale) {
     return static_cast<std::size_t>(index) * scale;
 }
+
+namespace detail::helpers {
+
+// Copy the leading `bytes` with two overlapping `Block`-sized copies when at least one block
+// is due. Otherwise both copies land in a scratch block, so the size never needs a branch.
+template <std::size_t Block>
+inline void store_prefix_step(unsigned char *out, const unsigned char *lanes, std::size_t bytes) {
+    unsigned char scratch[Block];
+    const bool due = bytes >= Block;
+    unsigned char *target = due ? out : scratch;
+    const std::size_t last = due ? bytes - Block : 0;
+    std::memcpy(target, lanes, Block);
+    std::memcpy(target + last, lanes + last, Block);
+}
+
+// Store the first `count` lanes and touch no memory beyond them. Each step covers the sizes
+// from one block to two, so halving the block down to one lane covers every count.
+template <class T, std::size_t Lanes, std::size_t Align>
+inline void store_prefix(T *out, const array_type<T, Lanes, Align> &lanes, std::size_t count) {
+    constexpr std::size_t total = Lanes * sizeof(T);
+    static_assert(total <= 64, "store_prefix covers registers of up to 512 bits");
+    unsigned char *target = reinterpret_cast<unsigned char *>(out);
+    const unsigned char *source = reinterpret_cast<const unsigned char *>(lanes.data());
+    const std::size_t bytes = count * sizeof(T);
+    if constexpr (total > 32) {
+        store_prefix_step<32>(target, source, bytes);
+    }
+    if constexpr (total > 16) {
+        store_prefix_step<16>(target, source, bytes);
+    }
+    store_prefix_step<8>(target, source, bytes);
+    if constexpr (sizeof(T) <= 4) {
+        store_prefix_step<4>(target, source, bytes);
+    }
+    if constexpr (sizeof(T) <= 2) {
+        store_prefix_step<2>(target, source, bytes);
+    }
+    if constexpr (sizeof(T) == 1) {
+        store_prefix_step<1>(target, source, bytes);
+    }
+}
+
+}  // namespace detail::helpers
 
 }  // namespace tsl

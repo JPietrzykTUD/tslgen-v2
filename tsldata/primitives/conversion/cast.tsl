@@ -772,7 +772,7 @@ prim<v:=v>[cast=convert] cast(data):
                      let<type>(FloatVec, vector::as_base(f32));
                      var<const_infer>(signed_data, call<primitive=reinterpret[Vec, SignedVec]>(data));
                      var<const_infer>(output, call<primitive=@self[SignedVec, f32]>(signed_data));
-                     var<const_infer>(sign_mask, call<primitive=shift_right[SignedVec, true]>(signed_data, 31));
+                     var<const_infer>(sign_mask, call<primitive=shift_right[SignedVec, true], discharge[shift_count_in_range]>(signed_data, 31));
                      var<const_infer>(correction_bits, call<primitive=binary_and[SignedVec]>(
                        sign_mask,
                        call<primitive=set1[SignedVec]>(cast<static>(si32, 0x4f800000))
@@ -801,7 +801,7 @@ prim<v:=v>[cast=convert] cast(data):
                      var<const_infer>(low, call<primitive=extract[Vec, sse, 0]>(data));
                      var<const_infer>(signed_low, call<primitive=reinterpret[LowVec, LowSignedVec]>(low));
                      var<const_infer>(output, intrin<_mm256_cvtepi32_pd>(signed_low));
-                     var<const_infer>(sign_mask, call<primitive=shift_right[LowSignedVec, true]>(signed_low, 31));
+                     var<const_infer>(sign_mask, call<primitive=shift_right[LowSignedVec, true], discharge[shift_count_in_range]>(signed_low, 31));
                      var<const_infer>(wide_mask, intrin<_mm256_cvtepi32_epi64>(sign_mask));
                      var<const_infer>(correction, call<primitive=mul[FloatVec]>(
                        call<primitive=reinterpret[WideSignedVec, FloatVec]>(wide_mask),
@@ -851,7 +851,7 @@ prim<v:=v>[cast=convert] cast(data):
                        call<primitive=reinterpret[Vec, DwordVec]>(magic_i_lo)
                      ));
                      var<const_infer>(v_lo, call<primitive=reinterpret[DwordVec, Vec]>(v_lo_words));
-                     var<infer>(v_hi, call<primitive=shift_right[Vec, false]>(data, 32));
+                     var<infer>(v_hi, call<primitive=shift_right[Vec, false], discharge[shift_count_in_range]>(data, 32));
                     v_hi = call<primitive=binary_xor[Vec]>(v_hi, magic_i_hi32);
                      var<const_infer>(v_hi_dbl, call<primitive=sub[FloatVec]>(
                        call<primitive=reinterpret[Vec, FloatVec]>(v_hi),
@@ -875,7 +875,7 @@ prim<v:=v>[cast=convert] cast(data):
                        call<primitive=reinterpret[Vec, DwordVec]>(magic_i_lo)
                      ));
                      var<const_infer>(v_lo, call<primitive=reinterpret[DwordVec, Vec]>(v_lo_words));
-                     var<infer>(v_hi, call<primitive=shift_right[Vec, false]>(data, 32));
+                     var<infer>(v_hi, call<primitive=shift_right[Vec, false], discharge[shift_count_in_range]>(data, 32));
                     v_hi = call<primitive=binary_xor[Vec]>(v_hi, magic_i_hi32);
                      var<const_infer>(v_hi_dbl, call<primitive=sub[FloatVec]>(
                        call<primitive=reinterpret[Vec, FloatVec]>(v_hi),
@@ -1115,7 +1115,7 @@ prim<v:=v>[cast=convert] cast(data):
                      let<type>(FloatVec, vector::as_base(f32));
                      var<const_infer>(signed_data, call<primitive=reinterpret[Vec, SignedVec]>(data));
                      var<const_infer>(output, call<primitive=@self[SignedVec, f32]>(signed_data));
-                     var<const_infer>(sign_mask, call<primitive=shift_right[SignedVec, true]>(signed_data, 31));
+                     var<const_infer>(sign_mask, call<primitive=shift_right[SignedVec, true], discharge[shift_count_in_range]>(signed_data, 31));
                      var<const_infer>(correction_bits, call<primitive=binary_and[SignedVec]>(
                        sign_mask,
                        call<primitive=set1[SignedVec]>(cast<static>(si32, 0x4f800000))
@@ -1141,7 +1141,7 @@ prim<v:=v>[cast=convert] cast(data):
                      let<type>(FloatVec, vector::as_base(f64));
                      var<const_infer>(signed_data, call<primitive=reinterpret[Vec, SignedVec]>(data));
                      var<const_infer>(output, intrin<_mm_cvtepi32_pd>(signed_data));
-                     var<const_infer>(sign_mask, call<primitive=shift_right[SignedVec, true]>(signed_data, 31));
+                     var<const_infer>(sign_mask, call<primitive=shift_right[SignedVec, true], discharge[shift_count_in_range]>(signed_data, 31));
                      var<const_infer>(correction, call<primitive=mul[FloatVec]>(
                        intrin<_mm_cvtepi32_pd>(sign_mask),
                        call<primitive=set1[FloatVec]>(4294967296.0)
@@ -1188,7 +1188,7 @@ prim<v:=v>[cast=convert] cast(data):
                        call<primitive=to_mask[HalfwordVec]>(0x33),
                        call<primitive=set_zero[HalfwordVec]>(),
                        call<primitive=reinterpret[WordVec, HalfwordVec]>(
-                         call<primitive=shift_right[WordVec, true]>(words, 16)
+                         call<primitive=shift_right[WordVec, true], discharge[shift_count_in_range]>(words, 16)
                        )
                      ));
                      var<const_infer>(x_h, call<primitive=add[BitVec]>(
@@ -1221,7 +1221,7 @@ prim<v:=v>[cast=convert] cast(data):
                      let<type>(FloatVec, vector::as_base(f64));
                      var<const_infer>(bits, call<primitive=reinterpret[Vec, BitVec]>(data));
                      var<const_infer>(x_h, call<primitive=binary_or[BitVec]>(
-                       call<primitive=shift_right[BitVec, false]>(bits, 32),
+                       call<primitive=shift_right[BitVec, false], discharge[shift_count_in_range]>(bits, 32),
                        call<primitive=reinterpret[FloatVec, BitVec]>(
                          call<primitive=set1[FloatVec]>(19342813113834066795298816.)
                        )

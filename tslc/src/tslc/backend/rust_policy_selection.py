@@ -7,18 +7,18 @@ from collections import Counter
 from dataclasses import dataclass, replace
 from typing import Literal
 
-from tslc.backend.checked_api import (
-    CheckedConditionPlan,
-    applicable_checked_condition,
-)
+from tslc.backend.checked_api import CheckedConditionPlan
 from tslc.backend.emitted_profile import EmittedProfile
+from tslc.backend.rust_checked_primitives import (
+    TRAIT_PRECONDITION_KINDS,
+    trait_precondition_condition,
+)
 from tslc.backend.rust_policy_manifest import (
     RustPolicyManifest,
     RustPolicySelectionPilot,
 )
 from tslc.benchmark.identity import specialization_key
 from tslc.benchmark.model import SpecializationKey
-from tslc.catalog.preconditions import PreconditionKind
 from tslc.catalog.model import Extension
 from tslc.diagnostics import Diagnostic
 from tslc.lower.lowerer import LoweredSpecialization
@@ -66,11 +66,10 @@ class RustPolicySelection:
             raise ValueError("Rust policy selections require a pilot ID")
         if (
             self.checked_precondition is not None
-            and self.checked_precondition.kind
-            is not PreconditionKind.ACTIVE_DIVISOR_NONZERO
+            and self.checked_precondition.kind not in TRAIT_PRECONDITION_KINDS
         ):
             raise ValueError(
-                "Rust policy selections only forward active-divisor checks"
+                "Rust policy selections only forward trait-checked preconditions"
             )
 
 
@@ -302,9 +301,8 @@ def plan_rust_policy_selection(
                     spec,
                     candidate_ids,
                 )[0].pilot_id,
-                checked_precondition=applicable_checked_condition(
-                    by_primitive[key.primitive_name],
-                    PreconditionKind.ACTIVE_DIVISOR_NONZERO,
+                checked_precondition=trait_precondition_condition(
+                    by_primitive[key.primitive_name]
                 ),
             )
             selections.append(selection)

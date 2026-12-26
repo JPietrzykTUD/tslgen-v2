@@ -12,6 +12,7 @@ from tslc.value_tests._render_rust_conversion import (
     _extension_extract,
     _extension_insert,
     _extension_result,
+    _hardware_checked_precondition,
     _load_convert,
     _lane_convert,
     _repr_cast,
@@ -21,7 +22,7 @@ from tslc.value_tests._render_rust_core import (
     _array_to_vector,
     _broadcast,
     _compile_only,
-    _checked_precondition,
+    _checked_precondition as _core_checked_precondition,
     _generic_golden,
     _immediate,
     _lane_list,
@@ -90,6 +91,12 @@ def render_rust_values_file(
         profile_modules=rendered_profile_modules,
     )
     return "\n".join(line.rstrip() for line in source.splitlines()) + "\n"
+
+
+def _checked_precondition(case: ValueTestCasePlan) -> str:
+    if case.differential is not None:
+        return _hardware_checked_precondition(case)
+    return _core_checked_precondition(case)
 
 
 def _render_case(case: ValueTestCasePlan) -> str:

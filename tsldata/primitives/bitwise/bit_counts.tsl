@@ -109,27 +109,27 @@ prim<v:=v> popcnt(data):
             bits = call<primitive=sub[UVec]>(
               bits,
               call<primitive=binary_and[UVec]>(
-                call<primitive=shift_right[UVec, false]>(bits, 1),
+                call<primitive=shift_right[UVec, false], discharge[shift_count_in_range]>(bits, 1),
                 m1
               )
             );
             bits = call<primitive=add[UVec]>(
               call<primitive=binary_and[UVec]>(bits, m2),
               call<primitive=binary_and[UVec]>(
-                call<primitive=shift_right[UVec, false]>(bits, 2),
+                call<primitive=shift_right[UVec, false], discharge[shift_count_in_range]>(bits, 2),
                 m2
               )
             );
             bits = call<primitive=binary_and[UVec]>(
               call<primitive=add[UVec]>(
                 bits,
-                call<primitive=shift_right[UVec, false]>(bits, 4)
+                call<primitive=shift_right[UVec, false], discharge[shift_count_in_range]>(bits, 4)
               ),
               m4
             );
             bits = call<primitive=add[UVec]>(
               bits,
-              call<primitive=shift_right[UVec, false]>(bits, 8)
+              call<primitive=shift_right[UVec, false], discharge[shift_count_in_range]>(bits, 8)
             );
             if<generation>(
               value(type::same_size(base::in, ui32)) ||
@@ -137,13 +137,13 @@ prim<v:=v> popcnt(data):
             ) {
               bits = call<primitive=add[UVec]>(
                 bits,
-                call<primitive=shift_right[UVec, false]>(bits, 16)
+                call<primitive=shift_right[UVec, false], discharge[shift_count_in_range]>(bits, 16)
               );
             }
             if<generation>(value(type::same_size(base::in, ui64))) {
               bits = call<primitive=add[UVec]>(
                 bits,
-                call<primitive=shift_right[UVec, false]>(bits, 32)
+                call<primitive=shift_right[UVec, false], discharge[shift_count_in_range]>(bits, 32)
               );
             }
             var<const_infer>(result_mask, call<primitive=set1[UVec]>(
@@ -194,7 +194,7 @@ prim<v:=v> popcnt(data):
             var<const_infer>(low, call<primitive=binary_and[Vec]>(data, nibble_mask));
             var<const_infer>(high, call<primitive=binary_and[Vec]>(
               call<primitive=reinterpret[WordVec, Vec]>(
-                call<primitive=shift_right[WordVec, false]>(
+                call<primitive=shift_right[WordVec, false], discharge[shift_count_in_range]>(
                   call<primitive=reinterpret[Vec, WordVec]>(data),
                   4
                 )
@@ -255,7 +255,7 @@ prim<v:=v> popcnt(data):
             var<const_infer>(low, call<primitive=binary_and[Vec]>(data, nibble_mask));
             var<const_infer>(high, call<primitive=binary_and[Vec]>(
               call<primitive=reinterpret[WordVec, Vec]>(
-                call<primitive=shift_right[WordVec, false]>(
+                call<primitive=shift_right[WordVec, false], discharge[shift_count_in_range]>(
                   call<primitive=reinterpret[Vec, WordVec]>(data),
                   4
                 )
@@ -298,21 +298,21 @@ prim<v:=v> popcnt(data):
             bits = call<primitive=sub[WordVec]>(
               bits,
               call<primitive=binary_and[WordVec]>(
-                call<primitive=shift_right[WordVec, false]>(bits, cast<static>(ui16, 1)),
+                call<primitive=shift_right[WordVec, false], discharge[shift_count_in_range]>(bits, cast<static>(ui16, 1)),
                 m1
               )
             );
             bits = call<primitive=add[WordVec]>(
               call<primitive=binary_and[WordVec]>(bits, m2),
               call<primitive=binary_and[WordVec]>(
-                call<primitive=shift_right[WordVec, false]>(bits, cast<static>(ui16, 2)),
+                call<primitive=shift_right[WordVec, false], discharge[shift_count_in_range]>(bits, cast<static>(ui16, 2)),
                 m2
               )
             );
             bits = call<primitive=binary_and[WordVec]>(
               call<primitive=add[WordVec]>(
                 bits,
-                call<primitive=shift_right[WordVec, false]>(bits, cast<static>(ui16, 4))
+                call<primitive=shift_right[WordVec, false], discharge[shift_count_in_range]>(bits, cast<static>(ui16, 4))
               ),
               m4
             );
@@ -450,7 +450,7 @@ prim<v:=v> popcnt(data):
             var<const_infer>(wide_counts, call<primitive=reinterpret[Vec, UVec]>(counts32));
             var<const_infer>(paired, call<primitive=add[UVec]>(
               wide_counts,
-              call<primitive=shift_right[UVec, false]>(wide_counts, 32)
+              call<primitive=shift_right[UVec, false], discharge[shift_count_in_range]>(wide_counts, 32)
             ));
             var<const_infer>(result, call<primitive=binary_and[UVec]>(
               paired,
@@ -762,24 +762,24 @@ prim<v:=v> lzc(data):
             let<type>(UBase, base::unsigned_of(base::in));
             let<type>(UVec, vector::as_base(UBase));
             var<infer>(bits, call<primitive=reinterpret[Vec, UVec]>(data));
-            bits = call<primitive=binary_or[UVec]>(bits, call<primitive=shift_right[UVec, false]>(bits, 1));
-            bits = call<primitive=binary_or[UVec]>(bits, call<primitive=shift_right[UVec, false]>(bits, 2));
-            bits = call<primitive=binary_or[UVec]>(bits, call<primitive=shift_right[UVec, false]>(bits, 4));
+            bits = call<primitive=binary_or[UVec]>(bits, call<primitive=shift_right[UVec, false], discharge[shift_count_in_range]>(bits, 1));
+            bits = call<primitive=binary_or[UVec]>(bits, call<primitive=shift_right[UVec, false], discharge[shift_count_in_range]>(bits, 2));
+            bits = call<primitive=binary_or[UVec]>(bits, call<primitive=shift_right[UVec, false], discharge[shift_count_in_range]>(bits, 4));
             if<generation>(
               value(type::same_size(base::in, ui16)) ||
               value(type::same_size(base::in, ui32)) ||
               value(type::same_size(base::in, ui64))
             ) {
-              bits = call<primitive=binary_or[UVec]>(bits, call<primitive=shift_right[UVec, false]>(bits, 8));
+              bits = call<primitive=binary_or[UVec]>(bits, call<primitive=shift_right[UVec, false], discharge[shift_count_in_range]>(bits, 8));
             }
             if<generation>(
               value(type::same_size(base::in, ui32)) ||
               value(type::same_size(base::in, ui64))
             ) {
-              bits = call<primitive=binary_or[UVec]>(bits, call<primitive=shift_right[UVec, false]>(bits, 16));
+              bits = call<primitive=binary_or[UVec]>(bits, call<primitive=shift_right[UVec, false], discharge[shift_count_in_range]>(bits, 16));
             }
             if<generation>(value(type::same_size(base::in, ui64))) {
-              bits = call<primitive=binary_or[UVec]>(bits, call<primitive=shift_right[UVec, false]>(bits, 32));
+              bits = call<primitive=binary_or[UVec]>(bits, call<primitive=shift_right[UVec, false], discharge[shift_count_in_range]>(bits, 32));
             }
             var<const_infer>(leading_zeros, call<primitive=popcnt[UVec]>(
               call<primitive=inv[UVec]>(bits)
@@ -958,7 +958,7 @@ prim<v:=v> lzc(data):
               bits,
               call<primitive=binary_and[UVec]>(
                 call<primitive=reinterpret[WordVec, UVec]>(
-                  call<primitive=shift_right[WordVec, false]>(
+                  call<primitive=shift_right[WordVec, false], discharge[shift_count_in_range]>(
                     call<primitive=reinterpret[UVec, WordVec]>(bits),
                     1
                   )
@@ -970,7 +970,7 @@ prim<v:=v> lzc(data):
               bits,
               call<primitive=binary_and[UVec]>(
                 call<primitive=reinterpret[WordVec, UVec]>(
-                  call<primitive=shift_right[WordVec, false]>(
+                  call<primitive=shift_right[WordVec, false], discharge[shift_count_in_range]>(
                     call<primitive=reinterpret[UVec, WordVec]>(bits),
                     2
                   )
@@ -982,7 +982,7 @@ prim<v:=v> lzc(data):
               bits,
               call<primitive=binary_and[UVec]>(
                 call<primitive=reinterpret[WordVec, UVec]>(
-                  call<primitive=shift_right[WordVec, false]>(
+                  call<primitive=shift_right[WordVec, false], discharge[shift_count_in_range]>(
                     call<primitive=reinterpret[UVec, WordVec]>(bits),
                     4
                   )
@@ -1027,18 +1027,18 @@ prim<v:=v> lzc(data):
             let<type>(UBase, base::unsigned_of(base::in));
             let<type>(UVec, vector::as_base(UBase));
             var<infer>(bits, call<primitive=reinterpret[Vec, UVec]>(data));
-            bits = call<primitive=binary_or[UVec]>(bits, call<primitive=shift_right[UVec, false]>(bits, 1));
-            bits = call<primitive=binary_or[UVec]>(bits, call<primitive=shift_right[UVec, false]>(bits, 2));
-            bits = call<primitive=binary_or[UVec]>(bits, call<primitive=shift_right[UVec, false]>(bits, 4));
-            bits = call<primitive=binary_or[UVec]>(bits, call<primitive=shift_right[UVec, false]>(bits, 8));
+            bits = call<primitive=binary_or[UVec]>(bits, call<primitive=shift_right[UVec, false], discharge[shift_count_in_range]>(bits, 1));
+            bits = call<primitive=binary_or[UVec]>(bits, call<primitive=shift_right[UVec, false], discharge[shift_count_in_range]>(bits, 2));
+            bits = call<primitive=binary_or[UVec]>(bits, call<primitive=shift_right[UVec, false], discharge[shift_count_in_range]>(bits, 4));
+            bits = call<primitive=binary_or[UVec]>(bits, call<primitive=shift_right[UVec, false], discharge[shift_count_in_range]>(bits, 8));
             if<generation>(
               value(type::same_size(base::in, ui32)) ||
               value(type::same_size(base::in, ui64))
             ) {
-              bits = call<primitive=binary_or[UVec]>(bits, call<primitive=shift_right[UVec, false]>(bits, 16));
+              bits = call<primitive=binary_or[UVec]>(bits, call<primitive=shift_right[UVec, false], discharge[shift_count_in_range]>(bits, 16));
             }
             if<generation>(value(type::same_size(base::in, ui64))) {
-              bits = call<primitive=binary_or[UVec]>(bits, call<primitive=shift_right[UVec, false]>(bits, 32));
+              bits = call<primitive=binary_or[UVec]>(bits, call<primitive=shift_right[UVec, false], discharge[shift_count_in_range]>(bits, 32));
             }
             var<const_infer>(all_ones, call<primitive=set1[UVec]>(
               cast<bitcast>(UBase, cast<static>(base::signed_of(base::in), -1))
@@ -1101,32 +1101,32 @@ prim<v:=v> lzc(data):
             let<type>(WorkVec, vector::as_base(ui32));
             var<infer>(bits, call<primitive=reinterpret[Vec, WorkVec]>(data));
             bits = call<primitive=binary_or[WorkVec]>(bits, call<primitive=binary_and[WorkVec]>(
-              call<primitive=shift_right[WorkVec, false]>(bits, 1),
+              call<primitive=shift_right[WorkVec, false], discharge[shift_count_in_range]>(bits, 1),
               call<primitive=set1[WorkVec]>(cast<static>(ui32, 2139062143))
             ));
             bits = call<primitive=binary_or[WorkVec]>(bits, call<primitive=binary_and[WorkVec]>(
-              call<primitive=shift_right[WorkVec, false]>(bits, 2),
+              call<primitive=shift_right[WorkVec, false], discharge[shift_count_in_range]>(bits, 2),
               call<primitive=set1[WorkVec]>(cast<static>(ui32, 1061109567))
             ));
             bits = call<primitive=binary_or[WorkVec]>(bits, call<primitive=binary_and[WorkVec]>(
-              call<primitive=shift_right[WorkVec, false]>(bits, 4),
+              call<primitive=shift_right[WorkVec, false], discharge[shift_count_in_range]>(bits, 4),
               call<primitive=set1[WorkVec]>(cast<static>(ui32, 252645135))
             ));
             var<infer>(counts, call<primitive=inv[WorkVec]>(bits));
             counts = call<primitive=sub[WorkVec]>(counts, call<primitive=binary_and[WorkVec]>(
-              call<primitive=shift_right[WorkVec, false]>(counts, 1),
+              call<primitive=shift_right[WorkVec, false], discharge[shift_count_in_range]>(counts, 1),
               call<primitive=set1[WorkVec]>(cast<static>(ui32, 1431655765))
             ));
             var<const_infer>(pairs_mask, call<primitive=set1[WorkVec]>(cast<static>(ui32, 858993459)));
             counts = call<primitive=add[WorkVec]>(
               call<primitive=binary_and[WorkVec]>(counts, pairs_mask),
               call<primitive=binary_and[WorkVec]>(
-                call<primitive=shift_right[WorkVec, false]>(counts, 2), pairs_mask
+                call<primitive=shift_right[WorkVec, false], discharge[shift_count_in_range]>(counts, 2), pairs_mask
               )
             );
             counts = call<primitive=binary_and[WorkVec]>(
               call<primitive=add[WorkVec]>(
-                counts, call<primitive=shift_right[WorkVec, false]>(counts, 4)
+                counts, call<primitive=shift_right[WorkVec, false], discharge[shift_count_in_range]>(counts, 4)
               ),
               call<primitive=set1[WorkVec]>(cast<static>(ui32, 252645135))
             );
@@ -1155,42 +1155,42 @@ prim<v:=v> lzc(data):
             let<type>(WorkVec, vector::as_base(ui32));
             var<infer>(bits, call<primitive=reinterpret[Vec, WorkVec]>(data));
             bits = call<primitive=binary_or[WorkVec]>(bits, call<primitive=binary_and[WorkVec]>(
-              call<primitive=shift_right[WorkVec, false]>(bits, 1),
+              call<primitive=shift_right[WorkVec, false], discharge[shift_count_in_range]>(bits, 1),
               call<primitive=set1[WorkVec]>(cast<static>(ui32, 2147450879))
             ));
             bits = call<primitive=binary_or[WorkVec]>(bits, call<primitive=binary_and[WorkVec]>(
-              call<primitive=shift_right[WorkVec, false]>(bits, 2),
+              call<primitive=shift_right[WorkVec, false], discharge[shift_count_in_range]>(bits, 2),
               call<primitive=set1[WorkVec]>(cast<static>(ui32, 1073692671))
             ));
             bits = call<primitive=binary_or[WorkVec]>(bits, call<primitive=binary_and[WorkVec]>(
-              call<primitive=shift_right[WorkVec, false]>(bits, 4),
+              call<primitive=shift_right[WorkVec, false], discharge[shift_count_in_range]>(bits, 4),
               call<primitive=set1[WorkVec]>(cast<static>(ui32, 268374015))
             ));
             bits = call<primitive=binary_or[WorkVec]>(bits, call<primitive=binary_and[WorkVec]>(
-              call<primitive=shift_right[WorkVec, false]>(bits, 8),
+              call<primitive=shift_right[WorkVec, false], discharge[shift_count_in_range]>(bits, 8),
               call<primitive=set1[WorkVec]>(cast<static>(ui32, 16711935))
             ));
             var<infer>(counts, call<primitive=inv[WorkVec]>(bits));
             counts = call<primitive=sub[WorkVec]>(counts, call<primitive=binary_and[WorkVec]>(
-              call<primitive=shift_right[WorkVec, false]>(counts, 1),
+              call<primitive=shift_right[WorkVec, false], discharge[shift_count_in_range]>(counts, 1),
               call<primitive=set1[WorkVec]>(cast<static>(ui32, 1431655765))
             ));
             var<const_infer>(pairs_mask, call<primitive=set1[WorkVec]>(cast<static>(ui32, 858993459)));
             counts = call<primitive=add[WorkVec]>(
               call<primitive=binary_and[WorkVec]>(counts, pairs_mask),
               call<primitive=binary_and[WorkVec]>(
-                call<primitive=shift_right[WorkVec, false]>(counts, 2), pairs_mask
+                call<primitive=shift_right[WorkVec, false], discharge[shift_count_in_range]>(counts, 2), pairs_mask
               )
             );
             counts = call<primitive=binary_and[WorkVec]>(
               call<primitive=add[WorkVec]>(
-                counts, call<primitive=shift_right[WorkVec, false]>(counts, 4)
+                counts, call<primitive=shift_right[WorkVec, false], discharge[shift_count_in_range]>(counts, 4)
               ),
               call<primitive=set1[WorkVec]>(cast<static>(ui32, 252645135))
             );
             counts = call<primitive=binary_and[WorkVec]>(
               call<primitive=add[WorkVec]>(
-                counts, call<primitive=shift_right[WorkVec, false]>(counts, 8)
+                counts, call<primitive=shift_right[WorkVec, false], discharge[shift_count_in_range]>(counts, 8)
               ),
               call<primitive=set1[WorkVec]>(cast<static>(ui32, 2031647))
             );

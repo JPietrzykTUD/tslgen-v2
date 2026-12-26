@@ -296,6 +296,9 @@ class ValueTestCasePlan:
             PreconditionKind.ACTIVE_DIVISOR_NONZERO: {
                 ValueTestInvalidPreconditionValue.ACTIVE_DIVISOR_ZERO,
             },
+            PreconditionKind.SHIFT_COUNT_IN_RANGE: {
+                ValueTestInvalidPreconditionValue.SHIFT_COUNT_OUT_OF_RANGE,
+            },
             PreconditionKind.EQUAL_LANE_COUNT: {
                 ValueTestInvalidPreconditionValue.LANE_COUNT_MISMATCH,
             },
@@ -316,34 +319,22 @@ class ValueTestCasePlan:
                 f"value-test case {self.function_name!r} checked parameter "
                 "index is outside the invocation signature"
             )
-        expected_kind = (
-            "usize"
-            if checked.kind is PreconditionKind.LANE_INDEX_IN_RANGE
-            else "v"
-            if checked.kind
-            in {
-                PreconditionKind.ACTIVE_DIVISOR_NONZERO,
-                PreconditionKind.EQUAL_LANE_COUNT,
-            }
-            else "cptr_or_ptr"
-            if checked.kind is PreconditionKind.INDEXED_MEMORY_ADDRESS_VALID
-            else None
-        )
-        if expected_kind is None:
+        expected_kinds = {
+            PreconditionKind.LANE_INDEX_IN_RANGE: ("usize",),
+            PreconditionKind.ACTIVE_DIVISOR_NONZERO: ("v",),
+            PreconditionKind.SHIFT_COUNT_IN_RANGE: ("s", "v"),
+            PreconditionKind.EQUAL_LANE_COUNT: ("v",),
+            PreconditionKind.INDEXED_MEMORY_ADDRESS_VALID: ("cptr", "ptr"),
+        }.get(checked.kind)
+        if expected_kinds is None:
             raise ValueError(
                 f"value-test case {self.function_name!r} has unsupported checked "
                 f"precondition {checked.kind.value!r}"
             )
-        actual_kind = self.invocation.param_kinds[checked.parameter_index]
-        kind_matches = (
-            actual_kind in {"cptr", "ptr"}
-            if expected_kind == "cptr_or_ptr"
-            else actual_kind == expected_kind
-        )
-        if not kind_matches:
+        if self.invocation.param_kinds[checked.parameter_index] not in expected_kinds:
             raise ValueError(
                 f"value-test case {self.function_name!r} checked precondition "
-                f"must bind a runtime {expected_kind} parameter"
+                f"must bind a runtime {' or '.join(expected_kinds)} parameter"
             )
         if checked.kind is PreconditionKind.EQUAL_LANE_COUNT and self.target is None:
             raise ValueError(
@@ -353,6 +344,7 @@ class ValueTestCasePlan:
         if checked.kind in {
             PreconditionKind.LANE_INDEX_IN_RANGE,
             PreconditionKind.ACTIVE_DIVISOR_NONZERO,
+            PreconditionKind.SHIFT_COUNT_IN_RANGE,
             PreconditionKind.EQUAL_LANE_COUNT,
         } and any(len(values) != self.lanes for values in self.inputs.vectors):
             raise ValueError(

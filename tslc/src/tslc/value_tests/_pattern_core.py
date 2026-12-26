@@ -6,10 +6,10 @@ from dataclasses import dataclass
 
 from tslc.catalog.model import Catalog, Primitive, PrimitiveMaskMode
 from tslc.catalog.scalar_types import normalize_scalar_tag
+from tslc.catalog.semantics import PrimitiveOperation
 from tslc.catalog.signatures import parse_signature
 from tslc.lower.lowerer import LoweredSpecialization
 from tslc.support_policy import SupportPolicy
-from tslc.value_tests._case_conversion import differential_cases, differential_fuzz_cases
 from tslc.value_tests._case_core import (
     generic_golden_case,
     immediate_case,
@@ -34,6 +34,8 @@ from tslc.value_tests._pattern_base import (
     CasePlanBuilder,
     ValueTestCaseContext,
     ValueTestFuzzContext,
+    hardware_differential_cases,
+    hardware_fuzz_cases,
 )
 from tslc.value_tests.model import (
     ValueTestCasePlan,
@@ -98,44 +100,14 @@ class _GenericGoldenPattern(_BasePattern):
                 context.backend,
             )
         )
-        if (
-            "vidx" not in context.specs[0].param_kinds
-            and context.backend.supports_differential
-            and context.harness.round_trip_ready
-        ):
-            plans.extend(
-                differential_cases(
-                    context.emitted_name,
-                    context.index,
-                    context.case,
-                    context.specs,
-                    context.catalog,
-                    context.harness,
-                    context.backend.backend_id,
-                )
-            )
+        if "vidx" not in context.specs[0].param_kinds:
+            plans.extend(hardware_differential_cases(context))
         return tuple(plans)
 
     def fuzz_cases(self, context: ValueTestFuzzContext) -> tuple[ValueTestCasePlan, ...]:
-        """Random-input differential cases for this primitive — independent of authored tests, so
-        even an untested all-vector primitive gets a runtime hardware-vs-generic sweep."""
-
-        if (
-            "vidx" in context.specs[0].param_kinds
-            or not (context.backend.supports_differential and context.harness.round_trip_ready)
-        ):
+        if "vidx" in context.specs[0].param_kinds:
             return ()
-        return tuple(
-            differential_fuzz_cases(
-                context.emitted_name,
-                context.specs,
-                context.catalog,
-                context.harness,
-                context.backend.backend_id,
-                primitive=context.primitive,
-                iterations=context.iterations,
-            )
-        )
+        return hardware_fuzz_cases(context)
 
 class _MaskedPattern(_BasePattern):
     def matches(self, specs: tuple[LoweredSpecialization, ...]) -> bool:
@@ -202,40 +174,11 @@ class _MaskedPattern(_BasePattern):
                     context.backend,
                 )
             )
-            if (
-                context.backend.supports_differential
-                and context.harness.round_trip_ready
-            ):
-                plans.extend(
-                    differential_cases(
-                        context.emitted_name,
-                        context.index,
-                        context.case,
-                        context.specs,
-                        context.catalog,
-                        context.harness,
-                        context.backend.backend_id,
-                    )
-                )
+            plans.extend(hardware_differential_cases(context))
         return tuple(plans)
 
     def fuzz_cases(self, context: ValueTestFuzzContext) -> tuple[ValueTestCasePlan, ...]:
-        if not (
-            context.backend.supports_differential
-            and context.harness.round_trip_ready
-        ):
-            return ()
-        return tuple(
-            differential_fuzz_cases(
-                context.emitted_name,
-                context.specs,
-                context.catalog,
-                context.harness,
-                context.backend.backend_id,
-                primitive=context.primitive,
-                iterations=context.iterations,
-            )
-        )
+        return hardware_fuzz_cases(context)
 
 
 class _VectorConstantPattern(_BasePattern):
@@ -320,23 +263,12 @@ class _SimpleShapePattern(_BasePattern):
                     context.backend,
                 )
             )
-        if (
-            self.differential
-            and context.backend.supports_differential
-            and context.harness.round_trip_ready
-        ):
-            plans.extend(
-                differential_cases(
-                    context.emitted_name,
-                    context.index,
-                    context.case,
-                    specs,
-                    context.catalog,
-                    context.harness,
-                    context.backend.backend_id,
-                )
-            )
+        if self.differential:
+            plans.extend(hardware_differential_cases(context, specs))
         return tuple(plans)
+
+    def fuzz_cases(self, context: ValueTestFuzzContext) -> tuple[ValueTestCasePlan, ...]:
+        return hardware_fuzz_cases(context) if self.differential else ()
 
     def _matching_specs(
         self,
@@ -429,6 +361,14 @@ class _MaskCountPattern(_BasePattern):
             "scalable mask-count value tests require expected_rule 'popcnt', "
             "one non-negative mask input, and its matching authored-lane count"
         )
+
+    def fuzz_cases(self, context: ValueTestFuzzContext) -> tuple[ValueTestCasePlan, ...]:
+        # Leading and trailing zero counts depend on the width of the target's integral mask, so
+        # the generic reference can only check a population count.
+        operation = context.primitive.operation
+        if operation is None or operation.kind is not PrimitiveOperation.MASK_POPULATION_COUNT:
+            return ()
+        return hardware_fuzz_cases(context)
 
 
 class _MaskedScalarVectorPattern(_BasePattern):
@@ -534,21 +474,7 @@ class _ImmediatePattern(_BasePattern):
                 context.backend,
             )
         )
-        if (
-            context.backend.supports_differential
-            and context.harness.round_trip_ready
-        ):
-            plans.extend(
-                differential_cases(
-                    context.emitted_name,
-                    context.index,
-                    context.case,
-                    context.specs,
-                    context.catalog,
-                    context.harness,
-                    context.backend.backend_id,
-                )
-            )
+        plans.extend(hardware_differential_cases(context))
         return tuple(plans)
 
 __all__ = (

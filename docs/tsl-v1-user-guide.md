@@ -133,7 +133,8 @@ Rust uses `Result<T, PreconditionError>` or `Result<(), PreconditionError>` for
 checked calls. An unsuffixed call is `unsafe fn` only when the caller owns an
 outstanding catastrophic obligation. Internal raw-memory staging does not make
 a public function unsafe by itself. Raw-pointer validity, an unchecked dynamic
-index, invalid integer division input, or another typed caller obligation can.
+index, invalid integer division input, an out-of-range runtime shift count, or
+another typed caller obligation can.
 
 Some pointer APIs intentionally have no checked twin. A bare pointer cannot
 prove allocation provenance, object lifetime, layout, capacity, overlap, or

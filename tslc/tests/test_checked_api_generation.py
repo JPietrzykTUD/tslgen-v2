@@ -459,6 +459,107 @@ def test_cpp_runtime_integer_divisor_gets_an_explicit_checked_twin(
     assert "does not invoke the unchecked operation" in docs
 
 
+@pytest.mark.parametrize("primitive_name", ("shift_left", "shift_right"))
+def test_runtime_shift_counts_get_one_checked_twin_for_both_overloads(
+    catalog: Catalog,
+    machine_profiles: Mapping[str, MachineProfile],
+    primitive_name: str,
+) -> None:
+    def runtime_specs(backend_id: str) -> tuple[LoweredSpecialization, ...]:
+        specs = _lowered_group(catalog, machine_profiles, primitive_name, backend_id)
+        immediate = tuple(spec for spec in specs if spec.immediate is not None)
+        assert immediate
+        assert checked_api_plan(immediate) is None
+        assert not public_call_requires_unsafe(immediate)
+        runtime = tuple(spec for spec in specs if spec.immediate is None)
+        assert {spec.param_kinds for spec in runtime} == {("v", "s"), ("v", "v")}
+        return runtime
+
+    specs = runtime_specs("cpp")
+    plan = checked_api_plan(specs)
+    assert plan is not None
+    assert tuple(condition.kind for condition in plan.conditions) == (
+        PreconditionKind.SHIFT_COUNT_IN_RANGE,
+    )
+    cpp = CppBackend()
+    ordinary = cpp.render_ordinary_wrappers(primitive_name, specs)
+    checked = cpp.render_checked_wrappers(primitive_name, specs)
+    assert "scalar_shift_count_in_range" not in ordinary
+    assert "shift_count_out_of_range" not in ordinary
+    assert "is_scalar_argument<Vec>(shift, 0)" in checked
+    assert "scalar_shift_count_in_range<Vec>(shift)" in checked
+    assert "::tsl::to_array<Vec>(shift)" in checked
+    assert "error = ::tsl::precondition_error::shift_count_out_of_range;" in checked
+
+    rust_specs = runtime_specs("rust")
+    rust = RustBackend()
+    public = rust.render_primitive_public(primitive_name, rust_specs)
+    internal = rust.render_primitive_internal(primitive_name, rust_specs)
+    docs = rust.render_documentation_api(primitive_name, rust_specs)
+    assert f"pub unsafe fn {primitive_name}<" in public
+    assert f"pub fn {primitive_name}_checked<" in public
+    assert "::__tsl_precondition_error(&shift)" in public
+    assert "(0..32).contains(self)" in internal
+    assert "(*self).into_array().iter().fold(true, " in internal
+    assert "PreconditionError::ShiftCountOutOfRange" in internal
+    assert f"pub fn {primitive_name}_checked<" in docs
+
+
+def test_every_profile_offers_the_checked_shift_twins(
+    data_root: Path,
+    machine_profiles_path: Path,
+) -> None:
+    # Plain AVX and KNL lack integer compares, and SSE alone cannot count a mask, so a guard
+    # built from those would silently drop the checked twin there.
+    result = generate_project(
+        [data_root],
+        machine_profiles_path=machine_profiles_path,
+        primitives=["shift_left", "shift_right"],
+        profiles=["sse", "avx", "knl", "neon"],
+        backends=["cpp", "rust"],
+    )
+    assert not has_errors(result.diagnostics), result.diagnostics
+    content = {
+        artifact.logical_path: artifact.content for artifact in result.artifacts.artifacts
+    }
+    for primitive_name in ("shift_left", "shift_right"):
+        for profile in ("sse", "avx", "knl", "neon"):
+            assert (
+                f" {primitive_name}_checked(" in content[f"cpp/include/tsl_{profile}.hpp"]
+            ), profile
+            assert (
+                f"pub fn {primitive_name}_checked<" in content[f"rust/src/tsl_{profile}.rs"]
+            ), profile
+        for method in (primitive_name, f"{primitive_name}_each"):
+            assert re.search(
+                rf"pub fn {method}_checked(?:<[^>]*>)?\(self",
+                content["rust/src/tsl_facade.rs"],
+            ), method
+
+
+@pytest.mark.parametrize("backend_id", ("cpp", "rust"))
+@pytest.mark.parametrize("primitive_name", ("shift_left", "shift_right"))
+@pytest.mark.parametrize("type_tag", ("si8", "ui8", "si64"))
+def test_unchecked_shift_bodies_do_not_inspect_the_count(
+    catalog: Catalog,
+    machine_profiles: Mapping[str, MachineProfile],
+    backend_id: str,
+    primitive_name: str,
+    type_tag: str,
+) -> None:
+    for extension_name in ("avx2", "sse", "scalar"):
+        for spec in _lowered_group(
+            catalog,
+            machine_profiles,
+            primitive_name,
+            backend_id,
+            type_tag=type_tag,
+            extension_name=extension_name,
+        ):
+            if spec.immediate is None:
+                assert ">=" not in spec.body_text, (extension_name, spec.param_kinds)
+
+
 @pytest.mark.parametrize(
     "mask_mode",
     (PrimitiveMaskMode.ZERO, PrimitiveMaskMode.PASS_THROUGH),
@@ -1339,6 +1440,26 @@ def checked_division_cpp_project(
 
 
 @pytest.fixture(scope="module")
+def checked_shift_cpp_project(
+    data_root: Path,
+    machine_profiles_path: Path,
+    tmp_path_factory: pytest.TempPathFactory,
+) -> Path:
+    output_root = tmp_path_factory.mktemp("checked-shift-project")
+    result = generate_project(
+        [data_root],
+        machine_profiles_path=machine_profiles_path,
+        primitives=["shift_left", "shift_right"],
+        profiles=["scalar", "avx2"],
+        backends=["cpp"],
+    )
+    assert not has_errors(result.diagnostics), result.diagnostics
+    report = write_artifacts(result.artifacts, output_root)
+    assert not has_errors(report.diagnostics), report.diagnostics
+    return output_root / "cpp" / "include"
+
+
+@pytest.fixture(scope="module")
 def checked_division_rust_project(
     data_root: Path,
     machine_profiles_path: Path,
@@ -1645,6 +1766,79 @@ def test_checked_division_cpp_consumer_covers_domains_masks_and_no_invocation(
     environment = os.environ.copy()
     environment["ASAN_OPTIONS"] = "detect_leaks=0"
     subprocess.run((str(sanitizer_binary),), check=True, env=environment)
+
+
+@pytest.mark.generated_build
+def test_checked_shift_cpp_consumer_judges_counts_before_narrowing(
+    checked_shift_cpp_project: Path,
+    tmp_path: Path,
+) -> None:
+    compilers = _cpp_compilers()
+    if not compilers:
+        pytest.skip("GCC or Clang C++ compiler required")
+    source = _FIXTURES / "shift_scalar_consumer.cpp"
+
+    for compiler in compilers:
+        binary = tmp_path / f"shift-{Path(compiler).name.replace('+', 'x')}"
+        subprocess.run(
+            (
+                compiler,
+                "-std=c++17",
+                "-O1",
+                "-Wall",
+                "-Wextra",
+                "-Werror",
+                "-fsanitize=undefined",
+                "-fno-sanitize-recover=all",
+                "-I",
+                str(checked_shift_cpp_project),
+                str(source),
+                "-o",
+                str(binary),
+            ),
+            check=True,
+        )
+        subprocess.run((str(binary),), check=True)
+
+
+@pytest.mark.generated_build
+def test_unchecked_shift_codegen_has_no_validation_branch(
+    checked_shift_cpp_project: Path,
+    tmp_path: Path,
+) -> None:
+    compilers = _cpp_compilers()
+    if not compilers:
+        pytest.skip("GCC or Clang C++ compiler required")
+    source = _FIXTURES / "shift_codegen.cpp"
+
+    for compiler in compilers:
+        assembly_path = tmp_path / f"shift-{Path(compiler).name.replace('+', 'x')}.s"
+        subprocess.run(
+            (
+                compiler,
+                "-std=c++17",
+                "-O2",
+                "-fno-stack-protector",
+                "-fcf-protection=none",
+                "-mavx2",
+                "-S",
+                "-masm=intel",
+                "-I",
+                str(checked_shift_cpp_project),
+                str(source),
+                "-o",
+                str(assembly_path),
+            ),
+            check=True,
+        )
+        assembly = assembly_path.read_text(encoding="utf-8")
+        checked = _assembly_function(assembly, "checked_shift")
+        for name in ("unchecked_shift", "unchecked_shift_lanes"):
+            unchecked = _assembly_function(assembly, name)
+            assert (
+                re.search(r"^\s*(?:cmp|test|j[a-z]+)\b", unchecked, re.MULTILINE) is None
+            ), name
+        assert re.search(r"^\s*(?:cmp|test)\b", checked, re.MULTILINE) is not None
 
 
 def _assembly_function(assembly: str, name: str) -> str:

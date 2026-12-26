@@ -369,7 +369,7 @@ def test_representative_project_shape_is_byte_stable(
     )
     expected = {
         "cpp/CMakeLists.txt": "8159716947d12e88565fd8eb907cae11ebdf99e2f6a00c46a24ec2bd2c916d64",
-        "cpp/docs/input/tsl_api_docs.hpp": "82cb2d56e9e34b15535e65cbc6b23840982c374a89b0feae4972af9659be322b",
+        "cpp/docs/input/tsl_api_docs.hpp": "cde0b4feed4cd3cbb1d76c70482173feb1aea618587f394ff9d365feb9bbac60",
         "cpp/include/tsl.hpp": "fdebd390b5777e6806b13f994ec33e3289bbf163cd91f9a3a6b183bbbc5ae5cb",
         "cpp/include/tsl_algorithm_detail_aggregate.hpp": "97520ffd902fbf7408cfe97de238b03dc3bb4ff4fa181f5d2a3d6623fdb91be8",
         "cpp/include/tsl_algorithm_detail_consume.hpp": "59938d6ce8907fd931931bccdfca0a12c7f435ef1ab4cf56ca84f4ef846f42d2",
@@ -380,13 +380,13 @@ def test_representative_project_shape_is_byte_stable(
         "cpp/include/tsl_algorithm_detail_predicate.hpp": "9f3ed230010da5e2a3105d5f498b30b47e983d0777086178feeacc6686225273",
         "cpp/include/tsl_algorithm_detail_select.hpp": "ddc7036aff252135e6f312b3b37726504bced2791f32ac263c14568bc338c9d5",
         "cpp/include/tsl_algorithm_detail_transform.hpp": "bae76ac37791a9be0ee51e59bb925da891e4b55208533cd6053196cc4cac1434",
-        "cpp/include/tsl_primitives.hpp": "1ed6539e2285a7af59dbd5212e32e931b19620fa96387c833dacb882d986d743",
+        "cpp/include/tsl_primitives.hpp": "f46e96ae1f6b9c380454ab088c2c79031f7de0b9985e8f400868fb65dcd1cdda",
         "cpp/include/tsl_scalar.hpp": "34d4f8d5f6082976c8210042bb85573c59b350508381b7c932cd0903159a5b09",
         "cpp/tests/smoke_scalar.cpp": "e00ba6104d94ed3157854bee0eadda04274ff3eab5e220fe8da212d3b23affd6",
         "rust/Cargo.toml": "994e9d912db23d0ba8d6f4763b54bdea83c838f6b8427af8e038be42b2f5f860",
-        "rust/src/lib.rs": "0a57fa83b8458be54a2313e7ffc3b77c798accc546089acfda6c41f1421e25ad",
-        "rust/src/tsl_documentation.rs": "7d655b6e86aeeb71d59e0ff01eb80d8b24ab12b5da8f046924e94928a973620f",
-        "rust/src/tsl_scalar.rs": "5fdeaf441276f72842ebd39fd623dcaf6d192757a514fdaac927a9a9205af0a1",
+        "rust/src/lib.rs": "c93adfa1f81739dcce7fcb241aa0cc7bb3720bb0bedb092cabd9b3bd28d1268f",
+        "rust/src/tsl_documentation.rs": "7d5a37d001f1c1fb4b682f6daa18a323cfee3b70ffff4b3dbf5ff0911e70ce24",
+        "rust/src/tsl_scalar.rs": "61907d833878e130088dd1224e7e334f786004b160db491c41032aeb6c648d38",
         "rust/tests/smoke.rs": "a4d108f502689e7f29ba5259e22779e8ef0afa36ab83c239022e2772d68d6b44",
     }
     actual = {
@@ -1923,7 +1923,9 @@ def test_rvv_immediate_shifts_render_large_count_and_sign_policies(
     assert "__riscv_vsra_vx_i8m1" in header
     assert "__riscv_vsrl_vx_u8m1" in header
     assert "__riscv_vsrl_vx_i8m1" not in header
-    assert "if (static_cast<uint64_t>(shift) >= 8)" in header
+    # Only the compile-time forms may ask for a large count.
+    assert "if constexpr (static_cast<uint64_t>(shift) >= 8)" in header
+    assert "if (static_cast<uint64_t>(shift) >= 8)" not in header
     assert "::tsl::binary_and<Vec>(" in header
     assert "::tsl::shift_left_imm<Vec, shift>(data)" in header
 
@@ -1971,7 +1973,7 @@ def test_rvv_scalar_shifts_plan_runtime_lanes_and_wrapping(
     ) in values
 
 
-def test_rvv_per_lane_shifts_guard_counts_and_wrap(
+def test_rvv_per_lane_shifts_check_counts_only_in_the_checked_twin(
     rvv_immediate_shift_project,
 ) -> None:
     artifacts = {
@@ -1983,8 +1985,10 @@ def test_rvv_per_lane_shifts_guard_counts_and_wrap(
     assert "__riscv_vsll_vv_i8m1" in header
     assert "__riscv_vsra_vv_i8m1" in header
     assert "__riscv_vsrl_vv_u8m1" in header
-    assert "__riscv_vmsltu_vv_u8m1_b8" in header
-    assert "::tsl::select<Vec>(valid, shifted" in header
+    assert "::tsl::select<Vec>(valid" not in header
+    assert "shift_right_checked(" in header
+    # A scalable vector has no array form, so its check compares whole vectors.
+    assert "in_range = ::tsl::mask_population_count<Vec>(below_width)" in header
     assert "test_scalable_rvv_shift_left_si8_vector_byte_signed" in values
     assert "test_scalable_rvv_shift_right_si8_vector_byte_signed" in values
     assert (

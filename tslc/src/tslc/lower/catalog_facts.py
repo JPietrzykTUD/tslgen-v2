@@ -2,20 +2,21 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
 from tslc.catalog.model import (
     BOOLEAN_WILDCARD_ATTRIBUTES,
     Catalog,
+    Primitive,
     RESULT_DIM_VECTOR,
 )
 from tslc.catalog.preconditions import (
     PRECONDITION_DESCRIPTORS,
     PreconditionHazard,
 )
-from tslc.catalog.signatures import parse_signature
+from tslc.catalog.signatures import SignatureShape, parse_signature
 from tslc.ir.region_syntax import parse_call_selector
 from tslc.ir.scan import scan
 from tslc.ir.segments import Region, Segment
@@ -52,7 +53,7 @@ class LowererCatalogFacts:
                 _primitive_arg_generics(catalog, support)
             ),
             primitive_caller_unsafe=MappingProxyType(
-                _primitive_caller_unsafe(catalog)
+                _primitive_caller_unsafe(catalog, support)
             ),
             primitive_borrowed_arg_positions=MappingProxyType(
                 _primitive_borrowed_arg_positions(catalog, support)
@@ -191,11 +192,12 @@ def _primitive_axes(catalog: Catalog) -> dict[str, tuple[str, ...]]:
     }
 
 
-def _primitive_arg_generics(
+def _emitted_callables(
     catalog: Catalog,
-    support: SupportPolicy = DEFAULT_SUPPORT_POLICY,
-) -> dict[str, int]:
-    by_name: dict[str, list[tuple[str, ...]]] = {}
+    support: SupportPolicy,
+) -> Iterator[tuple[str, Primitive, SignatureShape]]:
+    """Each declaration with the name of the callable that its mask or immediate form emits."""
+
     policy_names = policy_split_names(catalog, support)
     explicit_mask_names = explicit_mask_split_names(catalog, support)
     immediate_names = immediate_split_names(catalog, support)
@@ -215,6 +217,15 @@ def _primitive_arg_generics(
             name = f"{name}_mask"
         if primitive.name in immediate_names and support.has_immediate_operand(shape):
             name = f"{name}_imm"
+        yield name, primitive, shape
+
+
+def _primitive_arg_generics(
+    catalog: Catalog,
+    support: SupportPolicy = DEFAULT_SUPPORT_POLICY,
+) -> dict[str, int]:
+    by_name: dict[str, list[tuple[str, ...]]] = {}
+    for name, _primitive, shape in _emitted_callables(catalog, support):
         by_name.setdefault(name, []).append(shape.param_kinds)
     counts: dict[str, int] = {}
     for name, kinds in by_name.items():
@@ -228,9 +239,10 @@ def _primitive_arg_generics(
 
 def _primitive_caller_unsafe(
     catalog: Catalog,
+    support: SupportPolicy = DEFAULT_SUPPORT_POLICY,
 ) -> dict[str, bool]:
     values: dict[str, bool] = {}
-    for primitive in catalog.primitives:
+    for name, primitive, _shape in _emitted_callables(catalog, support):
         authored = any(
             implementation.safety.caller_unsafe
             for implementation in primitive.implementations
@@ -240,11 +252,7 @@ def _primitive_caller_unsafe(
             is PreconditionHazard.CATASTROPHIC
             for item in primitive.preconditions
         )
-        values[primitive.name] = (
-            values.get(primitive.name, False)
-            or authored
-            or preconditioned
-        )
+        values[name] = values.get(name, False) or authored or preconditioned
     return values
 
 

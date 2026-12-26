@@ -21,6 +21,7 @@ def _plan(
     param_kinds: tuple[str, ...] = ("v", "v"),
     to_mask_name: str | None = None,
     nonzero_argument_index: int | None = None,
+    lane_bit_count_argument_index: int | None = None,
 ) -> ValueTestCasePlan:
     return ValueTestCasePlan(
         kind="differential_fuzz",
@@ -41,6 +42,7 @@ def _plan(
             to_integral_name="to_integral",
             to_mask_name=to_mask_name,
             nonzero_argument_index=nonzero_argument_index,
+            lane_bit_count_argument_index=lane_bit_count_argument_index,
             fuzz_seed=12345,
             fuzz_iterations=256,
         ),
@@ -108,10 +110,94 @@ def test_fuzz_renderer_zeros_inactive_masked_divisors_without_evaluating_them() 
     )
 
     assert "tsl::to_mask<Hw>" in code and "tsl::to_mask<Ref>" in code
-    assert "tsl::div<Hw>(hm, tsl::from_array<Hw>(hin0)" in code
-    assert "((mask_bits >> i) & 1ULL) == 0" in code
+    assert "tsl::div<Hw>(hm0, tsl::from_array<Hw>(hin0)" in code
+    assert "((mask_bits0 >> i) & 1ULL) == 0" in code
     assert "v1 = static_cast<int32_t>(0);" in code
     assert "else if (v1 == static_cast<int32_t>(0))" in code
+
+
+def test_fuzz_renderer_feeds_mask_operations_only_lane_bits() -> None:
+    code = _differential_fuzz(
+        _plan(
+            result_kind="m",
+            call_name="mask_binary_and",
+            param_kinds=("m", "m"),
+            to_mask_name="to_mask",
+        )
+    )
+
+    assert code.count("fuzz_next<std::uint64_t>(rng) & 0xFFULL;") == 2
+    assert "tsl::mask_binary_and<Hw>(hm0, hm1)" in code
+    assert "tsl::mask_binary_and<Ref>(rm0, rm1)" in code
+    assert "mask_bits0=" in code and "mask_bits1=" in code
+    assert "lane %zu:" not in code  # no vector inputs to print
+
+
+def test_fuzz_renderer_keeps_noisy_mask_bits_for_vector_results() -> None:
+    code = _differential_fuzz(
+        _plan(param_kinds=("m", "v", "v"), to_mask_name="to_mask")
+    )
+
+    assert "fuzz_next<std::uint64_t>(rng);" in code
+
+
+def test_fuzz_renderer_bounds_lane_bit_counts() -> None:
+    code = _differential_fuzz(
+        _plan(call_name="shift_right", lane_bit_count_argument_index=1)
+    )
+
+    assert "const int32_t v0 = tsl::test::fuzz_next<int32_t>(rng);" in code
+    assert (
+        "const int32_t v1 = static_cast<int32_t>("
+        "tsl::test::fuzz_step(rng) % (8 * sizeof(int32_t)));"
+    ) in code
+
+
+def test_fuzz_renderer_draws_one_scalar_per_iteration() -> None:
+    code = _differential_fuzz(
+        _plan(
+            call_name="shift_left",
+            param_kinds=("v", "s"),
+            lane_bit_count_argument_index=1,
+        )
+    )
+
+    assert (
+        "    const int32_t s1 = static_cast<int32_t>("
+        "tsl::test::fuzz_step(rng) % (8 * sizeof(int32_t)));"
+    ) in code
+    assert "tsl::shift_left<Hw>(tsl::from_array<Hw>(hin0), s1)" in code
+    assert "tsl::shift_left<Ref>(r0, s1)" in code
+
+
+def test_fuzz_renderer_guards_memory_behind_a_store() -> None:
+    code = _differential_fuzz(
+        _plan(
+            result_kind="void",
+            call_name="compress_store",
+            param_kinds=("m", "ptr", "v"),
+            to_mask_name="to_mask",
+        )
+    )
+    # Both destinations are twice the vector length and compared as a whole.
+    assert "int32_t hw_out[16];" in code and "int32_t ref_out[16];" in code
+    assert "hw_out[i] = ref_out[i] = static_cast<int32_t>(0x5A);" in code
+    assert "tsl::compress_store<Hw>(hm0, hw_out, " in code
+    assert "hw_out, ref_out, 16)" in code
+
+
+def test_fuzz_renderer_compares_mask_counts() -> None:
+    code = _differential_fuzz(
+        _plan(
+            result_kind="usize",
+            call_name="mask_population_count",
+            param_kinds=("m",),
+            to_mask_name="to_mask",
+        )
+    )
+
+    assert "const std::size_t hw = tsl::mask_population_count<Hw>(hm0);" in code
+    assert "tsl::test::check_scalar<std::size_t>(" in code
 
 
 # --------------------------------------------------------------------------- integration
@@ -183,6 +269,120 @@ def test_division_fuzz_uses_typed_divisor_binding_only_for_integer_slots(
         ("div", "f32", None),
         ("div_mask", "f32", None),
         ("div_maskz", "f32", None),
+    }
+
+
+def test_fuzz_covers_masked_compares_and_mask_operations_on_native_predicates(
+    data_root: Path,
+    machine_profiles_path: Path,
+) -> None:
+    result = generate_project(
+        [data_root],
+        machine_profiles_path=machine_profiles_path,
+        primitives=[
+            "less_than",
+            "mask_binary_not",
+            "mask_population_count",
+            "to_vector",
+            "tzc",
+        ],
+        profiles=["skylake"],
+        backends=["cpp"],
+        test_harness=True,
+        value_test_fuzz=True,
+    )
+    assert result.rendered is not None
+    cases = {
+        (case.call_name, case.differential.hardware_extension, case.type_tag)
+        for profile in result.rendered.value_tests.profiles_for("cpp")
+        for case in profile.cases
+        if case.kind == "differential_fuzz" and case.differential is not None
+    }
+
+    assert cases >= {
+        (name, extension, type_tag)
+        for name in (
+            "less_than_maskz",
+            "mask_binary_not",
+            "mask_population_count",
+            "to_vector",
+        )
+        for extension in ("sse", "avx2", "avx512")
+        for type_tag in ("ui8", "ui16", "ui32", "ui64")
+    }
+    # The result depends on the integral mask's width, so generic is no oracle for it.
+    assert all(name != "tzc" for name, _extension, _type_tag in cases)
+
+
+def test_compacted_stores_run_on_hardware_types(
+    data_root: Path, machine_profiles_path: Path
+) -> None:
+    result = generate_project(
+        [data_root],
+        machine_profiles_path=machine_profiles_path,
+        primitives=["compress_store"],
+        profiles=["avx2", "neon"],
+        type_tags=["ui8"],
+        backends=["cpp", "rust"],
+        test_harness=True,
+        value_test_fuzz=True,
+    )
+    assert result.rendered is not None
+    content = {
+        artifact.logical_path: artifact.content for artifact in result.artifacts.artifacts
+    }
+    for profile, extensions in (("avx2", ("avx2", "sse")), ("neon", ("neon",))):
+        values = content[f"cpp/tests/values_{profile}.cpp"]
+        for extension in extensions:
+            assert f"int fuzz_diff_{extension}_compress_store_ui8_aligned_true()" in values
+            assert f"int test_diff_{extension}_compress_store_ui8_" in values
+            assert f"fn test_diff_{extension}_compress_store_ui8_" in content["rust/tests/values.rs"]
+
+
+def test_fuzz_bounds_only_counts_with_a_range_precondition(
+    data_root: Path,
+    machine_profiles_path: Path,
+) -> None:
+    result = generate_project(
+        [data_root],
+        machine_profiles_path=machine_profiles_path,
+        primitives=[
+            "shift_left",
+            "shift_left_wrapping",
+            "shift_right",
+            "shift_right_wrapping",
+        ],
+        profiles=["neon"],
+        backends=["cpp"],
+        test_harness=True,
+        value_test_fuzz=True,
+    )
+    assert result.rendered is not None
+    bounds = {
+        (
+            case.call_name,
+            case.invocation.param_kinds[1],
+            case.invocation.generic_defaults,
+            case.differential.lane_bit_count_argument_index,
+        )
+        for profile in result.rendered.value_tests.profiles_for("cpp")
+        for case in profile.cases
+        if case.kind == "differential_fuzz"
+        and case.differential is not None
+        and case.call_name.startswith("shift_")
+    }
+
+    assert bounds == {
+        item
+        for count_kind in ("s", "v")
+        for item in (
+            ("shift_left", count_kind, (), 1),
+            # Both fills are swept, not only the default.
+            ("shift_right", count_kind, ("true",), 1),
+            ("shift_right", count_kind, ("false",), 1),
+            ("shift_left_wrapping", count_kind, (), None),
+            ("shift_right_wrapping", count_kind, (), None),
+        )
     }
 
 

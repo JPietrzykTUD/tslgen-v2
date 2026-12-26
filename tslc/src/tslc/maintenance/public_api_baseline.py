@@ -299,9 +299,16 @@ def _checked_precondition_contracts(
             "checkable_arithmetic_binding_kinds": sorted(
                 descriptor.checkable_arithmetic_binding_kinds
             ),
+            "checkable_operand_binding_kinds": sorted(
+                descriptor.checkable_operand_binding_kinds
+            ),
             "check_primitives": [
                 _resolved_provider_name(catalog, requirement)
                 for requirement in descriptor.check_primitives
+            ],
+            "scalable_check_primitives": [
+                _resolved_provider_name(catalog, requirement)
+                for requirement in descriptor.scalable_check_primitives
             ],
             "masked_check_primitives": [
                 _resolved_provider_name(catalog, requirement)

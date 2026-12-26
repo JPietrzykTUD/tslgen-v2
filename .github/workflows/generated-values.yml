@@ -159,9 +159,9 @@ jobs:
               -- \
               bash -lc '
                 set -e
-                quality_args=()
+                test_args=()
                 if [[ "${TSLC_BACKENDS}" == "cpp" ]]; then
-                  quality_args+=(--quality)
+                  test_args+=(--quality --fuzz)
                 fi
                 preserve_attestation_and_clean() {
                   attestation="${TSLC_CI_OUTPUT}/.tslctmp/verification/attestation.json"
@@ -176,7 +176,7 @@ jobs:
                   --backends "${TSLC_BACKENDS}" \
                   --profiles "${TSLC_PROFILES}" \
                   --output-root "${TSLC_CI_OUTPUT}" \
-                  "${quality_args[@]}"
+                  "${test_args[@]}"
               '
 
       - name: Append generated value-test summary

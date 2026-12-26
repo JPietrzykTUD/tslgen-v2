@@ -71,6 +71,7 @@ CPP_CORE_RUNTIME_SYMBOLS = {
         "ptr_add_mut(",
         "ptr_add(",
         "idx_offset(",
+        "store_prefix(",
     ),
     "tsl_core_detail_scalar.hpp": (
         "base_type_dispatch_key",
@@ -123,6 +124,7 @@ RUST_CORE_RUNTIME_SYMBOLS = {
         "pub unsafe fn mem_alloc(",
         "pub unsafe fn mem_alloc_aligned(",
         "pub unsafe fn mem_free(",
+        "pub unsafe fn store_prefix<",
     ),
     "tsl_core_scalar.rs": (
         "pub(crate) unsafe trait ValidBitPattern",

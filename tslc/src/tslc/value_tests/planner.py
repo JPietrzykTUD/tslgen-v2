@@ -5,7 +5,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
-from tslc.backend.checked_api import CheckedConditionPlan, checked_api_plan
+from tslc.backend.checked_api import (
+    CheckedApiPlan,
+    CheckedConditionPlan,
+    checked_api_plan,
+)
 from tslc.catalog.arithmetic import matches_numeric_domain
 from tslc.catalog.model import Catalog, Primitive, TestCase
 from tslc.catalog.preconditions import PreconditionKind
@@ -14,7 +18,10 @@ from tslc.diagnostics import Diagnostic, SourceSpan
 from tslc.lower.lowerer import LoweredSpecialization
 from tslc.lower.lowerer import varying_positions
 from tslc.support_policy import DEFAULT_SUPPORT_POLICY, SupportPolicy
-from tslc.value_tests._case_conversion import FUZZ_ITERATIONS
+from tslc.value_tests._case_conversion import (
+    FUZZ_ITERATIONS,
+    hardware_checked_bases,
+)
 from tslc.value_tests._case_scalable import scalable_runtime_failure_cases
 from tslc.value_tests._pattern_base import (
     ValueTestCaseContext,
@@ -115,7 +122,7 @@ class ValueTestPlanner:
         backend = self._backend_supports[profile.backend_id]
         cases: list[ValueTestCasePlan] = []
         checked_case_keys: set[
-            tuple[str, str, tuple[str, ...], str, bool, PreconditionKind]
+            tuple[str, str, tuple[str, ...], str, str, PreconditionKind]
         ] = set()
         for emitted_name in sorted(profile.specializations):
             emitted_specs = profile.specializations[emitted_name]
@@ -173,6 +180,7 @@ class ValueTestPlanner:
                         coverage_identity(entry), _primitive_span(primitive)
                     )
                     continue
+                checked_plan = checked_api_plan(specs)
                 for index, test_case in enumerate(primitive.tests):
                     if not any(spec.type_tag == test_case.type_tag for spec in specs):
                         continue
@@ -240,11 +248,13 @@ class ValueTestPlanner:
                     )
                     checked_planned = tuple(
                         case
-                        for case in _checked_precondition_cases(supported, specs)
+                        for case in self._checked_precondition_cases(
+                            checked_plan, supported, specs, backend, harness, profile
+                        )
                         if case.checked_precondition is not None
                         and (
                             *checked_key,
-                            case.scalable is not None,
+                            _checked_surface(case),
                             case.checked_precondition.kind,
                         )
                         not in checked_case_keys
@@ -261,7 +271,7 @@ class ValueTestPlanner:
                         checked_case_keys.update(
                             (
                                 *checked_key,
-                                case.scalable is not None,
+                                _checked_surface(case),
                                 case.checked_precondition.kind,
                             )
                             for case in checked_planned
@@ -306,6 +316,50 @@ class ValueTestPlanner:
             profile_name=profile.profile_name,
             cases=tuple(cases),
             support_headers=support_headers_for_cases(cases, self._catalog, profile.backend_id),
+        )
+
+    def _checked_precondition_cases(
+        self,
+        plan: CheckedApiPlan | None,
+        supported: tuple[ValueTestCasePlan, ...],
+        specs: tuple[LoweredSpecialization, ...],
+        backend: ValueTestBackendSupport,
+        harness: HarnessPrimitiveNames,
+        profile: ValueTestBackendProfileInput,
+    ) -> tuple[ValueTestCasePlan, ...]:
+        """Checked calls on `generic`, on scalable vectors, and on every hardware type."""
+
+        if plan is None:
+            return ()
+        eligible = tuple(
+            case
+            for case in supported
+            if case.differential is None
+            and case.failure is None
+            and case.checked_precondition is None
+        )
+        generic = next((item for item in eligible if item.scalable is None), None)
+        scalable = next((item for item in eligible if item.scalable is not None), None)
+        hardware = (
+            hardware_checked_bases(
+                generic, specs, self._catalog, harness, backend.backend_id
+            )
+            if generic is not None
+            and backend.supports_differential
+            and harness.round_trip_ready
+            else []
+        )
+        return _invalid_precondition_cases(
+            plan,
+            (
+                *((generic,) if generic is not None else ()),
+                *(
+                    case
+                    for case in hardware
+                    if not _missing_differential_helpers(case, profile.specializations)
+                ),
+                *((scalable,) if scalable is not None else ()),
+            ),
         )
 
     def _case_context(
@@ -546,30 +600,20 @@ def _duplicate_case_diagnostics(
     return tuple(diagnostics)
 
 
-def _checked_precondition_cases(
-    supported: tuple[ValueTestCasePlan, ...],
-    specs: tuple[LoweredSpecialization, ...],
+def _checked_surface(case: ValueTestCasePlan) -> str:
+    """The vector family a case runs its checked call on."""
+
+    if case.differential is not None:
+        return case.differential.hardware_extension
+    return "scalable" if case.scalable is not None else "generic"
+
+
+def _invalid_precondition_cases(
+    plan: CheckedApiPlan,
+    bases: tuple[ValueTestCasePlan, ...],
 ) -> tuple[ValueTestCasePlan, ...]:
-    plan = checked_api_plan(specs)
-    if plan is None or not supported:
-        return ()
-    eligible = tuple(
-        case
-        for case in supported
-        if case.differential is None
-        and case.failure is None
-        and case.checked_precondition is None
-    )
-    bases = tuple(
-        case
-        for case in (
-            next((item for item in eligible if item.scalable is None), None),
-            next((item for item in eligible if item.scalable is not None), None),
-        )
-        if case is not None
-    )
-    if not bases:
-        return ()
+    """Every base called through its checked twin with one invalid operand."""
+
     result: list[ValueTestCasePlan] = []
     for condition in plan.conditions:
         for base in bases:
@@ -599,6 +643,15 @@ def _checked_precondition_cases(
                     ValueTestInvalidPreconditionValue.ACTIVE_DIVISOR_ZERO,
                     invalid_base,
                 ),)
+            elif condition.kind is PreconditionKind.SHIFT_COUNT_IN_RANGE:
+                invalid_cases = tuple(
+                    (
+                        suffix,
+                        ValueTestInvalidPreconditionValue.SHIFT_COUNT_OUT_OF_RANGE,
+                        _with_shift_count(base, condition, count),
+                    )
+                    for suffix, count in _invalid_shift_counts(base.type_tag)
+                )
             else:
                 continue
             for suffix, invalid_value, invalid_base in invalid_cases:
@@ -619,6 +672,44 @@ def _checked_precondition_cases(
                     )
                 )
     return tuple(result)
+
+
+def _invalid_shift_counts(type_tag: str) -> tuple[tuple[str, str], ...]:
+    """The first count past the valid range, and the one farthest from it."""
+
+    info = SCALAR_TYPE_INFOS[type_tag]
+    return (
+        ("lane_width", str(info.bit_width)),
+        (
+            ("negative", "-1")
+            if info.signed
+            else ("maximum", str((1 << info.bit_width) - 1))
+        ),
+    )
+
+
+def _with_shift_count(
+    case: ValueTestCasePlan,
+    condition: CheckedConditionPlan,
+    count: str,
+) -> ValueTestCasePlan:
+    """Replace the scalar count, or only one lane of a per-lane count.
+
+    Fixed vectors take the last lane, to show that the check reads all of them. A scalable
+    vector may load fewer lanes than were authored, so only its first lane is certain."""
+
+    kinds = case.invocation.param_kinds
+    kind = kinds[condition.parameter_index]
+    ordinal = kinds[: condition.parameter_index].count(kind)
+    if kind == "s":
+        scalars = list(case.inputs.scalars)
+        scalars[ordinal] = count
+        return replace(case, inputs=replace(case.inputs, scalars=tuple(scalars)))
+    vectors = list(case.inputs.vectors)
+    counts = list(vectors[ordinal])
+    counts[0 if case.scalable is not None else -1] = count
+    vectors[ordinal] = tuple(counts)
+    return replace(case, inputs=replace(case.inputs, vectors=tuple(vectors)))
 
 
 def _with_active_zero_divisor(

@@ -13,6 +13,8 @@ from tslc.backend.rust_checked_primitives import (
     impl_precondition_method as _rust_impl_precondition_method,
     overloaded_memory_impl_members as _rust_overloaded_memory_impl_members,
     overloaded_memory_trait_members as _rust_overloaded_memory_trait_members,
+    overloaded_precondition_impl_member as _rust_overloaded_precondition_impl_member,
+    overloaded_precondition_trait_member as _rust_overloaded_precondition_trait_member,
     trait_precondition_condition as _rust_trait_precondition_condition,
     trait_precondition_declaration as _rust_trait_precondition_declaration,
 )
@@ -160,7 +162,13 @@ class RustPrimitiveImplementationRenderer:
         # `(ptr,v)`/`(ptr,s)`) dispatches on the varying argument's type via a trait
         # implemented for that type. Single-signature primitives keep the simple trait.
         if varying_positions(specializations):
-            parts = [self._render_overloaded_internal(primitive_name, specializations)]
+            parts = [
+                self._render_overloaded_internal(
+                    primitive_name,
+                    specializations,
+                    precondition_condition=precondition_condition,
+                )
+            ]
             parts.extend(
                 rendered
                 for name in _variant_names(specializations)
@@ -335,7 +343,7 @@ class RustPrimitiveImplementationRenderer:
                 f"<{receiver_type} as {trait_prefix}{trait_name}Arg"
                 f"<{', '.join(overload_trait_arguments)}>>::apply({call_arguments})"
             )
-            return _unsafe_call(call, spec.safety.caller_unsafe)
+            return _unsafe_call(call, public_call_requires_unsafe((spec,)))
 
         trait_arguments: list[str] = []
         if spec.target is not None:
@@ -367,7 +375,9 @@ class RustPrimitiveImplementationRenderer:
         specs: tuple[LoweredSpecialization, ...],
         *,
         variant_name: str | None = None,
+        precondition_condition: CheckedConditionPlan | None = None,
     ) -> str:
+        # Only the default trait answers the checked wrapper, so variants pass no condition.
         shape = specs[0]
         internal_name = _variant_primitive_name(primitive_name, variant_name)
         caller_unsafe = public_call_requires_unsafe(specs)
@@ -399,6 +409,7 @@ class RustPrimitiveImplementationRenderer:
             + f"pub trait {arg_trait}<S: StaticSimdVector{axis_decl}{gp_decl}> {{\n"
             "    const IMPLEMENTATION_STATE: ImplementationState;\n"
             f"{_rust_overloaded_memory_trait_members(specs)}"
+            f"{_rust_overloaded_precondition_trait_member(precondition_condition)}"
             f"    {_unsafe_prefix(caller_unsafe)}fn apply(self{fixed_trait}) -> {ret};\n"
             f"}}"
         )
@@ -498,6 +509,7 @@ class RustPrimitiveImplementationRenderer:
                 f"    const IMPLEMENTATION_STATE: ImplementationState = "
                 f"{_rust_implementation_state(_spec_implementation_state(spec, variant_name))};\n"
                 f"{_rust_overloaded_memory_impl_members(spec, vec)}"
+                f"{_rust_overloaded_precondition_impl_member(precondition_condition, spec, vec)}"
                 f"{_indent(_implementation_lint_allowance(spec), 4)}\n"
                 f"    {_unsafe_prefix(caller_unsafe)}fn apply(self{fixed_impl}) -> {ret_impl} {{\n"
                 f"{_indent(method_body, 8)}\n"

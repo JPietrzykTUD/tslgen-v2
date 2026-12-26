@@ -196,10 +196,16 @@ inline int check_match_bitwise(const char *name, const A &actual, const B &refer
 }
 
 // Differential mask check: compare two integer-bitset masks (the hardware mask normalized via
-// `to_integral` vs the generic reference's bitset) lane by lane. Representation-neutral.
+// `to_integral` vs the generic reference's bitset) lane by lane. Representation-neutral. Bits
+// above the lane count must be clear in the hardware mask.
 template <class A, class B>
 inline int check_mask_match(const char *name, A hw, B reference, std::size_t n) {
     int failures = 0;
+    if (n < 64 && (static_cast<std::uint64_t>(hw) >> n) != 0) {
+        std::fprintf(stderr, "FAIL %s: hardware mask 0x%llx sets bits above lane count %zu\n",
+                     name, static_cast<unsigned long long>(hw), n);
+        ++failures;
+    }
     for (std::size_t i = 0; i < n; ++i) {
         const bool got = ((static_cast<std::uint64_t>(hw) >> i) & 1u) != 0;
         const bool ref = ((static_cast<std::uint64_t>(reference) >> i) & 1u) != 0;

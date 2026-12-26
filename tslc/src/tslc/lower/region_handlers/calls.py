@@ -217,7 +217,7 @@ class CallLowerer:
             vec_override,
             tuple(extra_args),
         )
-        if context.env.primitive_caller_unsafe.get(name, False):
+        if context.env.primitive_caller_unsafe.get(call_name, False):
             return unsafe_block(call)
         return call
 

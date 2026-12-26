@@ -58,6 +58,7 @@ class ValueTestInvalidPreconditionValue(Enum):
     LANE_COUNT = auto()
     SIZE_MAX = auto()
     ACTIVE_DIVISOR_ZERO = auto()
+    SHIFT_COUNT_OUT_OF_RANGE = auto()
     LANE_COUNT_MISMATCH = auto()
     INDEXED_ADDRESS_OUT_OF_RANGE = auto()
     INDEXED_ADDRESS_MISALIGNED = auto()
@@ -359,6 +360,7 @@ class ValueTestDifferential:
     to_mask_name: str | None = None
     mask_from_bits_template: str | None = None
     nonzero_argument_index: int | None = None
+    lane_bit_count_argument_index: int | None = None
     fuzz_seed: int | None = None
     fuzz_iterations: int = 0
 
@@ -374,4 +376,11 @@ class ValueTestDifferential:
         if self.nonzero_argument_index is not None and self.nonzero_argument_index < 0:
             raise ValueError(
                 "differential nonzero argument index must be non-negative"
+            )
+        if (
+            self.lane_bit_count_argument_index is not None
+            and self.lane_bit_count_argument_index < 0
+        ):
+            raise ValueError(
+                "differential lane bit-count argument index must be non-negative"
             )

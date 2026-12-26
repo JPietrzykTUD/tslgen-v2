@@ -37,6 +37,7 @@ from tslc.value_tests._render_cpp_conversion import (
     _extension_extract,
     _extension_insert,
     _extension_result,
+    _hardware_checked_precondition,
     _load_convert,
     _lane_convert,
     _repr_cast,
@@ -75,6 +76,8 @@ def _checked_precondition(case: ValueTestCasePlan) -> str:
         and checked.kind is PreconditionKind.INDEXED_MEMORY_ADDRESS_VALID
     ):
         return _scalable_indexed_checked(case)
+    if case.differential is not None:
+        return _hardware_checked_precondition(case)
     return _core_checked_precondition(case)
 
 # Every value-result case (golden/masked) and every mask-result case (comparison, mask logic,

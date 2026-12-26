@@ -3,18 +3,18 @@
 from __future__ import annotations
 
 from tslc.catalog.model import TestComparison
-from tslc.catalog.preconditions import PreconditionErrorKind
+from tslc.backend.precondition_error_rendering import rust_precondition_error
 from tslc.backend.rust_translation import rust_raw_identifier
 from tslc.value_tests._render_rust_helpers import (
     append_call_args,
     axis_args,
     public_call,
+    replace_invalid_argument,
     scalar_expected,
     scalar_result_type,
 )
 from tslc.value_tests.literals import rust_literal, rust_literal_list, token_truthy
 from tslc.value_tests.model import ValueTestCasePlan
-from tslc.value_tests.case_components import ValueTestInvalidPreconditionValue
 
 
 def _generic_golden(case: ValueTestCasePlan) -> str:
@@ -424,27 +424,23 @@ def _checked_precondition(case: ValueTestCasePlan) -> str:
         f"        type Vec = Simd<{case.base_spelling}, Generic<{case.lanes}>>;",
     ]
     args = append_call_args(lines, case)
-    if checked.invalid_value is not ValueTestInvalidPreconditionValue.ACTIVE_DIVISOR_ZERO:
-        replaced_arg = args[checked.parameter_index]
-        args[checked.parameter_index] = {
-            ValueTestInvalidPreconditionValue.LANE_COUNT: "Vec::lane_count()",
-            ValueTestInvalidPreconditionValue.SIZE_MAX: "usize::MAX",
-        }[checked.invalid_value]
+    replaced_arg = replace_invalid_argument(args, checked)
+    if replaced_arg is not None:
         lines = [
             line
             for line in lines
             if not line.startswith(f"        let {replaced_arg}:")
         ]
-    error = {
-        PreconditionErrorKind.INDEX_OUT_OF_BOUNDS: (
-            "PreconditionError::IndexOutOfBounds"
-        ),
-        PreconditionErrorKind.ZERO_DIVISOR: "PreconditionError::ZeroDivisor",
-    }[checked.error]
+    error = rust_precondition_error(checked.error)
+    template_args = [
+        "Vec",
+        *case.invocation.generic_defaults,
+        *("_" for _ in range(case.invocation.inferred_type_args)),
+    ]
     lines.extend(
         (
             f"        let result = {rust_raw_identifier(case.call_name + '_checked')}"
-            f"::<Vec>({', '.join(args)});",
+            f"::<{', '.join(template_args)}>({', '.join(args)});",
             f"        assert!(matches!(result, Err({error})), "
             f'"{case.case_name}: expected {checked.error.value}");',
             "    }",

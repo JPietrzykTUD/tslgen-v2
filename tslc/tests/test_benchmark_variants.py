@@ -624,12 +624,17 @@ def test_integral_mask_variants_get_resolved_density_scenarios(
         "cpp", "avx2"
     )
     assert profile is not None
-    assert {candidate_set.key.type_tag for candidate_set in profile.candidate_sets} == {
+    # Dependencies of the generated library may bring candidate sets of their own.
+    candidate_sets = [
+        candidate_set
+        for candidate_set in profile.candidate_sets
+        if candidate_set.key.primitive_name == "to_mask"
+    ]
+    assert {candidate_set.key.type_tag for candidate_set in candidate_sets} == {
         "si32",
         "ui32",
     }
-    for candidate_set in profile.candidate_sets:
-        assert candidate_set.key.primitive_name == "to_mask"
+    for candidate_set in candidate_sets:
         assert all(
             isinstance(scenario, BenchmarkMaskDensityScenario)
             for scenario in candidate_set.scenarios
@@ -652,6 +657,7 @@ def test_integral_mask_variants_get_resolved_density_scenarios(
     assert {
         scenario["family"]
         for candidate_set in manifest["candidate_sets"]
+        if candidate_set["key"]["primitive"] == "to_mask"
         for scenario in candidate_set["scenarios"]
     } == {"mask_density"}
     source = artifacts["cpp/bench/tsl_variant_bench_avx2.cpp"]

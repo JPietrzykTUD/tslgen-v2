@@ -167,21 +167,16 @@ def documentation_overloaded_checked_wrapper(
     shape = specs[0]
     varying_index = varying_positions(specs)[0]
     memory = checked_memory_condition(plan.conditions)
-    if memory is None:
-        raise ValueError(
-            "checked Rust documentation overload requires one memory binding"
-        )
-    memory_index = memory.parameter_index
-    memory_name = memory.parameter_name
-    memory_access = memory.memory_access
     declarations = ["S: StaticSimdVector", *generic_decls(shape), "V"]
     rendered_params = ", ".join(
         (
             f"{name}: V"
             if index == varying_index
-            else f"{name}: {'&' if memory_access is MemoryAccess.READ else '&mut '}"
+            else f"{name}: "
+            f"{'&' if memory.memory_access is MemoryAccess.READ else '&mut '}"
             f"[S::BaseType]"
-            if index == memory_index and name == memory_name
+            if memory is not None
+            and (index, name) == (memory.parameter_index, memory.parameter_name)
             else f"{name}: {param_kind_type(kind, 'S')}"
         )
         for index, (name, kind) in enumerate(
