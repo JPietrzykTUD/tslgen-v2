@@ -14,8 +14,8 @@ applicable**.
 ## Summary
 
 - **35 C++ machine profiles** are probed.
-- **15938 selected variant slots** are accounted for.
-- **3221 candidate sets** are emitted; compile-time immediate cases may fan one slot out into several sets.
+- **15934 selected variant slots** are accounted for.
+- **3217 candidate sets** are emitted; compile-time immediate cases may fan one slot out into several sets.
 - **6 signature shapes benchmarked**, **53 not applicable**, **8 gaps**.
 - **12096 strict audit issues**.
 
@@ -71,7 +71,7 @@ applicable**.
 | `v:=(v,s)` | 5 | 2 | 2 | 2 | 12 | 12 | benchmarked |
 | `v:=(v,sImm)` | 8 | 2 | 14 | 14 | 2430 | 189 | gap |
 | `v:=(v,usize,s)` | 1 | 0 | 0 | 0 | 0 | 0 | not applicable |
-| `v:=(v,v)` | 17 | 8 | 41 | 41 | 3516 | 1406 | gap |
+| `v:=(v,v)` | 17 | 8 | 41 | 41 | 3512 | 1402 | gap |
 | `v:=(v,v,sImm)` | 1 | 1 | 16 | 16 | 2560 | 0 | gap |
 | `v:=(v,vidx)` | 1 | 1 | 9 | 9 | 890 | 0 | gap |
 | `v:=(v,vidx,v)` | 1 | 1 | 8 | 8 | 872 | 0 | gap |

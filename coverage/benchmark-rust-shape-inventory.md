@@ -12,11 +12,11 @@ manifest hashes, candidate IDs/body hashes, and policy mapping hashes live in
 ## Summary
 
 - **24 Rust machine profiles** are probed.
-- **4938 selected variant slots** are accounted for.
+- **4934 selected variant slots** are accounted for.
 - **116 benchmark reports** are emitted.
 - **Policy-mapped reports: 1**; **report-only: 115**.
 - **0 signature shapes benchmarked**, **53 not applicable**, **14 gaps**.
-- **4825 strict audit issues**.
+- **4821 strict audit issues**.
 
 ## Signature shapes
 
@@ -70,7 +70,7 @@ manifest hashes, candidate IDs/body hashes, and policy mapping hashes live in
 | `v:=(v,s)` | 5 | 2 | 2 | 2 | 12 | 0 | 0 | 0 | gap |
 | `v:=(v,sImm)` | 8 | 2 | 14 | 14 | 330 | 6 | 0 | 6 | gap |
 | `v:=(v,usize,s)` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
-| `v:=(v,v)` | 17 | 8 | 41 | 41 | 1292 | 50 | 1 | 49 | gap |
+| `v:=(v,v)` | 17 | 8 | 41 | 41 | 1288 | 50 | 1 | 49 | gap |
 | `v:=(v,v,sImm)` | 1 | 1 | 16 | 16 | 390 | 0 | 0 | 0 | gap |
 | `v:=(v,vidx)` | 1 | 1 | 9 | 9 | 818 | 0 | 0 | 0 | gap |
 | `v:=(v,vidx,v)` | 1 | 1 | 8 | 8 | 800 | 0 | 0 | 0 | gap |
@@ -110,5 +110,5 @@ manifest hashes, candidate IDs/body hashes, and policy mapping hashes live in
 
 | Kind | Count |
 |---|---:|
-| `coverage-gap` | 4822 |
+| `coverage-gap` | 4818 |
 | `inactive-authored-shape` | 3 |
