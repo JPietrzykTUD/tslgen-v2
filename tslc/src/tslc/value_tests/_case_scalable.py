@@ -6,7 +6,7 @@ from tslc.catalog.conversion import ConversionKind
 from tslc.catalog.model import Catalog, TestCase, TestComparison
 from tslc.catalog.preconditions import PRECONDITION_DESCRIPTORS, PreconditionKind
 from tslc.catalog.scalar_types import SCALAR_TYPE_INFOS
-from tslc.catalog.semantics import OperandRole
+from tslc.catalog.semantics import OperandRole, PrimitiveOperation
 from tslc.lower.lowerer import LoweredSpecialization
 from tslc.value_tests._case_scalable_common import (
     scalable_case_facts,
@@ -20,6 +20,7 @@ from tslc.value_tests.case_helpers import (
     scalar_inputs as _scalar_inputs,
     vector_inputs as _vector_inputs,
 )
+from tslc.value_tests.lane_math import whole_lanes
 from tslc.value_tests.model import (
     HarnessPrimitiveNames,
     ValueTestBackendSupport,
@@ -32,6 +33,17 @@ from tslc.value_tests.model import (
     ValueTestInvalidPreconditionValue,
     ValueTestIndex,
     ValueTestTarget,
+)
+
+# Both scalable instruction sets guarantee at least this register length.
+_MINIMUM_SCALABLE_BITS = 128
+_IDEMPOTENT_REDUCTIONS = frozenset(
+    {
+        PrimitiveOperation.HORIZONTAL_BIT_AND,
+        PrimitiveOperation.HORIZONTAL_BIT_OR,
+        PrimitiveOperation.HORIZONTAL_MAX,
+        PrimitiveOperation.HORIZONTAL_MIN,
+    }
 )
 
 
@@ -370,28 +382,36 @@ def scalable_runtime_scalar_cases(
     harness: HarnessPrimitiveNames,
     backend: ValueTestBackendSupport,
 ) -> tuple[ValueTestCasePlan, ...]:
-    """Plan a scalar result selected by a runtime lane index."""
+    """Plan the scalar result of a runtime lane index or of a reduction.
+
+    A reduction must see every authored lane on the shortest register and ignore the
+    repetition that tiling adds on longer ones."""
 
     del index
     vectors = _vector_inputs(case)
     scalars = _scalar_inputs(case)
+    masks = _mask_inputs(case)
+    param_kinds = specs[0].param_kinds
+    operation = specs[0].primitive_semantics.operation
+    if param_kinds != ("v", "usize") and (
+        operation is None
+        or operation.kind not in _IDEMPOTENT_REDUCTIONS
+        or case.lanes != whole_lanes(_MINIMUM_SCALABLE_BITS, case.type_tag)
+    ):
+        return ()
     if (
         case.lanes is None
         or case.expected_rule is not None
         or len(case.expected) != 1
         or len(vectors) != 1
         or len(vectors[0]) != case.lanes
-        or len(scalars) != 1
+        or not _args_match(case, param_kinds)
         or harness.load is None
     ):
         return ()
     plans: list[ValueTestCasePlan] = []
     for spec in specs:
-        if (
-            spec.type_tag != case.type_tag
-            or spec.result_kind != "s"
-            or spec.param_kinds != ("v", "usize")
-        ):
+        if spec.type_tag != case.type_tag:
             continue
         if case.extension is not None and spec.extension_name != case.extension:
             continue
@@ -399,6 +419,7 @@ def scalable_runtime_scalar_cases(
             spec,
             catalog,
             backend,
+            mask_bit_tokens=masks,
             load_name=harness.load,
         )
         if scalable is None:
@@ -414,7 +435,7 @@ def scalable_runtime_scalar_cases(
                 type_tag=case.type_tag,
                 base_spelling=spec.base_type_spelling,
                 lanes=case.lanes,
-                inputs=ValueTestInputs(vectors=vectors, scalars=scalars),
+                inputs=ValueTestInputs(vectors=vectors, masks=masks, scalars=scalars),
                 expectation=ValueTestExpectation(
                     values=case.expected,
                     comparison=case.comparison,

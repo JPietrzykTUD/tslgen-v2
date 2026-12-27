@@ -44,6 +44,7 @@ from tslc.value_tests._render_cpp_conversion import (
     _scalable_repr_cast,
     _target_imask,
 )
+from tslc.value_tests._render_cpp_conversion_fuzz import _conversion_fuzz
 from tslc.value_tests._render_cpp_memory import (
     _indexed_load,
     _indexed_store,
@@ -96,6 +97,7 @@ CPP_VALUE_TEST_RENDERER = ValueTestRendererCapability(
         "broadcast": _broadcast,
         "compile_only": _compile_only,
         "checked_precondition": _checked_precondition,
+        "conversion_fuzz": _conversion_fuzz,
         "convert": _convert,
         "differential": _differential,
         "differential_fuzz": _differential_fuzz,

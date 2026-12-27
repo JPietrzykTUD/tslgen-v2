@@ -364,13 +364,17 @@ def _scalar_result(case: ValueTestCasePlan) -> str:
 
 def _scalable_scalar_result(case: ValueTestCasePlan) -> str:
     lines = _scalable_header(case)
-    vector = _append_runtime_vector_input(lines, case, 0)
-    index = case.inputs.scalars[0]
+    args = [_append_runtime_vector_input(lines, case, 0)]
+    if case.inputs.masks:
+        lines.append(
+            f"  typename Vec::mask_type mask = {_scalable_mask_from_bits(case, 0)};"
+        )
+        args.insert(0, "mask")
+    args.extend(f"static_cast<std::size_t>({index})" for index in case.inputs.scalars)
     expected = cpp_literal(case.expectation.values[0], case.type_tag)
     lines.extend(
         [
-            f"  auto result = tsl::{case.call_name}<Vec>("
-            f"{vector}, static_cast<std::size_t>({index}));",
+            f"  auto result = tsl::{case.call_name}<Vec>({', '.join(args)});",
             f"  {case.base_spelling} expected = {expected};",
             f'  return tsl::test::check_scalar<{case.base_spelling}>('
             f'"{case.case_name}", result, expected);',

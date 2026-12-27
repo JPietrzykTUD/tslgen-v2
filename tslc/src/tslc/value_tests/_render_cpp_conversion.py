@@ -536,6 +536,16 @@ def _append_differential_arguments(
     return hw_args, ref_args
 
 
+def _plus_zero(case: ValueTestCasePlan) -> str:
+    """Adding positive zero turns -0 into +0 and changes no other value."""
+
+    differential = case.differential
+    assert differential is not None
+    if not differential.zero_sign_unspecified:
+        return ""
+    return f" + static_cast<{case.base_spelling}>(0)"
+
+
 def _store_destinations(case: ValueTestCasePlan, *, indent: str) -> list[str]:
     """Two equal destinations. The second half of each must survive the store."""
 
@@ -612,8 +622,9 @@ def _differential(case: ValueTestCasePlan) -> str:
             f"hw, ref, {case.lanes});"
         )
     elif case.invocation.result_kind == "s":
-        lines.append(f"  {case.base_spelling} hw = {hw_call};")
-        lines.append(f"  {case.base_spelling} ref = {ref_call};")
+        zero = _plus_zero(case)
+        lines.append(f"  {case.base_spelling} hw = {hw_call}{zero};")
+        lines.append(f"  {case.base_spelling} ref = {ref_call}{zero};")
         lines.append(
             f'  return tsl::test::check_scalar<{case.base_spelling}>('
             f'"{case.function_name}", hw, ref);'
@@ -792,6 +803,11 @@ def _differential_fuzz(case: ValueTestCasePlan) -> str:
         lines.append(f"    auto hw = tsl::{differential.to_integral_name}<Hw>({hw_call});")
         lines.append(f"    typename Ref::mask_type ref = {ref_call};")
         check = f'tsl::test::check_mask_match_for<Hw>("{case.function_name}", hw, ref, {lanes})'
+    elif case.invocation.result_kind == "s":
+        zero = _plus_zero(case)
+        lines.append(f"    const {base} hw = {hw_call}{zero};")
+        lines.append(f"    const {base} ref = {ref_call}{zero};")
+        check = f'tsl::test::check_scalar<{base}>("{case.function_name}", hw, ref)'
     elif case.invocation.result_kind == "usize":
         lines.append(f"    const std::size_t hw = {hw_call};")
         lines.append(f"    const std::size_t ref = {ref_call};")

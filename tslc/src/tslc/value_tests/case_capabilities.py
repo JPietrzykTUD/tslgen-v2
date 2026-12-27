@@ -53,6 +53,9 @@ _CASE_REQUIREMENTS = {
             {ValueTestFact.RESULT_KIND, ValueTestFact.CHECKED_PRECONDITION}
         ),
     ),
+    "conversion_fuzz": ValueTestCaseRequirements(
+        required_facts=_DIFFERENTIAL_FACTS | _CONVERSION_TARGET_FACTS, fuzz_case=True
+    ),
     "convert": ValueTestCaseRequirements(
         expected="target_lanes",
         vector_inputs="one",
@@ -255,7 +258,6 @@ _CASE_REQUIREMENTS = {
     "scalable_scalar_result": ValueTestCaseRequirements(
         expected="one",
         vector_inputs="one",
-        scalar_inputs="one",
         required_facts=frozenset(
             {
                 ValueTestFact.RESULT_KIND,

@@ -133,7 +133,7 @@ def test_clang_masked_hadd_delegates_to_fixed_native_mask_callable(
 
 
 @pytest.mark.parametrize("primitive", ["hmax", "hmin"])
-@pytest.mark.parametrize("type_tag", ["ui8", "si32", "f32", "f64"])
+@pytest.mark.parametrize("type_tag", ["ui8", "si32"])
 def test_clang_masked_extrema_unroll_direct_lane_access(
     catalog: Catalog, machine_profiles, primitive: str, type_tag: str
 ) -> None:
@@ -155,7 +155,7 @@ def test_clang_masked_extrema_unroll_direct_lane_access(
     assert "for " not in lowered.body_text
 
 @pytest.mark.parametrize("primitive", ["hmax", "hmin"])
-@pytest.mark.parametrize("type_tag", ["ui8", "si32", "f32", "f64"])
+@pytest.mark.parametrize("type_tag", ["ui8", "si32"])
 def test_neon_masked_extrema_unroll_semantic_lane_extracts(
     catalog: Catalog, machine_profiles, primitive: str, type_tag: str
 ) -> None:
@@ -239,16 +239,26 @@ def test_x86_masked_integer_extrema_avoid_array_fallback(
             assert "select" in lowered.body_text
 
 @pytest.mark.parametrize("primitive", ["hmax", "hmin"])
-@pytest.mark.parametrize("profile", ["sse2", "avx2"])
+@pytest.mark.parametrize(
+    ("profile", "extension"),
+    [
+        ("sse2", "sse"),
+        ("avx2", "avx2"),
+        ("avx2", "clang_v256"),
+        ("skylake", "avx512"),
+        ("neon", "neon"),
+        ("wasm32-simd128", "wasm128"),
+    ],
+)
 @pytest.mark.parametrize("type_tag", ["f32", "f64"])
-def test_x86_masked_float_extrema_unroll_native_lane_extracts(
+def test_masked_float_extrema_turn_inactive_lanes_into_nan(
     catalog: Catalog,
     machine_profiles,
     primitive: str,
     profile: str,
+    extension: str,
     type_tag: str,
 ) -> None:
-    extension = "sse" if profile == "sse2" else "avx2"
     slot = next(
         selected
         for selected in Selector()
@@ -258,16 +268,14 @@ def test_x86_masked_float_extrema_unroll_native_lane_extracts(
         and selected.primitive.signature == "s:=(m,v)"
     )
 
-    for backend_id in ("cpp", "rust"):
-        lowered = Lowerer().lower(
-            slot, catalog, create_backend_dialect(catalog, backend_id)
-        ).specialization
+    lowered = Lowerer().lower(
+        slot, catalog, create_backend_dialect(catalog, "cpp")
+    ).specialization
 
-        assert lowered is not None
-        assert "extract_value" in lowered.body_text
-        assert "shuffle" not in lowered.body_text
-        assert "to_array" not in lowered.body_text
-        assert "for " not in lowered.body_text
+    assert lowered is not None
+    assert "::tsl::inv<Vec>(::tsl::to_vector<Vec>(mask))" in lowered.body_text
+    assert f"::tsl::{primitive}<Vec>(::tsl::binary_or<Vec>(vec, inactive))" in lowered.body_text
+    assert "to_array" not in lowered.body_text
 
 @pytest.mark.parametrize("type_tag", ["si8", "ui16", "si32", "ui64", "f32", "f64"])
 def test_sve_extract_value_uses_semantic_singleton_lane_mask(

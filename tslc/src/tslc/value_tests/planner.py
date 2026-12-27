@@ -137,7 +137,7 @@ class ValueTestPlanner:
                 primitive = (
                     pattern.source_primitive(self._catalog, source_name, specs[0])
                     if pattern is not None
-                    else self._catalog.primitive(source_name, unmasked=False)
+                    else _primitive_overload(self._catalog, specs[0])
                 )
                 if primitive is None:
                     continue
@@ -549,16 +549,20 @@ def _missing_differential_helpers(
     differential = case.differential
     if differential is None:
         return ()
+    result_type = case.type_tag
+    if case.target is not None and case.target.type_tag is not None:
+        result_type = case.target.type_tag
     if case.invocation.result_kind == "m":
         result_role, result_helper = "to_integral", differential.to_integral_name
     else:
         result_role, result_helper = "to_array", differential.to_array_name
     missing: list[str] = []
-    for role, helper_name in (
-        ("from_array", differential.from_array_name),
-        (result_role, result_helper),
+    for role, helper_name, type_tag in (
+        ("from_array", differential.from_array_name, case.type_tag),
+        ("from_array", differential.from_array_name, result_type),
+        (result_role, result_helper, result_type),
         *(
-            (("to_mask", differential.to_mask_name),)
+            (("to_mask", differential.to_mask_name, case.type_tag),)
             if "m" in case.invocation.param_kinds
             else ()
         ),
@@ -568,11 +572,11 @@ def _missing_differential_helpers(
             continue
         if not any(
             spec.extension_name == differential.hardware_extension
-            and spec.type_tag == case.type_tag
+            and spec.type_tag == type_tag
             for spec in specializations.get(helper_name, ())
         ):
             missing.append(helper_name)
-    return tuple(missing)
+    return tuple(dict.fromkeys(missing))
 
 
 def _duplicate_case_diagnostics(
@@ -778,6 +782,25 @@ def _value_test_spec_groups(
         )
         groups.setdefault(key, []).append(spec)
     return tuple(tuple(groups[key]) for key in sorted(groups))
+
+
+def _primitive_overload(
+    catalog: Catalog, spec: LoweredSpecialization
+) -> Primitive | None:
+    """The overload a specialization came from; its name alone is ambiguous."""
+
+    if spec.source_signature is None:
+        return catalog.primitive(spec.source_primitive_name, unmasked=False)
+    return next(
+        (
+            primitive
+            for primitive in catalog.primitives_named(
+                spec.source_primitive_name, unmasked=False
+            )
+            if primitive.signature == spec.source_signature
+        ),
+        None,
+    )
 
 
 def _primitive_span(primitive: Primitive) -> SourceSpan | None:

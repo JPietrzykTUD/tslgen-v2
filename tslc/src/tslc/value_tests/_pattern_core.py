@@ -239,7 +239,7 @@ class _SimpleShapePattern(_BasePattern):
                     context.backend,
                 )
             )
-        if self.result_kind == "s" and self.param_kinds == ("v", "usize"):
+        if self.result_kind == "s" and "v" in self.param_kinds:
             plans.extend(
                 scalable_runtime_scalar_cases(
                     context.emitted_name,

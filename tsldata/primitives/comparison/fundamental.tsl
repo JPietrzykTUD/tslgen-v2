@@ -8,8 +8,8 @@ prim<m:=(v,v)> equal(left, right):
   detailed_description """
     Compares two vectors lane-wise for equality and returns a mask. Each true
     comparison lane is represented by the target mask true value, and each false
-    lane is represented by the target mask false value. Floating-point unordered
-    cases follow the selected backend comparison predicate.
+    lane is represented by the target mask false value. A comparison with NaN is
+    false.
     """
   semantics """
     input: register left, register right
@@ -374,8 +374,8 @@ prim<m:=(v,v)> nequal(left, right):
   detailed_description """
     Compares two vectors lane-wise for inequality and returns a mask. Each true
     comparison lane is represented by the target mask true value, and each false
-    lane is represented by the target mask false value. Floating-point unordered
-    cases follow the selected backend comparison predicate.
+    lane is represented by the target mask false value. NaN is unequal to every
+    value, including itself.
     """
   semantics """
     input: register left, register right
@@ -701,10 +701,9 @@ prim<m:=(v,v)> less_than(left, right):
     secondary right
   brief_description "Compares whether each left lane is less than the corresponding right lane."
   detailed_description """
-    Compares two vectors lane-wise and returns a mask indicating whether the
-    left lane is less than the right lane. Signedness follows the selected lane
-    type. Floating-point unordered cases follow the selected backend comparison
-    predicate.
+    Compares two vectors lane-wise and returns a mask indicating whether the left
+    lane is less than the right lane. Signedness follows the selected lane type.
+    A comparison with NaN is false.
     """
   semantics """
     input: register left, register right
@@ -1210,10 +1209,9 @@ prim<m:=(v,v)> greater_than(left, right):
     secondary right
   brief_description "Compares whether each left lane is greater than the corresponding right lane."
   detailed_description """
-    Compares two vectors lane-wise and returns a mask indicating whether the
-    left lane is greater than the right lane. Signedness follows the selected
-    lane type. Floating-point unordered cases follow the selected backend
-    comparison predicate.
+    Compares two vectors lane-wise and returns a mask indicating whether the left
+    lane is greater than the right lane. Signedness follows the selected lane
+    type. A comparison with NaN is false.
     """
   semantics """
     input: register left, register right
@@ -1539,10 +1537,9 @@ prim<m:=(v,v)> less_than_or_equal(left, right):
     secondary right
   brief_description "Compares whether each left lane is less than or equal to the corresponding right lane."
   detailed_description """
-    Compares two vectors lane-wise and returns a mask indicating whether the
-    left lane is less than or equal to the right lane. Signedness follows the
-    selected lane type. Floating-point unordered cases follow the selected
-    backend comparison predicate.
+    Compares two vectors lane-wise and returns a mask indicating whether the left
+    lane is less than or equal to the right lane. Signedness follows the selected
+    lane type. A comparison with NaN is false.
     """
   semantics """
     input: register left, register right
@@ -1999,10 +1996,9 @@ prim<m:=(v,v)> greater_than_or_equal(left, right):
     secondary right
   brief_description "Compares whether each left lane is greater than or equal to the corresponding right lane."
   detailed_description """
-    Compares two vectors lane-wise and returns a mask indicating whether the
-    left lane is greater than or equal to the right lane. Signedness follows the
-    selected lane type. Floating-point unordered cases follow the selected
-    backend comparison predicate.
+    Compares two vectors lane-wise and returns a mask indicating whether the left
+    lane is greater than or equal to the right lane. Signedness follows the
+    selected lane type. A comparison with NaN is false.
     """
   semantics """
     input: register left, register right
@@ -2313,10 +2309,9 @@ prim<m:=(m,v,v)>[mask=zero] equal(mask, left, right):
   brief_description "Compares active lanes for equality and clears inactive lanes in the result mask."
   detailed_description """
     Compares active lanes for equality and clears inactive lanes in the result
-    mask. Each active true comparison lane is represented by the target mask
-    true value, and each inactive or false lane is represented by the target
-    mask false value. Floating-point unordered cases follow the selected
-    backend comparison predicate.
+    mask. Each active true comparison lane is represented by the target mask true
+    value, and each inactive or false lane is represented by the target mask
+    false value. A comparison with NaN is false.
     """
   semantics """
     input: mask mask, register left, register right
@@ -2520,10 +2515,9 @@ prim<m:=(m,v,v)>[mask=zero] nequal(mask, left, right):
   brief_description "Compares active lanes for inequality and clears inactive lanes in the result mask."
   detailed_description """
     Compares active lanes for inequality and clears inactive lanes in the result
-    mask. Each active true comparison lane is represented by the target mask
-    true value, and each inactive or false lane is represented by the target
-    mask false value. Floating-point unordered cases follow the selected
-    backend comparison predicate.
+    mask. Each active true comparison lane is represented by the target mask true
+    value, and each inactive or false lane is represented by the target mask
+    false value. NaN is unequal to every value, including itself.
     """
   semantics """
     input: mask mask, register left, register right
@@ -2771,10 +2765,9 @@ prim<m:=(m,v,v)>[mask=zero] less_than(mask, left, right):
     secondary right
   brief_description "Compares active lanes for less-than and clears inactive lanes in the result mask."
   detailed_description """
-    Compares active lanes and marks whether the left lane is less than the
-    right lane, clearing inactive lanes in the result mask. Signedness follows
-    the selected lane type. Floating-point unordered cases follow the selected
-    backend comparison predicate.
+    Compares active lanes and marks whether the left lane is less than the right
+    lane, clearing inactive lanes in the result mask. Signedness follows the
+    selected lane type. A comparison with NaN is false.
     """
   semantics """
     input: mask mask, register left, register right
@@ -3028,8 +3021,7 @@ prim<m:=(m,v,v)>[mask=zero] greater_than(mask, left, right):
   detailed_description """
     Compares active lanes and marks whether the left lane is greater than the
     right lane, clearing inactive lanes in the result mask. Signedness follows
-    the selected lane type. Floating-point unordered cases follow the selected
-    backend comparison predicate.
+    the selected lane type. A comparison with NaN is false.
     """
   semantics """
     input: mask mask, register left, register right
@@ -3283,8 +3275,7 @@ prim<m:=(m,v,v)>[mask=zero] less_than_or_equal(mask, left, right):
   detailed_description """
     Compares active lanes and marks whether the left lane is less than or equal
     to the right lane, clearing inactive lanes in the result mask. Signedness
-    follows the selected lane type. Floating-point unordered cases follow the
-    selected backend comparison predicate.
+    follows the selected lane type. A comparison with NaN is false.
     """
   semantics """
     input: mask mask, register left, register right
@@ -3538,8 +3529,7 @@ prim<m:=(m,v,v)>[mask=zero] greater_than_or_equal(mask, left, right):
   detailed_description """
     Compares active lanes and marks whether the left lane is greater than or
     equal to the right lane, clearing inactive lanes in the result mask.
-    Signedness follows the selected lane type. Floating-point unordered cases
-    follow the selected backend comparison predicate.
+    Signedness follows the selected lane type. A comparison with NaN is false.
     """
   semantics """
     input: mask mask, register left, register right

@@ -12,7 +12,8 @@ from tslc.catalog.preconditions import (
     PreconditionKind,
     precondition_applies_to_type,
 )
-from tslc.catalog.semantics import OperandRole
+from tslc.catalog.scalar_types import SCALAR_TYPE_INFOS
+from tslc.catalog.semantics import OperandRole, PrimitiveOperation
 from tslc.lower.lowerer import LoweredSpecialization
 from tslc.support_policy import DEFAULT_SUPPORT_POLICY
 from tslc.value_tests.case_helpers import (
@@ -547,7 +548,7 @@ FUZZ_ITERATIONS = 256
 _GENERIC_MASK_LANES = 64
 
 
-def _fuzz_seed(function_name: str) -> int:
+def fuzz_seed(function_name: str) -> int:
     """A stable 64-bit seed from the function name (FNV-1a, mixed) — unlike ``hash()`` it is
     constant across runs, so a reported seed reproduces the exact input stream."""
 
@@ -571,7 +572,8 @@ def differential_fuzz_cases(
     inputs. Needs no authored inputs — the generic impl is the oracle. Every argument must be a
     vector, a mask, a lane-typed scalar or the destination of a store; each emitted slot derives
     its own lane count from the extension width, and boolean generic parameters are swept over
-    both values."""
+    both values. A floating-point sum is skipped, because its result depends on the order of the
+    additions, which targets may choose."""
 
     spec0 = specs[0]
     if harness.from_array is None:
@@ -589,10 +591,15 @@ def differential_fuzz_cases(
     if "m" in spec0.param_kinds and harness.to_mask is None:
         return []
     emitted: list[ValueTestCasePlan] = []
-    for spec, extension in _fixed_hardware_specs(specs, catalog):
+    for spec, extension in fixed_hardware_specs(specs, catalog):
         lanes = _whole_lanes(extension.vector_bits, spec.type_tag)
         base_spelling = _base_spelling((spec,), spec.type_tag)
         if lanes is None or base_spelling is None or lanes > _GENERIC_MASK_LANES:
+            continue
+        if (
+            _operation(spec) is PrimitiveOperation.HORIZONTAL_ADD
+            and SCALAR_TYPE_INFOS[spec.type_tag].floating
+        ):
             continue
         nonzero_argument_index = _fuzz_nonzero_argument_index(
             primitive,
@@ -635,7 +642,8 @@ def differential_fuzz_cases(
                         lane_bit_count_argument_index=(
                             _fuzz_lane_bit_count_argument_index(primitive)
                         ),
-                        fuzz_seed=_fuzz_seed(function_name),
+                        zero_sign_unspecified=_zero_sign_unspecified(spec),
+                        fuzz_seed=fuzz_seed(function_name),
                         fuzz_iterations=iterations,
                     ),
                 )
@@ -643,11 +651,25 @@ def differential_fuzz_cases(
     return emitted
 
 
+def _operation(spec: LoweredSpecialization) -> PrimitiveOperation | None:
+    contract = spec.primitive_semantics.operation
+    return None if contract is None else contract.kind
+
+
+def _zero_sign_unspecified(spec: LoweredSpecialization) -> bool:
+    """Extremum reductions may return either zero when the lanes hold both."""
+
+    return SCALAR_TYPE_INFOS[spec.type_tag].floating and _operation(spec) in {
+        PrimitiveOperation.HORIZONTAL_MAX,
+        PrimitiveOperation.HORIZONTAL_MIN,
+    }
+
+
 def _axis_suffix(axis: tuple[tuple[str, str], ...]) -> str:
     return "".join(f"_{name}_{_sanitize(value)}" for name, value in axis)
 
 
-def _fixed_hardware_specs(
+def fixed_hardware_specs(
     specs: tuple[LoweredSpecialization, ...],
     catalog: Catalog,
 ) -> Iterator[tuple[LoweredSpecialization, Extension]]:
@@ -679,7 +701,7 @@ def hardware_checked_bases(
     if harness.from_array is None or ("m" in base.invocation.param_kinds and harness.to_mask is None):
         return []
     emitted: list[ValueTestCasePlan] = []
-    for spec, extension in _fixed_hardware_specs(specs, catalog):
+    for spec, extension in fixed_hardware_specs(specs, catalog):
         lanes = _whole_lanes(extension.vector_bits, spec.type_tag)
         if spec.type_tag != base.type_tag or lanes is None:
             continue
@@ -820,7 +842,7 @@ def differential_cases(
             return []
         immediate = _immediate_value(scalar_inputs[0], specs[0].immediate)
     emitted: list[ValueTestCasePlan] = []
-    for spec, extension in _fixed_hardware_specs(specs, catalog):
+    for spec, extension in fixed_hardware_specs(specs, catalog):
         if spec.type_tag != case.type_tag:
             continue
         if _whole_lanes(extension.vector_bits, case.type_tag) != case.lanes:
@@ -868,6 +890,7 @@ def differential_cases(
                         if mask_inputs
                         else None
                     ),
+                    zero_sign_unspecified=_zero_sign_unspecified(spec),
                 ),
             )
         )
@@ -887,5 +910,7 @@ __all__ = (
     "extension_repr_case",
     "differential_cases",
     "extension_harness_available",
+    "fixed_hardware_specs",
+    "fuzz_seed",
     "hardware_checked_bases",
 )

@@ -498,7 +498,9 @@ def test_x86_wide_integer_mul_stays_in_registers(
     [
         ("hadd", "ui64", "vaddvq_u64"),
         ("hmax", "si16", "vmaxvq_s16"),
-        ("hmax", "f64", "vmaxvq_f64"),
+        # The float forms ignore NaN lanes; vmaxvq would return NaN.
+        ("hmax", "f64", "vmaxnmvq_f64"),
+        ("hmin", "f32", "vminnmvq_f32"),
         ("hmin", "ui32", "vminvq_u32"),
     ],
 )
@@ -607,11 +609,20 @@ def test_integer_minmax_prefers_exact_isa_intrinsic(
     assert "::tsl::select" not in cpp.body_text
 
 
-@pytest.mark.parametrize("primitive", ["max", "min"])
-def test_float_minmax_keeps_contract_preserving_compare_blend(
+@pytest.mark.parametrize(
+    ("primitive", "expected"),
+    [
+        # minps(a, b) is a < b ? a : b and maxps(a, b) is a > b ? a : b, so only this operand
+        # order returns the contract's operand for NaN and for two zeros.
+        ("max", "return _mm256_max_ps(vec_b, vec_a);"),
+        ("min", "return _mm256_min_ps(vec_a, vec_b);"),
+    ],
+)
+def test_float_minmax_operand_order_keeps_the_contract(
     catalog: Catalog,
     machine_profiles,
     primitive: str,
+    expected: str,
 ) -> None:
     slot = next(
         selected
@@ -625,8 +636,7 @@ def test_float_minmax_keeps_contract_preserving_compare_blend(
     ).specialization
 
     assert cpp is not None
-    assert "::tsl::less_than<Vec>" in cpp.body_text
-    assert "::tsl::select<Vec>" in cpp.body_text
+    assert cpp.body_text == expected
 
 
 @pytest.mark.parametrize(

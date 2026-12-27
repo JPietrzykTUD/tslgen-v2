@@ -3,8 +3,7 @@ prim<m:=v>[value=zero] unequal_zero(data):
   brief_description "Returns a mask with lanes active where the input lane is nonzero."
   detailed_description """
     Compares each lane with zero and returns a mask with true lanes where the
-    input lane is not equal to zero. Floating-point unordered cases follow the
-    selected backend inequality predicate.
+    input lane is not equal to zero. NaN counts as nonzero.
     """
   semantics """
     input: register data
@@ -133,9 +132,8 @@ prim<m:=v>[value=zero] unequal_zero(data):
 prim<s:=(v,s)> count_matches(data, value):
   brief_description "Counts lanes whose value equals the supplied scalar value."
   detailed_description """
-    Broadcasts the scalar value, compares it against each lane of the vector,
-    and returns the number of lanes that compare equal. Floating-point unordered
-    cases follow the selected backend equality predicate.
+    Broadcasts the scalar value, compares it against each lane of the vector, and
+    returns the number of lanes that compare equal. NaN never matches.
     """
   semantics """
     input: register data, scalar value

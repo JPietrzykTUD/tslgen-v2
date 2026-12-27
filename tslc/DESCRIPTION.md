@@ -1055,11 +1055,15 @@ must stay unchanged. Checked twins get one invalid operand on `generic` and on
 every hardware type, so each target runs its own guard. `--fuzz` adds
 random-input differential cases for every C++ primitive whose arguments are all
 vectors, masks, lane-typed scalars, or the destination of a store, with or
-without authored tests, and sweeps boolean generic
-parameters. CI fuzzes every C++ target on top of its authored value tests.
+without authored tests, and sweeps boolean generic parameters. It also fuzzes
+numeric conversions between vector types. CI fuzzes every C++ target on top of
+its authored value tests. Floating-point operands mix ordinary values with NaN,
+signed zeros, infinities, subnormals, integer limits, and random bit patterns.
 Fuzzed operands respect declared preconditions, such as a nonzero divisor or a
-shift count below the lane width. Vectors of more than 64 lanes are skipped,
-because the generic reference cannot represent their masks.
+shift count below the lane width. Results that a contract leaves open are not
+compared: floating-point sums, the sign of a zero extremum, and out-of-range
+integers from a conversion without a numeric mode. Vectors of more than 64 lanes
+are skipped, because the generic reference cannot represent their masks.
 [output/verify.py](src/tslc/output/verify.py) then actually compiles and
 runs them — optionally under **Intel SDE**, **qemu-aarch64**, or
 **qemu-riscv64** so target code runs on hardware that lacks it. Scalable

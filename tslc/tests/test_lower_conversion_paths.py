@@ -157,27 +157,31 @@ def test_sse_i64_to_f64_cast_is_pure_primitive_composition(
         assert "_mm" not in lowered.body_text
 
 
-def test_sse_ui64_to_f64_cast_prefers_exact_additive_fallback(
+@pytest.mark.parametrize("source_type", ["si64", "ui64"])
+def test_sse41_i64_to_f64_cast_uses_the_mantissa_of_two_to_the_52(
     catalog: Catalog,
     machine_profiles,
+    source_type: str,
 ) -> None:
     slot = next(
         selected
         for selected in Selector()
-        .select_profile(catalog, machine_profiles["avx2"], "cast", ("ui64",))
+        .select_profile(catalog, machine_profiles["avx2"], "cast", (source_type,))
         .selected
         if selected.extension.name == "sse" and selected.to_target == "f64"
     )
 
-    assert slot.required_features == frozenset({"sse2"})
+    assert slot.required_features == frozenset({"sse2", "sse4_1"})
     for backend_id in ("cpp", "rust"):
         lowered = Lowerer().lower(
             slot, catalog, create_backend_dialect(catalog, backend_id)
         ).specialization
 
         assert lowered is not None
-        assert "to_array" in lowered.body_text
-        assert "from_array" in lowered.body_text
+        # These are the bits of the double 2^52; the integer 2^52 gave wrong results.
+        assert "0x4330000000000000" in lowered.body_text
+        assert "0x0010000000000000" not in lowered.body_text
+        assert "to_array" not in lowered.body_text
 
 
 @pytest.mark.parametrize("source_type", ["si64", "ui64"])
@@ -241,7 +245,9 @@ def test_avx_float_to_unsigned_cast_keeps_lower_feature_path(
     ("source_type", "target_type", "evidence"),
     [
         ("f32", "ui32", "_mm256_cvttps_epi32"),
-        ("f64", "ui64", "_mm256_cvtepi32_epi64"),
+        # 1.5 * 2^52 moves each 32-bit half into the mantissa. A detour through 32-bit
+        # integers would lose every value beyond their range.
+        ("f64", "ui64", "6755399441055744.0"),
     ],
 )
 def test_avx2_float_to_unsigned_cast_keeps_preferred_existing_path(

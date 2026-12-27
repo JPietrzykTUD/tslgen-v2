@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <limits>
 #include <type_traits>
 
 namespace tsl {
@@ -260,13 +261,52 @@ inline std::uint64_t fuzz_step(std::uint64_t &state) {
     return state * 0x2545F4914F6CDD1DULL;
 }
 
-// One pseudo-random lane value. Integers span their full width; floats are drawn from a moderate
-// finite range so ordinary arithmetic (not just NaN/inf soup) is exercised. Comparison stays
-// bitwise / NaN-aware via `lane_eq`, so the infinities and NaN that the op itself produces match.
+// Floating-point inputs where instruction sets disagree: NaN, both zeros, both infinities,
+// subnormals, the finite limits, and the powers of two around the integer ranges.
+template <class T>
+inline T fuzz_special(std::uint64_t selector) {
+    using Limits = std::numeric_limits<T>;
+    constexpr T values[] = {
+        Limits::quiet_NaN(), T{0}, Limits::infinity(), Limits::denorm_min(), Limits::min(),
+        Limits::max(), T{0.5}, T{1}, T{128}, T{256}, T{32768}, T{65536},
+        T{2147483648.0}, T{4294967296.0}, T{9223372036854775808.0}, T{18446744073709551616.0},
+    };
+    const T value = values[(selector >> 1) % (sizeof(values) / sizeof(values[0]))];
+    return (selector & 1) != 0 ? -value : value;
+}
+
+// Whether converting `value` to the integer type `To` has a result every target agrees on.
+template <class To, class From>
+inline bool in_integer_range(From value) {
+    if constexpr (std::is_floating_point_v<From> && std::is_integral_v<To>) {
+        constexpr From half = static_cast<From>(
+            std::uint64_t{1} << (std::numeric_limits<To>::digits - 1));
+        const From limit = half + half;
+        return value < limit && (std::is_signed_v<To> ? value >= -limit : value > From{-1});
+    } else {
+        return true;
+    }
+}
+
+// One pseudo-random lane value. Integers span their full width. Half of the floats come from a
+// moderate finite range, so that ordinary arithmetic is exercised, a quarter are special values,
+// and a quarter are any bit pattern. Signalling NaNs are made quiet, because no primitive
+// promises what happens to them.
 template <class T>
 inline T fuzz_next(std::uint64_t &state) {
     const std::uint64_t bits = fuzz_step(state);
     if constexpr (std::is_floating_point_v<T>) {
+        const std::uint64_t kind = fuzz_step(state) >> 62;
+        if (kind == 0) {
+            return fuzz_special<T>(bits >> 32);
+        }
+        if (kind == 1) {
+            using Bits = std::conditional_t<sizeof(T) == 4, std::uint32_t, std::uint64_t>;
+            const Bits pattern = static_cast<Bits>(bits >> (64 - 8 * sizeof(T)));
+            const T value = ::tsl::bit_cast<T>(pattern);
+            constexpr Bits quiet = Bits{1} << (std::numeric_limits<T>::digits - 2);
+            return value != value ? ::tsl::bit_cast<T>(static_cast<Bits>(pattern | quiet)) : value;
+        }
         const double unit = static_cast<double>(bits >> 11) / 9007199254740992.0;  // [0, 1)
         return static_cast<T>(unit * 2048.0 - 1024.0);
     } else {

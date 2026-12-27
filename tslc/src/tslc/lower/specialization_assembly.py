@@ -141,12 +141,7 @@ def assemble_specialization(
             if gp.kind != "simd_type"
         ),
         type_params=type_params,
-        result_vector_param=(
-            selected.primitive.result_target[1]
-            if selected.primitive.result_target is not None
-            and selected.primitive.result_target[0] == RESULT_DIM_VECTOR
-            else None
-        ),
+        result_vector_param=_result_vector_param(selected),
         register_is_base=support.register_is_base(env.extension),
         target=resolved.target,
         mask_policy=selected.primitive.mask_mode,
@@ -177,6 +172,11 @@ def assemble_specialization(
     )
 
 
+def _result_vector_param(selected: SelectedImplementation) -> str | None:
+    target = selected.primitive.result_target
+    return target[1] if target is not None and target[0] == RESULT_DIM_VECTOR else None
+
+
 def _lowered_type_params(
     selected: SelectedImplementation,
     backend: BackendDialect,
@@ -186,6 +186,8 @@ def _lowered_type_params(
         tuple[str, str, int], tuple[str, ...]
     ],
 ) -> tuple[LoweredTypeParam, ...]:
+    result_vector_param = _result_vector_param(selected)
+    failure_provider = bodies.checked_failure_provider
     return tuple(
         LoweredTypeParam(
             name=generic.name,
@@ -201,6 +203,13 @@ def _lowered_type_params(
                             selected.extension.name,
                         )
                     }
+                    # The checked wrapper builds its failure value from the result type.
+                    | (
+                        {failure_provider.primitive_name}
+                        if failure_provider is not None
+                        and generic.name == result_vector_param
+                        else set()
+                    )
                 )
             ),
             base_type_constraints=generic.base_type_constraints,

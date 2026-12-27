@@ -5,8 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 
 from tslc.api import generate_project
-from tslc.value_tests._case_conversion import FUZZ_ITERATIONS, _fuzz_seed
+from tslc.catalog.scalar_types import SCALAR_TYPE_INFOS
+from tslc.value_tests._case_conversion import FUZZ_ITERATIONS, fuzz_seed
 from tslc.value_tests._render_cpp_conversion import _differential_fuzz
+from tslc.value_tests._render_cpp_conversion_fuzz import _conversion_fuzz
 from tslc.value_tests.model import (
     ValueTestCasePlan,
     ValueTestDifferential,
@@ -52,10 +54,10 @@ def _plan(
 # --------------------------------------------------------------------------- seed
 
 
-def test_fuzz_seed_is_stable_nonzero_and_distinct() -> None:
-    assert _fuzz_seed("fuzz_diff_avx2_add_si32") == _fuzz_seed("fuzz_diff_avx2_add_si32")
-    assert _fuzz_seed("a") != _fuzz_seed("b")
-    assert _fuzz_seed("a") != 0  # xorshift must not start at zero
+def testfuzz_seed_is_stable_nonzero_and_distinct() -> None:
+    assert fuzz_seed("fuzz_diff_avx2_add_si32") == fuzz_seed("fuzz_diff_avx2_add_si32")
+    assert fuzz_seed("a") != fuzz_seed("b")
+    assert fuzz_seed("a") != 0  # xorshift must not start at zero
 
 
 # --------------------------------------------------------------------------- renderer
@@ -384,6 +386,102 @@ def test_fuzz_bounds_only_counts_with_a_range_precondition(
             ("shift_right_wrapping", count_kind, (), None),
         )
     }
+
+
+def test_reductions_run_on_hardware_types(
+    data_root: Path, machine_profiles_path: Path
+) -> None:
+    result = generate_project(
+        [data_root],
+        machine_profiles_path=machine_profiles_path,
+        primitives=["hadd", "hmax"],
+        profiles=["avx2", "rvv"],
+        backends=["cpp", "rust"],
+        test_harness=True,
+        value_test_fuzz=True,
+    )
+    assert result.rendered is not None
+
+    def cases(backend_id: str, profile_name: str, kind: str) -> dict[tuple[str, str], bool]:
+        return {
+            (case.call_name, case.type_tag): case.differential.zero_sign_unspecified
+            for profile in result.rendered.value_tests.profiles_for(backend_id)
+            for case in profile.cases
+            if profile.profile_name == profile_name
+            and case.kind == kind
+            and case.differential is not None
+            and case.differential.hardware_extension == "avx2"
+        }
+
+    fuzzed = cases("cpp", "avx2", "differential_fuzz")
+    # Masked and unmasked reductions; only a zero maximum has an unspecified sign.
+    assert fuzzed[("hmax", "f32")] and fuzzed[("hmax_mask", "f64")]
+    assert not fuzzed[("hmax", "si32")]
+    # The result of a floating-point sum depends on the order of the additions.
+    assert ("hadd", "si32") in fuzzed and ("hadd_mask", "ui8") in fuzzed
+    assert not {("hadd", "f32"), ("hadd_mask", "f64")} & fuzzed.keys()
+    assert ("hmax", "f32") in cases("rust", "avx2", "differential")
+
+    scalable = [
+        case
+        for profile in result.rendered.value_tests.profiles_for("cpp")
+        for case in profile.cases
+        if profile.profile_name == "rvv" and case.kind == "scalable_scalar_result"
+    ]
+    # Tiling changes a sum, and every authored lane must fit the shortest register.
+    assert {case.call_name for case in scalable} >= {"hmax", "hmax_mask"}
+    assert not any(case.call_name.startswith("hadd") for case in scalable)
+    assert all(
+        case.lanes == 128 // SCALAR_TYPE_INFOS[case.type_tag].bit_width
+        for case in scalable
+        if case.call_name.startswith("hmax")
+    )
+
+
+def test_conversion_fuzz_compares_only_specified_results(
+    data_root: Path, machine_profiles_path: Path
+) -> None:
+    result = generate_project(
+        [data_root],
+        machine_profiles_path=machine_profiles_path,
+        primitives=["cast", "convert_lanes"],
+        profiles=["avx2"],
+        backends=["cpp"],
+        test_harness=True,
+        value_test_fuzz=True,
+    )
+    assert result.rendered is not None
+    cases = {
+        case.function_name: case
+        for profile in result.rendered.value_tests.profiles_for("cpp")
+        for case in profile.cases
+        if case.kind == "conversion_fuzz"
+    }
+
+    def conversion(name: str) -> tuple[int, int, bool]:
+        differential = cases[f"fuzz_convert_{name}"].differential
+        assert differential is not None and differential.conversion is not None
+        fuzz = differential.conversion
+        return fuzz.reference_lanes, fuzz.compared_lanes, fuzz.in_range_only
+
+    # `cast` leaves out-of-range integers open, and its lane count follows the register width.
+    assert conversion("avx2_cast_f64_to_si32") == (4, 4, True)
+    assert conversion("sse_cast_f64_to_si32") == (4, 2, True)
+    assert conversion("avx2_cast_ui8_to_si64") == (32, 4, False)
+    assert conversion("avx2_cast_ui32_to_f32") == (8, 8, False)
+    # `convert_lanes` defines every input and runs with both result representations.
+    assert conversion("avx2_convert_lanes_f32_to_si32") == (8, 8, False)
+    assert conversion("avx2_convert_lanes_f32_to_si32_register") == (8, 8, False)
+    assert "fuzz_convert_avx2_convert_lanes_f32_to_si64_register" not in cases
+    # A generic vector has at least 16 bytes, so four bytes cannot be one.
+    assert "fuzz_convert_sse_convert_lanes_f32_to_si8" not in cases
+
+    code = _conversion_fuzz(cases["fuzz_convert_sse_cast_f64_to_si32"])
+    assert "using Ref = tsl::simd<double, tsl::generic<4>>;" in code
+    assert "if (!tsl::test::in_integer_range<int32_t>(hin[i])) ref[i] = hw[i];" in code
+    assert "in_integer_range" not in _conversion_fuzz(
+        cases["fuzz_convert_avx2_convert_lanes_f32_to_si32"]
+    )
 
 
 def test_fuzz_covers_every_arith_type(data_root: Path, machine_profiles_path: Path) -> None:

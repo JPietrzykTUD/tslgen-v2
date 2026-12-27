@@ -140,7 +140,14 @@ def default_value_test_patterns(
         _PointerFreePattern(),
         _simple(status_pointer_case, "usize", ("ptr",), support=support),
         _simple(scalar_pointer_load_case, "s", ("cptr",), support=support, allow_axis=True),
-        _simple(reduction_case, "s", ("v",), support=support),
+        _simple(reduction_case, "s", ("v",), support=support, differential=True),
+        _simple(
+            scalar_result_case,
+            "s",
+            ("m", "v"),
+            support=support,
+            differential=True,
+        ),
         _IndexedScalarPattern(),
         _simple(
             scalar_result_case,

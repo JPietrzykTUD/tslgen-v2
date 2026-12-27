@@ -5,8 +5,7 @@ prim<m:=(v,v,v)> between_inclusive(x, left, right):
   detailed_description """
     Checks each lane of `x` against the inclusive range bounded by `left` and
     `right`, returning a mask for lanes where `left <= x <= right`. Signedness
-    follows the selected lane type, and floating-point unordered cases follow
-    the selected backend comparison predicates.
+    follows the selected lane type. A comparison with NaN is false.
     """
   semantics """
     input: register x, register left, register right
@@ -261,8 +260,7 @@ prim<m:=(v,v,v)> between_left_inclusive(x, left, right):
   detailed_description """
     Checks each lane of `x` against the range with an inclusive left bound and
     exclusive right bound, returning a mask for lanes where `left <= x < right`.
-    Signedness follows the selected lane type, and floating-point unordered
-    cases follow the selected backend comparison predicates.
+    Signedness follows the selected lane type. A comparison with NaN is false.
     """
   semantics """
     input: register x, register left, register right
@@ -517,8 +515,7 @@ prim<m:=(v,v,v)> between_right_inclusive(x, left, right):
   detailed_description """
     Checks each lane of `x` against the range with an exclusive left bound and
     inclusive right bound, returning a mask for lanes where `left < x <= right`.
-    Signedness follows the selected lane type, and floating-point unordered
-    cases follow the selected backend comparison predicates.
+    Signedness follows the selected lane type. A comparison with NaN is false.
     """
   semantics """
     input: register x, register left, register right
@@ -773,8 +770,7 @@ prim<m:=(v,v,v)> between_exclusive(x, left, right):
   detailed_description """
     Checks each lane of `x` against the exclusive range bounded by `left` and
     `right`, returning a mask for lanes where `left < x < right`. Signedness
-    follows the selected lane type, and floating-point unordered cases follow
-    the selected backend comparison predicates.
+    follows the selected lane type. A comparison with NaN is false.
     """
   semantics """
     input: register x, register left, register right
@@ -1029,8 +1025,8 @@ prim<m:=(m,v,v,v)>[mask=zero] between_inclusive(mask, x, left, right):
   detailed_description """
     Checks active lanes of `x` against the inclusive range bounded by `left` and
     `right`, clearing inactive lanes in the result mask. Active lanes are true
-    where `left <= x <= right`. Signedness and floating-point unordered behavior
-    follow the selected comparison predicates.
+    where `left <= x <= right`. Signedness follows the lane type. A comparison
+    with NaN is false.
     """
   semantics """
     input: mask mask, register x, register left, register right
@@ -1295,8 +1291,8 @@ prim<m:=(m,v,v,v)>[mask=zero] between_left_inclusive(mask, x, left, right):
   detailed_description """
     Checks active lanes of `x` against a range with an inclusive left bound and
     exclusive right bound, clearing inactive lanes in the result mask. Active
-    lanes are true where `left <= x < right`. Signedness and floating-point
-    unordered behavior follow the selected comparison predicates.
+    lanes are true where `left <= x < right`. Signedness follows the lane type. A
+    comparison with NaN is false.
     """
   semantics """
     input: mask mask, register x, register left, register right
@@ -1561,8 +1557,8 @@ prim<m:=(m,v,v,v)>[mask=zero] between_right_inclusive(mask, x, left, right):
   detailed_description """
     Checks active lanes of `x` against a range with an exclusive left bound and
     inclusive right bound, clearing inactive lanes in the result mask. Active
-    lanes are true where `left < x <= right`. Signedness and floating-point
-    unordered behavior follow the selected comparison predicates.
+    lanes are true where `left < x <= right`. Signedness follows the lane type. A
+    comparison with NaN is false.
     """
   semantics """
     input: mask mask, register x, register left, register right
@@ -1827,8 +1823,8 @@ prim<m:=(m,v,v,v)>[mask=zero] between_exclusive(mask, x, left, right):
   detailed_description """
     Checks active lanes of `x` against the exclusive range bounded by `left` and
     `right`, clearing inactive lanes in the result mask. Active lanes are true
-    where `left < x < right`. Signedness and floating-point unordered behavior
-    follow the selected comparison predicates.
+    where `left < x < right`. Signedness follows the lane type. A comparison with
+    NaN is false.
     """
   semantics """
     input: mask mask, register x, register left, register right

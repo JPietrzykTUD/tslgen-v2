@@ -369,7 +369,7 @@ def test_representative_project_shape_is_byte_stable(
     )
     expected = {
         "cpp/CMakeLists.txt": "8159716947d12e88565fd8eb907cae11ebdf99e2f6a00c46a24ec2bd2c916d64",
-        "cpp/docs/input/tsl_api_docs.hpp": "cde0b4feed4cd3cbb1d76c70482173feb1aea618587f394ff9d365feb9bbac60",
+        "cpp/docs/input/tsl_api_docs.hpp": "0561be16932aafef039199a1e3650245a331878624128bebe7fb5568c517025d",
         "cpp/include/tsl.hpp": "fdebd390b5777e6806b13f994ec33e3289bbf163cd91f9a3a6b183bbbc5ae5cb",
         "cpp/include/tsl_algorithm_detail_aggregate.hpp": "97520ffd902fbf7408cfe97de238b03dc3bb4ff4fa181f5d2a3d6623fdb91be8",
         "cpp/include/tsl_algorithm_detail_consume.hpp": "59938d6ce8907fd931931bccdfca0a12c7f435ef1ab4cf56ca84f4ef846f42d2",
@@ -385,8 +385,8 @@ def test_representative_project_shape_is_byte_stable(
         "cpp/tests/smoke_scalar.cpp": "e00ba6104d94ed3157854bee0eadda04274ff3eab5e220fe8da212d3b23affd6",
         "rust/Cargo.toml": "994e9d912db23d0ba8d6f4763b54bdea83c838f6b8427af8e038be42b2f5f860",
         "rust/src/lib.rs": "c93adfa1f81739dcce7fcb241aa0cc7bb3720bb0bedb092cabd9b3bd28d1268f",
-        "rust/src/tsl_documentation.rs": "7d5a37d001f1c1fb4b682f6daa18a323cfee3b70ffff4b3dbf5ff0911e70ce24",
-        "rust/src/tsl_scalar.rs": "61907d833878e130088dd1224e7e334f786004b160db491c41032aeb6c648d38",
+        "rust/src/tsl_documentation.rs": "a85080a632ac29d1078ce9c37c6b87d0d160ee11186e5aeac0f0bdba83e6fa68",
+        "rust/src/tsl_scalar.rs": "7fb3ba6f5cd4388d23b8efcb028b8e35483e9e157395d6042e75c746f1ded9d1",
         "rust/tests/smoke.rs": "a4d108f502689e7f29ba5259e22779e8ef0afa36ab83c239022e2772d68d6b44",
     }
     actual = {
@@ -1701,7 +1701,7 @@ def test_rvv_core_operations_lower_exact_intrinsics_and_emits_no_rust_profile(
         assert f"test_scalable_rvv_{operation}_si64_rvv_edge_rvv" in values
         assert f"test_scalable_rvv_{operation}_ui64_rvv_edge_rvv" in values
         assert (
-            f"test_scalable_rvv_{operation}_f32_rvv_nan_ordered_rvv"
+            f"test_scalable_rvv_{operation}_f32_nan_ordered"
         ) in values
     assert "test_scalable_rvv_neg_si64_signed_min_wrapping" in values
     assert "test_scalable_rvv_neg_f32_float_sign_bits" in values

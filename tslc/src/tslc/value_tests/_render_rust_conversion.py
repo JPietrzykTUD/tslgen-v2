@@ -558,8 +558,10 @@ def _differential(case: ValueTestCasePlan) -> str:
             f'"{case.function_name}: mask {{:#x}} sets bits above the lane count", hw as u64);'
         )
     elif case.invocation.result_kind == "s":
-        lines.append(f"        let hw: {case.base_spelling} = {hw_call};")
-        lines.append(f"        let reference: {case.base_spelling} = {ref_call};")
+        # Adding positive zero turns -0 into +0 and changes no other value.
+        zero = " + 0.0" if differential.zero_sign_unspecified else ""
+        lines.append(f"        let hw: {case.base_spelling} = {hw_call}{zero};")
+        lines.append(f"        let reference: {case.base_spelling} = {ref_call}{zero};")
         lines.append(
             "        assert!(hw.lane_eq(reference), "
             f'"{case.function_name}: expected {{:?}}, got {{:?}}", '

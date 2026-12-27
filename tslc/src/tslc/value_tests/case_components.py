@@ -350,6 +350,16 @@ class ValueTestScalable:
 
 
 @dataclass(frozen=True, slots=True)
+class ValueTestConversionFuzz:
+    """Which lanes of a fuzzed conversion the generic reference can check."""
+
+    hardware_target: bool
+    reference_lanes: int
+    compared_lanes: int
+    in_range_only: bool
+
+
+@dataclass(frozen=True, slots=True)
 class ValueTestDifferential:
     """Hardware-vs-generic comparison harness, optionally with runtime fuzzing."""
 
@@ -361,6 +371,9 @@ class ValueTestDifferential:
     mask_from_bits_template: str | None = None
     nonzero_argument_index: int | None = None
     lane_bit_count_argument_index: int | None = None
+    # The sign of a zero result is not part of the contract.
+    zero_sign_unspecified: bool = False
+    conversion: ValueTestConversionFuzz | None = None
     fuzz_seed: int | None = None
     fuzz_iterations: int = 0
 

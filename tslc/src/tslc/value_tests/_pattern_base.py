@@ -9,6 +9,7 @@ from tslc.catalog.model import Catalog, Primitive, TestCase
 from tslc.catalog.signatures import parse_signature
 from tslc.lower.lowerer import LoweredSpecialization
 from tslc.value_tests._case_conversion import differential_cases, differential_fuzz_cases
+from tslc.value_tests._case_conversion_fuzz import conversion_fuzz_cases
 from tslc.value_tests.model import (
     HarnessPrimitiveNames,
     ValueTestBackendSupport,
@@ -154,6 +155,22 @@ def hardware_fuzz_cases(context: ValueTestFuzzContext) -> tuple[ValueTestCasePla
     )
 
 
+def hardware_conversion_fuzz_cases(
+    context: ValueTestFuzzContext,
+) -> tuple[ValueTestCasePlan, ...]:
+    if not (context.backend.supports_differential and context.harness.round_trip_ready):
+        return ()
+    return tuple(
+        conversion_fuzz_cases(
+            context.emitted_name,
+            context.specs,
+            context.catalog,
+            context.harness,
+            context.iterations,
+        )
+    )
+
+
 def unplanned_case_reason(
     pattern: ValueTestPattern | None,
     planned: tuple[ValueTestCasePlan, ...],
@@ -171,6 +188,7 @@ __all__ = (
     "ValueTestFuzzContext",
     "ValueTestPattern",
     "_BasePattern",
+    "hardware_conversion_fuzz_cases",
     "hardware_differential_cases",
     "hardware_fuzz_cases",
     "unplanned_case_reason",
