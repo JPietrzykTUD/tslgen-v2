@@ -1064,7 +1064,11 @@ against the portable `generic` one, for masked compares and mask operations as
 well as vector results. A mask result fails when it sets a bit above the lane
 count. A store writes into a buffer twice the vector length, whose second half
 must stay unchanged. Checked twins get one invalid operand on `generic` and on
-every hardware type, so each target runs its own guard. `--fuzz` adds
+every hardware type, so each target runs its own guard. Indexed loads and stores
+run on every fixed-width hardware type with a different address in each lane and
+with every scale that has its own instruction form; their expected values follow
+from the operands
+([value_tests/_case_hardware_indexed.py](src/tslc/value_tests/_case_hardware_indexed.py)). `--fuzz` adds
 random-input differential cases for every C++ primitive whose arguments are all
 vectors, masks, lane-typed scalars, or the destination of a store, with or
 without authored tests, and sweeps boolean generic parameters. It also fuzzes

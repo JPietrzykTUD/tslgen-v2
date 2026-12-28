@@ -12,6 +12,7 @@ from tslc.value_tests.render_cpp_helpers import (
     axis_suffix as _axis_suffix,
     cast_literal_list as _cast_literal_list,
     cpp_string_literal as _cpp_string_literal,
+    hardware_mask as _hardware_mask,
     scalable_header as _scalable_header,
     scalable_mask_from_bits as _scalable_mask_from_bits,
     uint_literal as _uint_literal,
@@ -237,6 +238,48 @@ def _pointer_free(case: ValueTestCasePlan) -> str:
     ]
     return "\n".join(lines)
 
+
+def _indexed_vector_type(case: ValueTestCasePlan, base: str, lanes: int) -> str:
+    """An indexed case runs on ``generic`` or, with a differential plan, on hardware."""
+
+    if case.differential is None:
+        return f"tsl::simd<{base}, tsl::generic<{lanes}>>"
+    return f"tsl::simd<{base}, tsl::{case.differential.hardware_extension}>"
+
+
+def _indexed_register(
+    case: ValueTestCasePlan, vector: str, name: str, source: str, lanes: int
+) -> list[str]:
+    differential = case.differential
+    if differential is None:
+        return [
+            f"  typename {vector}::register_type {name};",
+            f"  for (std::size_t i = 0; i < {lanes}; ++i) {name}[i] = {source}[i];",
+        ]
+    return [
+        f"  typename tsl::array_for<{vector}>::type {name}_lanes;",
+        f"  for (std::size_t i = 0; i < {lanes}; ++i) {name}_lanes[i] = {source}[i];",
+        f"  typename {vector}::register_type {name} = "
+        f"tsl::{differential.from_array_name}<{vector}>({name}_lanes);",
+    ]
+
+
+def _indexed_mask(case: ValueTestCasePlan) -> str:
+    bits = _uint_literal(case.inputs.masks[0])
+    mask = bits if case.differential is None else _hardware_mask(case, bits, vector="Vec")
+    return f"  typename Vec::mask_type mask = {mask};"
+
+
+def _indexed_result(case: ValueTestCasePlan, call: str) -> str:
+    differential = case.differential
+    if differential is None:
+        return f"  typename Vec::register_type result = {call};"
+    return (
+        "  typename tsl::array_for<Vec>::type result = "
+        f"tsl::{differential.to_array_name}<Vec>({call});"
+    )
+
+
 def _indexed_load(case: ValueTestCasePlan) -> str:
     index = case.index
     target = case.target
@@ -256,42 +299,28 @@ def _indexed_load(case: ValueTestCasePlan) -> str:
     pointer_indices = index.style == "pointer"
     lines = [
         f"int {case.function_name}() {{",
-        f"  using Vec = tsl::simd<{case.base_spelling}, tsl::generic<{lanes}>>;",
-        f"  using Indices = tsl::simd<{index_base}, tsl::generic<{index_lanes}>>;",
+        f"  using Vec = {_indexed_vector_type(case, case.base_spelling, lanes)};",
+        f"  using Indices = {_indexed_vector_type(case, index_base, index_lanes)};",
         f"  static const {case.base_spelling} data_in[{len(case.inputs.vectors[0])}] = {{{data}}};",
         f"  static const {index_base} idx_in[{index_lanes}] = {{{indices}}};",
         f"  {case.base_spelling} data[{len(case.inputs.vectors[0])}] = {{0}};",
         f"  for (std::size_t i = 0; i < {len(case.inputs.vectors[0])}; ++i) data[i] = data_in[i];",
     ]
     if not pointer_indices:
-        lines.extend(
-            [
-                "  typename Indices::register_type idx;",
-                f"  for (std::size_t i = 0; i < {index_lanes}; ++i) idx[i] = idx_in[i];",
-            ]
-        )
+        lines.extend(_indexed_register(case, "Indices", "idx", "idx_in", index_lanes))
     if case.inputs.masks:
         source = cpp_literal_list(case.inputs.vectors[2], case.type_tag)
-        lines.append(f"  typename Vec::mask_type mask = {_uint_literal(case.inputs.masks[0])};")
+        lines.append(_indexed_mask(case))
         lines.append(f"  static const {case.base_spelling} source_in[{lanes}] = {{{source}}};")
-        lines.append("  typename Vec::register_type source;")
-        lines.append(f"  for (std::size_t i = 0; i < {lanes}; ++i) source[i] = source_in[i];")
-        lines.append(
-            f"  typename Vec::register_type result = "
-            f"tsl::{case.call_name}<Vec, Indices, {scale}>(mask, data, idx, source);"
-        )
+        lines.extend(_indexed_register(case, "Vec", "source", "source_in", lanes))
+        args = "mask, data, idx, source"
     elif pointer_indices:
-        lines.append(
-            f"  typename Vec::register_type result = "
-            f"tsl::{case.call_name}<Vec, Indices, {scale}>(data, idx_in);"
-        )
+        args = "data, idx_in"
     else:
-        lines.append(
-            f"  typename Vec::register_type result = "
-            f"tsl::{case.call_name}<Vec, Indices, {scale}>(data, idx);"
-        )
+        args = "data, idx"
     lines.extend(
         [
+            _indexed_result(case, f"tsl::{case.call_name}<Vec, Indices, {scale}>({args})"),
             f"  static const {case.base_spelling} expected[{lanes}] = {{{expected}}};",
             f'  return tsl::test::check_lanes<{case.base_spelling}>('
             f'"{case.case_name}", result, expected, {lanes});',
@@ -317,18 +346,16 @@ def _indexed_store(case: ValueTestCasePlan) -> str:
     buflen = _buffer_length(case)
     lines = [
         f"int {case.function_name}() {{",
-        f"  using Vec = tsl::simd<{case.base_spelling}, tsl::generic<{lanes}>>;",
-        f"  using Indices = tsl::simd<{index_base}, tsl::generic<{index_lanes}>>;",
+        f"  using Vec = {_indexed_vector_type(case, case.base_spelling, lanes)};",
+        f"  using Indices = {_indexed_vector_type(case, index_base, index_lanes)};",
         f"  static const {case.base_spelling} value_in[{lanes}] = {{{values}}};",
         f"  static const {index_base} idx_in[{index_lanes}] = {{{indices}}};",
         f"  {case.base_spelling} data[{buflen}] = {{0}};",
-        "  typename Vec::register_type values;",
-        "  typename Indices::register_type idx;",
-        f"  for (std::size_t i = 0; i < {lanes}; ++i) values[i] = value_in[i];",
-        f"  for (std::size_t i = 0; i < {index_lanes}; ++i) idx[i] = idx_in[i];",
+        *_indexed_register(case, "Vec", "values", "value_in", lanes),
+        *_indexed_register(case, "Indices", "idx", "idx_in", index_lanes),
     ]
     if case.inputs.masks:
-        lines.append(f"  typename Vec::mask_type mask = {_uint_literal(case.inputs.masks[0])};")
+        lines.append(_indexed_mask(case))
         lines.append(f"  tsl::{case.call_name}<Vec, Indices, {scale}>(mask, data, idx, values);")
     else:
         lines.append(f"  tsl::{case.call_name}<Vec, Indices, {scale}>(data, idx, values);")

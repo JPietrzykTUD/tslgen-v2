@@ -372,7 +372,7 @@ def indexed_load_case(
         index_type_tag=case.index_type,
         index_base_spelling=index_base_spelling,
         index_lanes=len(vector_inputs[1]),
-        index_style=_index_style(specs),
+        index_style=index_style(specs),
     )
 
 def indexed_store_case(
@@ -406,11 +406,11 @@ def indexed_store_case(
         index_type_tag=case.index_type,
         index_base_spelling=index_base_spelling,
         index_lanes=len(vector_inputs[1]),
-        index_style=_index_style(specs),
+        index_style=index_style(specs),
     )
 
 
-def _index_style(specs: tuple[LoweredSpecialization, ...]) -> IndexStyle:
+def index_style(specs: tuple[LoweredSpecialization, ...]) -> IndexStyle:
     """Indexed-memory calls either load the authored indices into an index
     register or forward them as a raw pointer; the signature decides once."""
 
@@ -456,5 +456,6 @@ __all__ = (
     "pointer_free_case",
     "indexed_load_case",
     "indexed_store_case",
+    "index_style",
     "stream_case",
 )

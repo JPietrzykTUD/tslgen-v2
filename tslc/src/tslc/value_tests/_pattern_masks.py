@@ -23,7 +23,7 @@ from tslc.value_tests._pattern_base import (
     _BasePattern,
     CasePlanBuilder,
     ValueTestCaseContext,
-    ValueTestFuzzContext,
+    ValueTestPrimitiveContext,
     hardware_differential_cases,
     hardware_fuzz_cases,
 )
@@ -78,7 +78,7 @@ class _MaskedMaskResultPattern(_BasePattern):
         plans.extend(hardware_differential_cases(context))
         return tuple(plans)
 
-    def fuzz_cases(self, context: ValueTestFuzzContext) -> tuple[ValueTestCasePlan, ...]:
+    def fuzz_cases(self, context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
         return hardware_fuzz_cases(context)
 
 
@@ -119,7 +119,7 @@ class _MaskLogicPattern(_BasePattern):
         plans.extend(hardware_differential_cases(context))
         return tuple(plans)
 
-    def fuzz_cases(self, context: ValueTestFuzzContext) -> tuple[ValueTestCasePlan, ...]:
+    def fuzz_cases(self, context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
         return hardware_fuzz_cases(context)
 
 
@@ -236,7 +236,7 @@ class _MaskToVectorPattern(_BasePattern):
         plans.extend(hardware_differential_cases(context))
         return tuple(plans)
 
-    def fuzz_cases(self, context: ValueTestFuzzContext) -> tuple[ValueTestCasePlan, ...]:
+    def fuzz_cases(self, context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
         return hardware_fuzz_cases(context)
 
 

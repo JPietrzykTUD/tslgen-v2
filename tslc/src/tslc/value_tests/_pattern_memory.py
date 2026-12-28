@@ -8,6 +8,7 @@ from tslc.catalog.model import Catalog, Primitive, PrimitiveMaskMode
 from tslc.catalog.scalar_types import normalize_scalar_tag
 from tslc.catalog.signatures import parse_signature
 from tslc.lower.lowerer import LoweredSpecialization
+from tslc.value_tests._case_hardware_indexed import hardware_indexed_cases
 from tslc.value_tests._case_memory import (
     indexed_load_case,
     indexed_store_case,
@@ -27,7 +28,7 @@ from tslc.value_tests._pattern_base import (
     _BasePattern,
     PointerLayoutCasePlanBuilder,
     ValueTestCaseContext,
-    ValueTestFuzzContext,
+    ValueTestPrimitiveContext,
     hardware_differential_cases,
     hardware_fuzz_cases,
 )
@@ -249,7 +250,7 @@ class _MaskedPointerStorePattern(_BasePattern):
         )
         return tuple(plans)
 
-    def fuzz_cases(self, context: ValueTestFuzzContext) -> tuple[ValueTestCasePlan, ...]:
+    def fuzz_cases(self, context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
         return hardware_fuzz_cases(context)
 
 
@@ -340,6 +341,22 @@ class _IndexedMemoryPattern(_BasePattern):
             )
         )
         return tuple(plans)
+
+    def hardware_cases(
+        self, context: ValueTestPrimitiveContext
+    ) -> tuple[ValueTestCasePlan, ...]:
+        if not context.backend.supports_differential:
+            return ()
+        return tuple(
+            hardware_indexed_cases(
+                context.emitted_name,
+                context.specs,
+                context.catalog,
+                context.harness,
+                context.backend.backend_id,
+                context.primitive,
+            )
+        )
 
 
 def _index_base_spelling(

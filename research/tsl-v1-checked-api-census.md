@@ -167,20 +167,20 @@ It is not part of a generated runtime API contract.
 - `tslc/src/tslc/value_tests/_render_rust_core.py:351` — owner `_scalar_result` — `assert` — `f" assert!(result.lane_eq(expected), "`
 - `tslc/src/tslc/value_tests/_render_rust_core.py:494` — owner `_status_pointer` — `assert_eq` — `f' assert_eq!(value, before, "{case.case_name}: failure modified output");',`
 - `tslc/src/tslc/value_tests/_render_rust_core.py:492` — owner `_status_pointer` — `assert` — `f' assert!(status <= 1, "{case.case_name}: invalid status {{status}}");',`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:350` — owner `_indexed_load` — `assert` — `f" for i in 0..{lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:401` — owner `_indexed_store` — `assert` — `f" for i in 0..{buflen} {{ assert!(data[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:41` — owner `_load` — `assert` — `f" for i in 0..{case.lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:130` — owner `_mask_pointer_load` — `assert_eq` — `f" assert_eq!(mask_bit(result as u64, {lane}), {bit}, "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:174` — owner `_masked_pointer_load` — `assert` — `f" for i in 0..{case.lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:206` — owner `_masked_pointer_store` — `assert` — `f" for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:240` — owner `_memory_copy` — `assert` — `f" for i in 0..{dst_len} {{ assert!(dst[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:285` — owner `_pointer_free` — `assert` — `f' assert!(!ptr.is_null(), "{case.case_name}: setup allocation failed");',`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:265` — owner `_pointer_lifetime` — `assert_eq` — `f" assert_eq!((ptr as usize) % {alignment}usize, 0, "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:261` — owner `_pointer_lifetime` — `assert` — `f' assert!(ptr.is_null(), "{case.case_name}: expected null pointer");'`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:258` — owner `_pointer_lifetime` — `assert` — `lines.append(f' assert!(!ptr.is_null(), "{case.case_name}: null pointer");')`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:96` — owner `_scalar_pointer_load` — `assert` — `f" assert!(result.lane_eq(expected), "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:70` — owner `_store` — `assert` — `f" for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:427` — owner `_stream` — `assert_eq` — `f" assert_eq!(result.as_str(), {expected}, \"{case.case_name}\");",`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:393` — owner `_indexed_load` — `assert` — `f" for i in 0..{lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:442` — owner `_indexed_store` — `assert` — `f" for i in 0..{buflen} {{ assert!(data[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:45` — owner `_load` — `assert` — `f" for i in 0..{case.lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:134` — owner `_mask_pointer_load` — `assert_eq` — `f" assert_eq!(mask_bit(result as u64, {lane}), {bit}, "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:178` — owner `_masked_pointer_load` — `assert` — `f" for i in 0..{case.lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:210` — owner `_masked_pointer_store` — `assert` — `f" for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:244` — owner `_memory_copy` — `assert` — `f" for i in 0..{dst_len} {{ assert!(dst[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:289` — owner `_pointer_free` — `assert` — `f' assert!(!ptr.is_null(), "{case.case_name}: setup allocation failed");',`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:269` — owner `_pointer_lifetime` — `assert_eq` — `f" assert_eq!((ptr as usize) % {alignment}usize, 0, "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:265` — owner `_pointer_lifetime` — `assert` — `f' assert!(ptr.is_null(), "{case.case_name}: expected null pointer");'`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:262` — owner `_pointer_lifetime` — `assert` — `lines.append(f' assert!(!ptr.is_null(), "{case.case_name}: null pointer");')`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:100` — owner `_scalar_pointer_load` — `assert` — `f" assert!(result.lane_eq(expected), "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:74` — owner `_store` — `assert` — `f" for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:468` — owner `_stream` — `assert_eq` — `f" assert_eq!(result.as_str(), {expected}, \"{case.case_name}\");",`
 
 ### `static_representation_or_lane_shape` (17)
 
@@ -354,12 +354,12 @@ The 26 caller-visible gaps are:
 - `tsldata/primitives/load_store/pack_expand.tsl:1127` — load_convert_up [avx2, avx2_vl]/si32/ToBase/si64
 - `tsldata/primitives/load_store/pack_expand.tsl:1144` — load_convert_up [avx2, avx2_vl]/ui32/ToBase/ui64
 - `tsldata/primitives/load_store/pack_expand.tsl:1161` — load_convert_up [avx2, avx2_vl]/f32/ToBase/f64
-- `tsldata/primitives/load_store/rnd_access.tsl:438` — gather sve/arith
-- `tsldata/primitives/load_store/rnd_access.tsl:828` — gather_narrow_partial sve/[bword, dword]
-- `tsldata/primitives/load_store/rnd_access.tsl:1053` — gather_narrow sve/[bword, dword]
-- `tsldata/primitives/load_store/rnd_access.tsl:1472` — gather sve/arith
-- `tsldata/primitives/load_store/rnd_access.tsl:1910` — scatter sve/arith
-- `tsldata/primitives/load_store/rnd_access.tsl:2451` — scatter sve/arith
+- `tsldata/primitives/load_store/rnd_access.tsl:441` — gather sve/arith
+- `tsldata/primitives/load_store/rnd_access.tsl:831` — gather_narrow_partial sve/[bword, dword]
+- `tsldata/primitives/load_store/rnd_access.tsl:1056` — gather_narrow sve/[bword, dword]
+- `tsldata/primitives/load_store/rnd_access.tsl:1475` — gather sve/arith
+- `tsldata/primitives/load_store/rnd_access.tsl:1913` — scatter sve/arith
+- `tsldata/primitives/load_store/rnd_access.tsl:2454` — scatter sve/arith
 
 ## Reviewed declaration-shape examples
 

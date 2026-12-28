@@ -175,6 +175,28 @@ def render_extension_test_template(template: str, **values: str) -> str:
     return result
 
 
+def hardware_mask(case: ValueTestCasePlan, mask_bits: str, *, vector: str = "Hw") -> str:
+    """Materialize authored lane bits through the extension's mask test adapter."""
+
+    differential = case.differential
+    assert differential is not None and differential.to_mask_name is not None
+    template = differential.mask_from_bits_template
+    if template is None:
+        return (
+            f"tsl::{differential.to_mask_name}<{vector}>("
+            f"static_cast<typename {vector}::imask_type>({mask_bits}))"
+        )
+    return render_extension_test_template(
+        template,
+        vec=vector,
+        mask_bits=mask_bits,
+        authored_lanes=str(case.lanes),
+        lanes=str(case.lanes),
+        base_type=case.base_spelling,
+        base=case.base_spelling,
+    )
+
+
 def _scalable_vec_type(case: ValueTestCasePlan) -> str:
     scalable = case.scalable
     assert scalable is not None
@@ -276,6 +298,7 @@ __all__ = (
     "axis_suffix",
     "cast_literal_list",
     "cpp_string_literal",
+    "hardware_mask",
     "plus_zero",
     "render_extension_test_template",
     "replace_invalid_argument",

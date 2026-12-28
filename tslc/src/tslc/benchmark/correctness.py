@@ -234,6 +234,7 @@ def indexed_load_bindings(
         )
         for case in cases
         if case.kind == "indexed_load"
+        and case.differential is None
         and case.call_name == spec.primitive_name
         and case.type_tag == spec.type_tag
         and case.invocation.param_kinds == ("cptr", "vidx", "sImm")
@@ -268,6 +269,7 @@ def indexed_load_cases(
         case_index = case.index
         if (
             case.kind != "indexed_load"
+            or case.differential is not None
             or case.call_name != spec.primitive_name
             or case.type_tag != spec.type_tag
             or case.invocation.param_kinds != ("cptr", "vidx", "sImm")

@@ -43,6 +43,10 @@ prim<v:=(cptr,vidx,sImm)> gather(base_ptr, index, scale):
     - {tags [edge], type "ui64", scale 8, case {inputs [[1, 2, 3, 4], [1, 0]], expected [2, 1]}}
     - {tags [basic], type "si64", scale 8, case {inputs [[1, 2, 3, 4], [0, 1]], expected [1, 2]}}
     - {tags [edge], type "si64", scale 8, case {inputs [[1, 2, 3, 4], [1, 0]], expected [2, 1]}}
+    - {tags [basic], type "f32", index_type "si32", scale 4, case {inputs [[1.0, -2.0, 3.5, -4.5], [0, 1, 2, 3]], expected [1.0, -2.0, 3.5, -4.5]}}
+    - {tags [edge], type "f32", index_type "si32", scale 4, case {inputs [[1.0, -2.0, 3.5, -4.5], [3, 2, 1, 0]], expected [-4.5, 3.5, -2.0, 1.0]}}
+    - {tags [basic], type "f64", index_type "si64", scale 8, case {inputs [[1.0, -2.0], [0, 1]], expected [1.0, -2.0]}}
+    - {tags [edge], type "f64", index_type "si64", scale 8, case {inputs [[1.0, -2.0], [1, 0]], expected [-2.0, 1.0]}}
   impls:
     avx512:
       ?i32:

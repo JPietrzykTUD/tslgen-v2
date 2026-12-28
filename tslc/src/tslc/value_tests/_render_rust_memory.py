@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 from tslc.backend.rust_translation import rust_raw_identifier
-from tslc.value_tests._render_rust_helpers import axis_args, rust_string_literal
+from tslc.value_tests._render_rust_helpers import (
+    axis_args,
+    rust_extension_tag,
+    rust_string_literal,
+)
 from tslc.value_tests.literals import rust_literal, rust_literal_list, token_truthy
 from tslc.value_tests.model import ValueTestCasePlan, ValueTestMemory
 
@@ -289,6 +293,55 @@ def _pointer_free(case: ValueTestCasePlan) -> str:
     )
 
 
+def _indexed_vector_type(case: ValueTestCasePlan, base: str, lanes: int) -> str:
+    """An indexed case runs on ``Generic`` or, with a differential plan, on hardware."""
+
+    if case.differential is None:
+        return f"Simd<{base}, Generic<{lanes}>>"
+    return f"Simd<{base}, {rust_extension_tag(case.differential.hardware_extension)}>"
+
+
+def _indexed_register(
+    case: ValueTestCasePlan, vector: str, name: str, source: str, lanes: int
+) -> list[str]:
+    differential = case.differential
+    if differential is None:
+        return [
+            f"        let mut {name}: <{vector} as SimdVector>::RegisterType = "
+            "Default::default();",
+            f"        for i in 0..{lanes} {{ {name}[i] = {source}[i]; }}",
+        ]
+    return [
+        f"        let mut {name}_lanes: <{vector} as SimdVector>::Array = Default::default();",
+        f"        for i in 0..{lanes} {{ {name}_lanes[i] = {source}[i]; }}",
+        f"        let {name} = {rust_raw_identifier(differential.from_array_name)}"
+        f"::<{vector}>(&{name}_lanes);",
+    ]
+
+
+def _indexed_mask(case: ValueTestCasePlan) -> str:
+    bits = f"{case.inputs.masks[0]}u64"
+    differential = case.differential
+    if differential is not None:
+        assert differential.to_mask_name is not None
+        bits = (
+            f"{rust_raw_identifier(differential.to_mask_name)}::<Vec>("
+            f"{bits} as <Vec as SimdVector>::ImaskType)"
+        )
+    return f"        let mask: <Vec as SimdVector>::MaskType = {bits};"
+
+
+def _indexed_result(case: ValueTestCasePlan, call: str) -> str:
+    differential = case.differential
+    if differential is None:
+        return f"        let result = {call};"
+    assert differential.to_array_name is not None
+    return (
+        f"        let result = {rust_raw_identifier(differential.to_array_name)}"
+        f"::<Vec>({call});"
+    )
+
+
 def _indexed_load(case: ValueTestCasePlan) -> str:
     index = case.index
     target = case.target
@@ -309,8 +362,8 @@ def _indexed_load(case: ValueTestCasePlan) -> str:
     lines = [
         "    #[test]",
         f"    fn {case.function_name}() {{",
-        f"        type Vec = Simd<{case.base_spelling}, Generic<{lanes}>>;",
-        f"        type Indices = Simd<{index_base}, Generic<{index_lanes}>>;",
+        f"        type Vec = {_indexed_vector_type(case, case.base_spelling, lanes)};",
+        f"        type Indices = {_indexed_vector_type(case, index_base, index_lanes)};",
         f"        let data_in: [{case.base_spelling}; {len(case.inputs.vectors[0])}] = [{data}];",
         f"        let idx_in: [{index_base}; {index_lanes}] = [{indices}];",
         f"        let mut data: [{case.base_spelling}; {len(case.inputs.vectors[0])}] = "
@@ -318,34 +371,24 @@ def _indexed_load(case: ValueTestCasePlan) -> str:
         f"        for i in 0..{len(case.inputs.vectors[0])} {{ data[i] = data_in[i]; }}",
     ]
     if not pointer_indices:
-        lines.extend(
-            [
-                "        let mut idx: <Indices as SimdVector>::RegisterType = Default::default();",
-                f"        for i in 0..{index_lanes} {{ idx[i] = idx_in[i]; }}",
-            ]
-        )
+        lines.extend(_indexed_register(case, "Indices", "idx", "idx_in", index_lanes))
     if case.inputs.masks:
         source = rust_literal_list(case.inputs.vectors[2], case.type_tag)
-        lines.append(f"        let mask: <Vec as SimdVector>::MaskType = {case.inputs.masks[0]}u64;")
+        lines.append(_indexed_mask(case))
         lines.append(f"        let source_in: [{case.base_spelling}; {lanes}] = [{source}];")
-        lines.append("        let mut source: <Vec as SimdVector>::RegisterType = Default::default();")
-        lines.append(f"        for i in 0..{lanes} {{ source[i] = source_in[i]; }}")
-        lines.append(
-            f"        let result = unsafe {{ {rust_raw_identifier(case.call_name)}"
-            f"::<Vec, Indices, {scale}, {index_lanes}>(mask, data.as_ptr(), idx, source) }};"
-        )
+        lines.extend(_indexed_register(case, "Vec", "source", "source_in", lanes))
+        args = "mask, data.as_ptr(), idx, source"
     elif pointer_indices:
-        lines.append(
-            f"        let result = unsafe {{ {rust_raw_identifier(case.call_name)}"
-            f"::<Vec, Indices, {scale}, {index_lanes}>(data.as_ptr(), idx_in.as_ptr()) }};"
-        )
+        args = "data.as_ptr(), idx_in.as_ptr()"
     else:
-        lines.append(
-            f"        let result = unsafe {{ {rust_raw_identifier(case.call_name)}"
-            f"::<Vec, Indices, {scale}, {index_lanes}>(data.as_ptr(), idx) }};"
-        )
+        args = "data.as_ptr(), idx"
     lines.extend(
         [
+            _indexed_result(
+                case,
+                f"unsafe {{ {rust_raw_identifier(case.call_name)}"
+                f"::<Vec, Indices, {scale}, {index_lanes}>({args}) }}",
+            ),
             f"        let expected: [{case.base_spelling}; {lanes}] = [{expected}];",
             f"        for i in 0..{lanes} {{ assert!(result[i].lane_eq(expected[i]), "
             f'"{case.case_name} lane {{}}: expected {{:?}}, got {{:?}}", '
@@ -374,18 +417,16 @@ def _indexed_store(case: ValueTestCasePlan) -> str:
     lines = [
         "    #[test]",
         f"    fn {case.function_name}() {{",
-        f"        type Vec = Simd<{case.base_spelling}, Generic<{lanes}>>;",
-        f"        type Indices = Simd<{index_base}, Generic<{index_lanes}>>;",
+        f"        type Vec = {_indexed_vector_type(case, case.base_spelling, lanes)};",
+        f"        type Indices = {_indexed_vector_type(case, index_base, index_lanes)};",
         f"        let value_in: [{case.base_spelling}; {lanes}] = [{values}];",
         f"        let idx_in: [{index_base}; {index_lanes}] = [{indices}];",
         f"        let mut data: [{case.base_spelling}; {buflen}] = [Default::default(); {buflen}];",
-        "        let mut values: <Vec as SimdVector>::RegisterType = Default::default();",
-        "        let mut idx: <Indices as SimdVector>::RegisterType = Default::default();",
-        f"        for i in 0..{lanes} {{ values[i] = value_in[i]; }}",
-        f"        for i in 0..{index_lanes} {{ idx[i] = idx_in[i]; }}",
+        *_indexed_register(case, "Vec", "values", "value_in", lanes),
+        *_indexed_register(case, "Indices", "idx", "idx_in", index_lanes),
     ]
     if case.inputs.masks:
-        lines.append(f"        let mask: <Vec as SimdVector>::MaskType = {case.inputs.masks[0]}u64;")
+        lines.append(_indexed_mask(case))
         lines.append(
             f"        unsafe {{ {rust_raw_identifier(case.call_name)}"
             f"::<Vec, Indices, {scale}, {index_lanes}>(mask, data.as_mut_ptr(), idx, values); }}"

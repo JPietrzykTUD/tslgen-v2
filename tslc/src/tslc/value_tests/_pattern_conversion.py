@@ -24,7 +24,7 @@ from tslc.value_tests._case_scalable import (
 from tslc.value_tests._pattern_base import (
     _BasePattern,
     ValueTestCaseContext,
-    ValueTestFuzzContext,
+    ValueTestPrimitiveContext,
     hardware_conversion_fuzz_cases,
 )
 from tslc.value_tests.model import ValueTestCasePlan
@@ -106,7 +106,7 @@ class _ReprCastPattern(_BasePattern):
         )
         return (plan,) if plan is not None else ()
 
-    def fuzz_cases(self, context: ValueTestFuzzContext) -> tuple[ValueTestCasePlan, ...]:
+    def fuzz_cases(self, context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
         return hardware_conversion_fuzz_cases(context)
 
 
@@ -149,7 +149,7 @@ class _LaneConvertPattern(_BasePattern):
             "expected result, a target scalar type, and an admitted target SIMD base binding"
         )
 
-    def fuzz_cases(self, context: ValueTestFuzzContext) -> tuple[ValueTestCasePlan, ...]:
+    def fuzz_cases(self, context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
         return hardware_conversion_fuzz_cases(context)
 
 

@@ -33,7 +33,7 @@ from tslc.value_tests._pattern_base import (
     _BasePattern,
     CasePlanBuilder,
     ValueTestCaseContext,
-    ValueTestFuzzContext,
+    ValueTestPrimitiveContext,
     hardware_differential_cases,
     hardware_fuzz_cases,
 )
@@ -104,7 +104,7 @@ class _GenericGoldenPattern(_BasePattern):
             plans.extend(hardware_differential_cases(context))
         return tuple(plans)
 
-    def fuzz_cases(self, context: ValueTestFuzzContext) -> tuple[ValueTestCasePlan, ...]:
+    def fuzz_cases(self, context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
         if "vidx" in context.specs[0].param_kinds:
             return ()
         return hardware_fuzz_cases(context)
@@ -177,7 +177,7 @@ class _MaskedPattern(_BasePattern):
             plans.extend(hardware_differential_cases(context))
         return tuple(plans)
 
-    def fuzz_cases(self, context: ValueTestFuzzContext) -> tuple[ValueTestCasePlan, ...]:
+    def fuzz_cases(self, context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
         return hardware_fuzz_cases(context)
 
 
@@ -267,7 +267,7 @@ class _SimpleShapePattern(_BasePattern):
             plans.extend(hardware_differential_cases(context, specs))
         return tuple(plans)
 
-    def fuzz_cases(self, context: ValueTestFuzzContext) -> tuple[ValueTestCasePlan, ...]:
+    def fuzz_cases(self, context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
         return hardware_fuzz_cases(context) if self.differential else ()
 
     def _matching_specs(
@@ -362,7 +362,7 @@ class _MaskCountPattern(_BasePattern):
             "one non-negative mask input, and its matching authored-lane count"
         )
 
-    def fuzz_cases(self, context: ValueTestFuzzContext) -> tuple[ValueTestCasePlan, ...]:
+    def fuzz_cases(self, context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
         # Leading and trailing zero counts depend on the width of the target's integral mask, so
         # the generic reference can only check a population count.
         operation = context.primitive.operation

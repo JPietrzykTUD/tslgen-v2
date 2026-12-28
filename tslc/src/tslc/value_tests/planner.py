@@ -25,7 +25,7 @@ from tslc.value_tests._case_conversion import (
 from tslc.value_tests._case_scalable import scalable_runtime_failure_cases
 from tslc.value_tests._pattern_base import (
     ValueTestCaseContext,
-    ValueTestFuzzContext,
+    ValueTestPrimitiveContext,
     unplanned_case_reason,
 )
 from tslc.value_tests.case_capabilities import DEFAULT_VALUE_TEST_CASE_REQUIREMENTS
@@ -46,7 +46,7 @@ from tslc.value_tests.coverage import (
     coverage_diagnostics,
     coverage_identity,
     coverage_key,
-    dropped_fuzz_coverage,
+    dropped_synthetic_coverage,
     merge_coverage,
 )
 from tslc.value_tests.floating_cases import (
@@ -146,22 +146,23 @@ class ValueTestPlanner:
                 )
                 if primitive is None:
                     continue
-                if self._fuzz and pattern is not None:
-                    fuzz_planned = pattern.fuzz_cases(
-                        self._fuzz_context(
-                            backend, emitted_name, specs, harness, primitive
-                        )
+                if pattern is not None:
+                    primitive_context = self._primitive_context(
+                        backend, emitted_name, specs, harness, primitive
                     )
-                    fuzz_supported, fuzz_drops = self._supported_cases(
-                        fuzz_planned,
+                    synthetic = pattern.hardware_cases(primitive_context)
+                    if self._fuzz:
+                        synthetic += pattern.fuzz_cases(primitive_context)
+                    synthetic_supported, synthetic_drops = self._supported_cases(
+                        synthetic,
                         backend,
                         profile.observes_runtime_failures,
                         profile.specializations,
                         diagnostics,
                     )
-                    cases.extend(fuzz_supported)
-                    for drop in fuzz_drops:
-                        entry = dropped_fuzz_coverage(
+                    cases.extend(synthetic_supported)
+                    for drop in synthetic_drops:
+                        entry = dropped_synthetic_coverage(
                             backend=backend,
                             profile_name=profile.profile_name,
                             primitive_name=source_name,
@@ -385,15 +386,15 @@ class ValueTestPlanner:
             backend, emitted_name, index, case, specs, self._catalog, harness
         )
 
-    def _fuzz_context(
+    def _primitive_context(
         self,
         backend: ValueTestBackendSupport,
         emitted_name: str,
         specs: tuple[LoweredSpecialization, ...],
         harness: HarnessPrimitiveNames,
         primitive: Primitive,
-    ) -> ValueTestFuzzContext:
-        return ValueTestFuzzContext(
+    ) -> ValueTestPrimitiveContext:
+        return ValueTestPrimitiveContext(
             backend,
             emitted_name,
             specs,
@@ -570,6 +571,11 @@ def _missing_differential_helpers(
     for role, helper_name, type_tag in (
         ("from_array", differential.from_array_name, case.type_tag),
         ("from_array", differential.from_array_name, result_type),
+        *(
+            (("from_array", differential.from_array_name, case.index.type_tag),)
+            if case.index is not None and case.index.type_tag is not None
+            else ()
+        ),
         (result_role, result_helper, result_type),
         *(
             (("to_mask", differential.to_mask_name, case.type_tag),)
