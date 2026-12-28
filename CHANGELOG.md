@@ -25,9 +25,27 @@ VS Code extension have independent version lines.
   in both generated languages and matching compiler/editor analysis.
 - Complete generated C++ Doxygen and Rustdoc entry points, checked-in compiled
   consumer examples, and machine-generated backend/profile/type support docs.
+- `shift_left_checked` and `shift_right_checked` for runtime counts, with the new
+  error `shift_count_out_of_range`.
+- The generated documentation of `min`, `max`, `hmin`, `hmax`, and `hadd` states
+  what happens to NaN and signed zeros, and whether the order of a sum is fixed.
 
 ### Fixed
 
+- Masked `less_than`, `greater_than`, `less_than_or_equal`, and
+  `greater_than_or_equal` compared unsigned lanes as signed on AVX-512,
+  including its 128- and 256-bit forms.
+- `mask_binary_not` set bits above the lane count for 2- and 4-lane masks on the
+  128- and 256-bit AVX-512 forms.
+- `min` and `max` compared unsigned lanes as signed on WebAssembly.
+- `cast` returned wrong values on SSE and AVX2 for `ui32` to `f64`, `si64` to
+  `f64`, and `f64` to 64-bit integers, and rounded `ui32` to `f32` twice. On SVE,
+  casts to a wider lane type read the wrong source lanes.
+- Conversions from floating point to integers on Clang vectors, WebAssembly, and
+  the generic and scalar targets no longer execute undefined behavior for NaN
+  and out-of-range values.
+- `hmin` and `hmax` treated NaN differently between targets. They now ignore NaN
+  lanes everywhere and return NaN only if every reduced lane is NaN.
 - SVE `mask_interleave_lo` and `mask_deinterleave_odd` use `svzip1`/`svuzp2`
   instead of per-call heap-allocating fallbacks.
 - Masked clang-overlay operations compile on SVE and RVV: they keep their
@@ -41,6 +59,12 @@ VS Code extension have independent version lines.
 - AVX2 `compress` for 32- and 64-bit lanes and SSSE3 `compress` for 16- to
   64-bit lanes shuffle with a left-pack index table (`vpermd`/`pshufb`) instead
   of a per-lane branch loop through memory.
+- `compress_store` on AVX2, SSE, and NEON packs the lanes and stores exactly the
+  active ones instead of branching for every lane. `compress` uses vector
+  shuffles for 8-bit lanes on SSSE3 and for all lane types on NEON.
+- `convert_lanes` from floating point to integers of the same width uses vector
+  conversions on NEON, SVE, RVV, and, for `f32`, WebAssembly instead of a
+  per-lane loop.
 
 ### Changed
 
@@ -52,6 +76,10 @@ VS Code extension have independent version lines.
 - Unsuffixed calls have an explicit no-hidden-sanitization contract. C++ states
   caller obligations in documentation; Rust exposes an `unsafe fn` exactly when
   a catastrophic obligation remains with the caller.
+- `shift_left` and `shift_right` with a runtime count follow this contract: the
+  count must be nonnegative and smaller than the lane width, and Rust exposes
+  them as `unsafe fn`. Use the `*_checked` companions, or the `*_wrapping` forms,
+  which accept every count.
 - C++ checked value operations return the ordinary value type and write a final
   error reference. A failure placeholder must not be consumed.
 - Rust profile selection uses compile-target features rather than per-profile
