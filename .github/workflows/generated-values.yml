@@ -376,6 +376,48 @@ jobs:
                 --output-root "./tslctmp/clang-${{ matrix.profile_group.name }}"
             '
 
+  generated-gcc13-quality:
+    name: Generated GCC 13 warnings
+    # Ubuntu 24.04 provides g++-13; the CI image carries only the current GCC.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    needs:
+      - scope
+    if: needs.scope.outputs.generated_profiles == 'true'
+
+    env:
+      CMAKE_GENERATOR: Ninja
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            tslc/pyproject.toml
+
+      - name: Install compiler dependencies
+        run: |
+          g++-13 --version
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install --no-deps -e ./tslc
+
+      - name: Compile representative x86 profiles with GCC 13
+        run: |
+          ./dev.sh build \
+            --backends cpp \
+            --profiles sse2,avx2,skylake,icelake_rockerlake,sapphire_emerald_granite_rapids,zen5 \
+            --compiler cpp=g++-13 \
+            --quality \
+            --no-format \
+            --output-root ./tslctmp/gcc13
+
   generated-rust-release-quality:
     name: Generated Rust quality (${{ matrix.toolchain.label }}, ${{ matrix.profile_shard.name }})
     runs-on: ubuntu-latest
@@ -572,6 +614,7 @@ jobs:
       - profile-shards
       - generated-clang-overlay
       - generated-clang-quality
+      - generated-gcc13-quality
       - generated-msvc-quality
       - generated-rust-release-quality
       - generated-scalable-showcase
@@ -589,6 +632,7 @@ jobs:
             profile-shards "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['profile-shards'].result }}" \
             generated-value-tests "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['generated-value-tests'].result }}" \
             generated-clang-quality "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['generated-clang-quality'].result }}" \
+            generated-gcc13-quality "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['generated-gcc13-quality'].result }}" \
             generated-msvc-quality "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['generated-msvc-quality'].result }}" \
             generated-rust-release-quality "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['generated-rust-release-quality'].result }}" \
             generated-scalable-showcase "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['generated-scalable-showcase'].result }}" \
