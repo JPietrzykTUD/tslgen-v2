@@ -76,18 +76,12 @@ prim<v:=(v,v)> max(vec_a, vec_b):
           reasons [intrinsic]
         implementation:
           tsil "complete(intrin<max, build>(vec_a, vec_b));"
+    [avx512, avx2, avx2_vl]:
       f?:
-        requires [avx512f]
-        safety:
-          internal_unsafe true
-          caller_unsafe false
-          reasons [intrinsic]
-        implementation:
-          # maxps(a, b) is a > b ? a : b, also for NaN and signed zeros.
-          tsil "complete(intrin<max, build>(vec_b, vec_a));"
-    [avx2, avx2_vl]:
-      f?:
-        requires [avx]
+        requires:
+          avx512 [avx512f]
+          avx2 [avx]
+          avx2_vl [avx]
         safety:
           internal_unsafe true
           caller_unsafe false
@@ -192,24 +186,38 @@ prim<v:=(v,v)> max(vec_a, vec_b):
         implementation:
           tsil "complete(intrin<vmaxq, build>(vec_a, vec_b));"
     wasm128:
-      [si8, ui8, si16, ui16, si32, ui32]:
+      [si8, si16, si32]:
         requires [simd128]
         safety:
           internal_unsafe true
           caller_unsafe false
           reasons [intrinsic]
         implementation:
-          tsil """
-            if<generation>(type::is_same(base::in, ui8)) {
-              complete(intrin<max, build[suffix="u8x16"]>(vec_a, vec_b));
-            } else<generation> if<generation>(type::is_same(base::in, ui16)) {
-              complete(intrin<max, build[suffix="u16x8"]>(vec_a, vec_b));
-            } else<generation> if<generation>(type::is_same(base::in, ui32)) {
-              complete(intrin<max, build[suffix="u32x4"]>(vec_a, vec_b));
-            } else<generation> {
-              complete(intrin<max, build>(vec_a, vec_b));
-            }
-          """
+          tsil "complete(intrin<max, build>(vec_a, vec_b));"
+      ui8:
+        requires [simd128]
+        safety:
+          internal_unsafe true
+          caller_unsafe false
+          reasons [intrinsic]
+        implementation:
+          tsil "complete(intrin<max, build[suffix=\"u8x16\"]>(vec_a, vec_b));"
+      ui16:
+        requires [simd128]
+        safety:
+          internal_unsafe true
+          caller_unsafe false
+          reasons [intrinsic]
+        implementation:
+          tsil "complete(intrin<max, build[suffix=\"u16x8\"]>(vec_a, vec_b));"
+      ui32:
+        requires [simd128]
+        safety:
+          internal_unsafe true
+          caller_unsafe false
+          reasons [intrinsic]
+        implementation:
+          tsil "complete(intrin<max, build[suffix=\"u32x4\"]>(vec_a, vec_b));"
       f?:
         requires [simd128]
         safety:
@@ -408,18 +416,12 @@ prim<v:=(v,v)> min(vec_a, vec_b):
           reasons [intrinsic]
         implementation:
           tsil "complete(intrin<min, build>(vec_a, vec_b));"
+    [avx512, avx2, avx2_vl]:
       f?:
-        requires [avx512f]
-        safety:
-          internal_unsafe true
-          caller_unsafe false
-          reasons [intrinsic]
-        implementation:
-          # minps(a, b) is a < b ? a : b, also for NaN and signed zeros.
-          tsil "complete(intrin<min, build>(vec_a, vec_b));"
-    [avx2, avx2_vl]:
-      f?:
-        requires [avx]
+        requires:
+          avx512 [avx512f]
+          avx2 [avx]
+          avx2_vl [avx]
         safety:
           internal_unsafe true
           caller_unsafe false
@@ -524,24 +526,38 @@ prim<v:=(v,v)> min(vec_a, vec_b):
         implementation:
           tsil "complete(intrin<vminq, build>(vec_a, vec_b));"
     wasm128:
-      [si8, ui8, si16, ui16, si32, ui32]:
+      [si8, si16, si32]:
         requires [simd128]
         safety:
           internal_unsafe true
           caller_unsafe false
           reasons [intrinsic]
         implementation:
-          tsil """
-            if<generation>(type::is_same(base::in, ui8)) {
-              complete(intrin<min, build[suffix="u8x16"]>(vec_a, vec_b));
-            } else<generation> if<generation>(type::is_same(base::in, ui16)) {
-              complete(intrin<min, build[suffix="u16x8"]>(vec_a, vec_b));
-            } else<generation> if<generation>(type::is_same(base::in, ui32)) {
-              complete(intrin<min, build[suffix="u32x4"]>(vec_a, vec_b));
-            } else<generation> {
-              complete(intrin<min, build>(vec_a, vec_b));
-            }
-          """
+          tsil "complete(intrin<min, build>(vec_a, vec_b));"
+      ui8:
+        requires [simd128]
+        safety:
+          internal_unsafe true
+          caller_unsafe false
+          reasons [intrinsic]
+        implementation:
+          tsil "complete(intrin<min, build[suffix=\"u8x16\"]>(vec_a, vec_b));"
+      ui16:
+        requires [simd128]
+        safety:
+          internal_unsafe true
+          caller_unsafe false
+          reasons [intrinsic]
+        implementation:
+          tsil "complete(intrin<min, build[suffix=\"u16x8\"]>(vec_a, vec_b));"
+      ui32:
+        requires [simd128]
+        safety:
+          internal_unsafe true
+          caller_unsafe false
+          reasons [intrinsic]
+        implementation:
+          tsil "complete(intrin<min, build[suffix=\"u32x4\"]>(vec_a, vec_b));"
       f?:
         requires [simd128]
         safety:

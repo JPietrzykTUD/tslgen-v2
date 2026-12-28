@@ -2622,7 +2622,7 @@ prim<v:=v> convert_lanes(data):
     - {tags [float_unsigned_special, rvv], extension "rvv", type "f64", to_type "ui64", case {inputs [[NAN, 1.9]], expected [0, 1]}}
   impls:
     neon:
-      f32:
+      f?:
         requires [neon]
         safety:
           internal_unsafe true
@@ -2635,48 +2635,11 @@ prim<v:=v> convert_lanes(data):
             var<infer>(result, call<primitive=to_array[ToVec]>(
               call<primitive=set_zero[ToVec]>()
             ));
-            if<generation>(type::is_same(OutBase, si32)) {
-              let<type>(NativeVec, vector::as_base(si32));
-              var<const_infer>(converted, call<primitive=to_array[NativeVec]>(intrin<vcvtq_s32_f32>(data)));
-              loop<backend>(i, 0, value(vector::length), 1) {
-                result[i] = converted[i];
-              }
-            } else<generation> if<generation>(type::is_same(OutBase, ui32)) {
-              let<type>(NativeVec, vector::as_base(ui32));
-              var<const_infer>(converted, call<primitive=to_array[NativeVec]>(intrin<vcvtq_u32_f32>(data)));
-              loop<backend>(i, 0, value(vector::length), 1) {
-                result[i] = converted[i];
-              }
-            } else<generation> {
-              var<const_infer>(source, call<primitive=to_array[Vec]>(data));
-              loop<backend>(i, 0, value(vector::length), 1) {
-                result[i] = cast<scalar_as>(OutBase, source[i]);
-              }
-            }
-            complete(call<primitive=from_array[ToVec]>(result));
-          """
-      f64:
-        requires [neon]
-        safety:
-          internal_unsafe true
-          caller_unsafe false
-          reasons [intrinsic]
-        implementation:
-          # The instruction truncates, saturates, and maps NaN to zero.
-          tsil """
-            let<type>(OutBase, base::generic(ToVec));
-            var<infer>(result, call<primitive=to_array[ToVec]>(
-              call<primitive=set_zero[ToVec]>()
-            ));
-            if<generation>(type::is_same(OutBase, si64)) {
-              let<type>(NativeVec, vector::as_base(si64));
-              var<const_infer>(converted, call<primitive=to_array[NativeVec]>(intrin<vcvtq_s64_f64>(data)));
-              loop<backend>(i, 0, value(vector::length), 1) {
-                result[i] = converted[i];
-              }
-            } else<generation> if<generation>(type::is_same(OutBase, ui64)) {
-              let<type>(NativeVec, vector::as_base(ui64));
-              var<const_infer>(converted, call<primitive=to_array[NativeVec]>(intrin<vcvtq_u64_f64>(data)));
+            if<generation>(type::is_same(OutBase, base::signed_of(base::in)) || type::is_same(OutBase, base::unsigned_of(base::in))) {
+              let<type>(NativeVec, vector::as_base(OutBase));
+              var<const_infer>(converted, call<primitive=to_array[NativeVec]>(
+                intrin<vcvtq, build[infix=OutBase, infix_sep="_", suffix=base::in]>(data)
+              ));
               loop<backend>(i, 0, value(vector::length), 1) {
                 result[i] = converted[i];
               }
@@ -2689,7 +2652,7 @@ prim<v:=v> convert_lanes(data):
             complete(call<primitive=from_array[ToVec]>(result));
           """
     [sve128, sve256, sve512]:
-      f32:
+      f?:
         requires [sve]
         safety:
           internal_unsafe true
@@ -2702,48 +2665,11 @@ prim<v:=v> convert_lanes(data):
             var<infer>(result, call<primitive=to_array[ToVec]>(
               call<primitive=set_zero[ToVec]>()
             ));
-            if<generation>(type::is_same(OutBase, si32)) {
-              let<type>(NativeVec, vector::as_base(si32));
-              var<const_infer>(converted, call<primitive=to_array[NativeVec]>(intrin<svcvt_s32_f32_x>(call<primitive=mask_true[Vec]>(), data)));
-              loop<backend>(i, 0, value(vector::length), 1) {
-                result[i] = converted[i];
-              }
-            } else<generation> if<generation>(type::is_same(OutBase, ui32)) {
-              let<type>(NativeVec, vector::as_base(ui32));
-              var<const_infer>(converted, call<primitive=to_array[NativeVec]>(intrin<svcvt_u32_f32_x>(call<primitive=mask_true[Vec]>(), data)));
-              loop<backend>(i, 0, value(vector::length), 1) {
-                result[i] = converted[i];
-              }
-            } else<generation> {
-              var<const_infer>(source, call<primitive=to_array[Vec]>(data));
-              loop<backend>(i, 0, value(vector::length), 1) {
-                result[i] = cast<scalar_as>(OutBase, source[i]);
-              }
-            }
-            complete(call<primitive=from_array[ToVec]>(result));
-          """
-      f64:
-        requires [sve]
-        safety:
-          internal_unsafe true
-          caller_unsafe false
-          reasons [intrinsic]
-        implementation:
-          # The instruction truncates, saturates, and maps NaN to zero.
-          tsil """
-            let<type>(OutBase, base::generic(ToVec));
-            var<infer>(result, call<primitive=to_array[ToVec]>(
-              call<primitive=set_zero[ToVec]>()
-            ));
-            if<generation>(type::is_same(OutBase, si64)) {
-              let<type>(NativeVec, vector::as_base(si64));
-              var<const_infer>(converted, call<primitive=to_array[NativeVec]>(intrin<svcvt_s64_f64_x>(call<primitive=mask_true[Vec]>(), data)));
-              loop<backend>(i, 0, value(vector::length), 1) {
-                result[i] = converted[i];
-              }
-            } else<generation> if<generation>(type::is_same(OutBase, ui64)) {
-              let<type>(NativeVec, vector::as_base(ui64));
-              var<const_infer>(converted, call<primitive=to_array[NativeVec]>(intrin<svcvt_u64_f64_x>(call<primitive=mask_true[Vec]>(), data)));
+            if<generation>(type::is_same(OutBase, base::signed_of(base::in)) || type::is_same(OutBase, base::unsigned_of(base::in))) {
+              let<type>(NativeVec, vector::as_base(OutBase));
+              var<const_infer>(converted, call<primitive=to_array[NativeVec]>(
+                intrin<svcvt_, build[infix=OutBase, suffix=base::in, post=x]>(call<primitive=mask_true[Vec]>(), data)
+              ));
               loop<backend>(i, 0, value(vector::length), 1) {
                 result[i] = converted[i];
               }
@@ -2830,7 +2756,7 @@ prim<v:=v> convert_lanes(data):
             complete(call<primitive=from_array[ToVec]>(result));
           """
     sve:
-      f32:
+      f?:
         requires [sve]
         safety:
           internal_unsafe true
@@ -2843,40 +2769,12 @@ prim<v:=v> convert_lanes(data):
             let<type>(OutBase, base::generic(ToVec));
             var<const_infer>(lanes, value(vector::runtime_length));
             var<runtime_array>(OutBase, result, lanes);
-            if<generation>(type::is_same(OutBase, si32)) {
-              let<type>(NativeVec, vector::as_base(si32));
-              call<primitive=store[NativeVec], attrs[aligned=false], discharge[contiguous_memory_extent]>(result, intrin<svcvt_s32_f32_x>(call<primitive=mask_true[Vec]>(), data));
-            } else<generation> if<generation>(type::is_same(OutBase, ui32)) {
-              let<type>(NativeVec, vector::as_base(ui32));
-              call<primitive=store[NativeVec], attrs[aligned=false], discharge[contiguous_memory_extent]>(result, intrin<svcvt_u32_f32_x>(call<primitive=mask_true[Vec]>(), data));
-            } else<generation> {
-              var<runtime_array>(InBase, source, lanes);
-              call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(source, data);
-              loop<backend>(i, 0, lanes, 1) {
-                result[i] = cast<scalar_as>(OutBase, source[i]);
-              }
-            }
-            complete(call<primitive=load[ToVec], attrs[aligned=false], discharge[contiguous_memory_extent]>(result));
-          """
-      f64:
-        requires [sve]
-        safety:
-          internal_unsafe true
-          caller_unsafe false
-          reasons [intrinsic, raw_memory]
-        implementation:
-          # The instruction truncates, saturates, and maps NaN to zero.
-          tsil """
-            let<type>(InBase, base::in);
-            let<type>(OutBase, base::generic(ToVec));
-            var<const_infer>(lanes, value(vector::runtime_length));
-            var<runtime_array>(OutBase, result, lanes);
-            if<generation>(type::is_same(OutBase, si64)) {
-              let<type>(NativeVec, vector::as_base(si64));
-              call<primitive=store[NativeVec], attrs[aligned=false], discharge[contiguous_memory_extent]>(result, intrin<svcvt_s64_f64_x>(call<primitive=mask_true[Vec]>(), data));
-            } else<generation> if<generation>(type::is_same(OutBase, ui64)) {
-              let<type>(NativeVec, vector::as_base(ui64));
-              call<primitive=store[NativeVec], attrs[aligned=false], discharge[contiguous_memory_extent]>(result, intrin<svcvt_u64_f64_x>(call<primitive=mask_true[Vec]>(), data));
+            if<generation>(type::is_same(OutBase, base::signed_of(base::in)) || type::is_same(OutBase, base::unsigned_of(base::in))) {
+              let<type>(NativeVec, vector::as_base(OutBase));
+              call<primitive=store[NativeVec], attrs[aligned=false], discharge[contiguous_memory_extent]>(
+                result,
+                intrin<svcvt_, build[infix=OutBase, suffix=base::in, post=x]>(call<primitive=mask_true[Vec]>(), data)
+              );
             } else<generation> {
               var<runtime_array>(InBase, source, lanes);
               call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(source, data);
@@ -2887,7 +2785,7 @@ prim<v:=v> convert_lanes(data):
             complete(call<primitive=load[ToVec], attrs[aligned=false], discharge[contiguous_memory_extent]>(result));
           """
     rvv:
-      f32:
+      f?:
         requires [v]
         safety:
           internal_unsafe true
@@ -2900,51 +2798,15 @@ prim<v:=v> convert_lanes(data):
             let<type>(OutBase, base::generic(ToVec));
             var<const_infer>(lanes, value(vector::runtime_length));
             var<runtime_array>(OutBase, result, lanes);
-            if<generation>(type::is_same(OutBase, si32)) {
-              let<type>(NativeVec, vector::as_base(si32));
+            if<generation>(type::is_same(OutBase, base::signed_of(base::in))) {
+              let<type>(NativeVec, vector::as_base(OutBase));
               call<primitive=store[NativeVec], attrs[aligned=false], discharge[contiguous_memory_extent]>(result, call<primitive=select[NativeVec]>(
                 call<primitive=equal[Vec]>(data, data),
                 intrin<vfcvt_rtz_x_f, build[infix="v", infix_sep="_", suffix=OutBase]>(data, lanes),
                 call<primitive=set_zero[NativeVec]>()
               ));
-            } else<generation> if<generation>(type::is_same(OutBase, ui32)) {
-              let<type>(NativeVec, vector::as_base(ui32));
-              call<primitive=store[NativeVec], attrs[aligned=false], discharge[contiguous_memory_extent]>(result, call<primitive=select[NativeVec]>(
-                call<primitive=equal[Vec]>(data, data),
-                intrin<vfcvt_rtz_xu_f, build[infix="v", infix_sep="_", suffix=OutBase]>(data, lanes),
-                call<primitive=set_zero[NativeVec]>()
-              ));
-            } else<generation> {
-              var<runtime_array>(InBase, source, lanes);
-              call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(source, data);
-              loop<backend>(i, 0, lanes, 1) {
-                result[i] = cast<scalar_as>(OutBase, source[i]);
-              }
-            }
-            complete(call<primitive=load[ToVec], attrs[aligned=false], discharge[contiguous_memory_extent]>(result));
-          """
-      f64:
-        requires [v]
-        safety:
-          internal_unsafe true
-          caller_unsafe false
-          reasons [intrinsic, raw_memory]
-        implementation:
-          # The instruction truncates and saturates, but maps NaN to the largest integer.
-          tsil """
-            let<type>(InBase, base::in);
-            let<type>(OutBase, base::generic(ToVec));
-            var<const_infer>(lanes, value(vector::runtime_length));
-            var<runtime_array>(OutBase, result, lanes);
-            if<generation>(type::is_same(OutBase, si64)) {
-              let<type>(NativeVec, vector::as_base(si64));
-              call<primitive=store[NativeVec], attrs[aligned=false], discharge[contiguous_memory_extent]>(result, call<primitive=select[NativeVec]>(
-                call<primitive=equal[Vec]>(data, data),
-                intrin<vfcvt_rtz_x_f, build[infix="v", infix_sep="_", suffix=OutBase]>(data, lanes),
-                call<primitive=set_zero[NativeVec]>()
-              ));
-            } else<generation> if<generation>(type::is_same(OutBase, ui64)) {
-              let<type>(NativeVec, vector::as_base(ui64));
+            } else<generation> if<generation>(type::is_same(OutBase, base::unsigned_of(base::in))) {
+              let<type>(NativeVec, vector::as_base(OutBase));
               call<primitive=store[NativeVec], attrs[aligned=false], discharge[contiguous_memory_extent]>(result, call<primitive=select[NativeVec]>(
                 call<primitive=equal[Vec]>(data, data),
                 intrin<vfcvt_rtz_xu_f, build[infix="v", infix_sep="_", suffix=OutBase]>(data, lanes),

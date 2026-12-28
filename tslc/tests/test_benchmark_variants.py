@@ -583,7 +583,8 @@ def test_ambiguous_register_shape_without_metadata_omits_latency(
     } == {
         (primitive, type_tag)
         for primitive in ("max", "min")
-        for type_tag in ("si64", "ui64", "f32")
+        # Floating-point lanes have one body, so there is no variant to compare.
+        for type_tag in ("si64", "ui64")
     }
     assert all(
         [scenario.kind for scenario in candidate_set.scenarios] == ["throughput"]
