@@ -46,6 +46,7 @@ _KNOWN_PRIMITIVE_FIELDS: dict[str, ParsedPrimitiveFieldKind] = {
     "brief_description": "brief_description",
     "conversion": "conversion",
     "detailed_description": "detailed_description",
+    "floating_rules": "floating_rules",
     "generic_params": "generic_params",
     "impls": "impls",
     "operation": "operation",

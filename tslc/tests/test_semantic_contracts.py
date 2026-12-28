@@ -21,6 +21,7 @@ from tslc.catalog.conversion import (
     NumericConversionMode,
 )
 from tslc.catalog.conversion_promotion import KNOWN_CONVERSION_FIELDS
+from tslc.catalog.floating_promotion import KNOWN_FLOATING_RULES_FIELDS
 from tslc.catalog.memory import MemoryAccess, MemoryAddressing
 from tslc.catalog.memory_promotion import KNOWN_MEMORY_FIELDS
 from tslc.catalog.model import Catalog
@@ -123,6 +124,7 @@ def test_semantic_authoring_descriptors_cover_every_validated_closed_field() -> 
         ("memory", KNOWN_MEMORY_FIELDS),
         ("conversion", KNOWN_CONVERSION_FIELDS),
         ("shift", KNOWN_SHIFT_FIELDS),
+        ("floating_rules", KNOWN_FLOATING_RULES_FIELDS),
     ):
         validated_paths.update(("primitive", contract, name) for name in fields)
 

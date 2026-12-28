@@ -107,6 +107,8 @@ class ValueTestExpectation:
     values: tuple[str, ...] = ()
     text: str | None = None
     comparison: TestComparison = TestComparison.VALUE
+    # A scalar result may be either zero where zero is expected.
+    either_zero: bool = False
     scalable_layout: ScalableExpectedLayout = "tiled"
 
     def __post_init__(self) -> None:
@@ -371,8 +373,8 @@ class ValueTestDifferential:
     mask_from_bits_template: str | None = None
     nonzero_argument_index: int | None = None
     lane_bit_count_argument_index: int | None = None
-    # The sign of a zero result is not part of the contract.
-    zero_sign_unspecified: bool = False
+    # Draw whole numbers whose sum is exact in every order of the additions.
+    exact_sum_inputs: bool = False
     conversion: ValueTestConversionFuzz | None = None
     fuzz_seed: int | None = None
     fuzz_iterations: int = 0

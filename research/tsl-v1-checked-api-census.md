@@ -139,34 +139,34 @@ It is not part of a generated runtime API contract.
 - `tslc/src/tslc/render/rust_dispatch.py:570` — owner `_unit_tests` — `unwrap` — `"ops::Add, &left, &right, &mut output).unwrap();"`
 - `tslc/src/tslc/render/rust_dispatch.py:574` — owner `_unit_tests` — `unwrap` — `"ops::Add, &left, &right, &mut output).unwrap();"`
 - `tslc/src/tslc/render/rust_dispatch.py:595` — owner `_unit_tests` — `unwrap` — `"ops::Add, &left, &right, &mut output).unwrap();"`
-- `tslc/src/tslc/value_tests/_render_rust_conversion.py:40` — owner `_convert` — `assert` — `f" for i in 0..{target_lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_conversion.py:552` — owner `_differential` — `assert_eq` — `f" for i in 0..{case.lanes} {{ assert_eq!("`
+- `tslc/src/tslc/value_tests/_render_rust_conversion.py:41` — owner `_convert` — `assert` — `f" for i in 0..{target_lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_conversion.py:553` — owner `_differential` — `assert_eq` — `f" for i in 0..{case.lanes} {{ assert_eq!("`
 - `tslc/src/tslc/value_tests/_render_rust_conversion.py:566` — owner `_differential` — `assert` — `" assert!(hw.lane_eq(reference), "`
 - `tslc/src/tslc/value_tests/_render_rust_conversion.py:579` — owner `_differential` — `assert` — `f" for i in 0..{case.lanes} {{ assert!(hw[i].{comparison}(reference[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_conversion.py:540` — owner `_differential` — `assert` — `"assert!(hw_out.0[i].lane_eq(ref_out.0[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_conversion.py:557` — owner `_differential` — `assert` — `f" assert!(!mask_has_excess_bits(hw as u64, {case.lanes}), "`
-- `tslc/src/tslc/value_tests/_render_rust_conversion.py:295` — owner `_extension_extract` — `assert` — `f" for i in 0..{out_lanes} {{ assert!(out[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_conversion.py:330` — owner `_extension_insert` — `assert` — `f" for i in 0..{out_lanes} {{ assert!(out[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_conversion.py:370` — owner `_extension_result` — `assert` — `f" for i in 0..{expected_lanes} {{ assert!(out[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_conversion.py:265` — owner `_fixed_extension_load_convert` — `assert` — `f" for i in 0..{target_lanes} {{ assert!(out[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_conversion.py:200` — owner `_fixed_extension_repr_cast` — `assert` — `f" for i in 0..{target_lanes} {{ assert!(out[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_conversion.py:498` — owner `_hardware_checked_precondition` — `assert` — `f" assert!(matches!(result, Err({rust_precondition_error(checked.error)})), "`
-- `tslc/src/tslc/value_tests/_render_rust_conversion.py:121` — owner `_lane_convert` — `assert` — `f" for i in 0..{case.lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_conversion.py:233` — owner `_load_convert` — `assert` — `f" for i in 0..{target_lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_conversion.py:71` — owner `_repr_cast` — `assert` — `f" for i in 0..{target_lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_conversion.py:167` — owner `_target_imask` — `assert_eq` — `f' assert_eq!(result, expected, "{case.case_name}: expected {{:?}}, got {{:?}}", expected, result);',`
-- `tslc/src/tslc/value_tests/_render_rust_core.py:444` — owner `_checked_precondition` — `assert` — `f" assert!(matches!(result, Err({error})), "`
-- `tslc/src/tslc/value_tests/_render_rust_core.py:67` — owner `_generic_golden` — `assert_eq` — `f" for i in 0..{case.lanes} {{ assert_eq!(mask_bit(result as u64, i), "`
-- `tslc/src/tslc/value_tests/_render_rust_core.py:505` — owner `_lane_assert` — `assert` — `f" for i in 0..{lanes} {{ assert!({result_name}[i].{comparison}(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_core.py:267` — owner `_mask_logic` — `assert_eq` — `f" assert_eq!(mask_bit(result as u64, {lane}), {bit}, "`
-- `tslc/src/tslc/value_tests/_render_rust_core.py:240` — owner `_mask_result` — `assert_eq` — `f" assert_eq!(mask_bit(result as u64, {lane}), {bit}, "`
-- `tslc/src/tslc/value_tests/_render_rust_core.py:320` — owner `_mask_store` — `assert` — `f" for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), ",`
-- `tslc/src/tslc/value_tests/_render_rust_core.py:394` — owner `_reduction` — `assert` — `f" assert!(result.lane_eq(expected), "`
-- `tslc/src/tslc/value_tests/_render_rust_core.py:470` — owner `_runtime_failure` — `assert_eq` — `f' assert_eq!(message, Some("{marker}"), "{case.case_name}: wrong panic payload");',`
-- `tslc/src/tslc/value_tests/_render_rust_core.py:466` — owner `_runtime_failure` — `panic` — `f' Ok(_) => panic!("{case.case_name}: expected integer-zero-divisor panic"),',`
-- `tslc/src/tslc/value_tests/_render_rust_core.py:349` — owner `_scalar_result` — `assert` — `f" assert!(result.lane_eq(expected), "`
-- `tslc/src/tslc/value_tests/_render_rust_core.py:491` — owner `_status_pointer` — `assert_eq` — `f' assert_eq!(value, before, "{case.case_name}: failure modified output");',`
-- `tslc/src/tslc/value_tests/_render_rust_core.py:489` — owner `_status_pointer` — `assert` — `f' assert!(status <= 1, "{case.case_name}: invalid status {{status}}");',`
+- `tslc/src/tslc/value_tests/_render_rust_conversion.py:541` — owner `_differential` — `assert` — `"assert!(hw_out.0[i].lane_eq(ref_out.0[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_conversion.py:558` — owner `_differential` — `assert` — `f" assert!(!mask_has_excess_bits(hw as u64, {case.lanes}), "`
+- `tslc/src/tslc/value_tests/_render_rust_conversion.py:296` — owner `_extension_extract` — `assert` — `f" for i in 0..{out_lanes} {{ assert!(out[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_conversion.py:331` — owner `_extension_insert` — `assert` — `f" for i in 0..{out_lanes} {{ assert!(out[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_conversion.py:371` — owner `_extension_result` — `assert` — `f" for i in 0..{expected_lanes} {{ assert!(out[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_conversion.py:266` — owner `_fixed_extension_load_convert` — `assert` — `f" for i in 0..{target_lanes} {{ assert!(out[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_conversion.py:201` — owner `_fixed_extension_repr_cast` — `assert` — `f" for i in 0..{target_lanes} {{ assert!(out[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_conversion.py:499` — owner `_hardware_checked_precondition` — `assert` — `f" assert!(matches!(result, Err({rust_precondition_error(checked.error)})), "`
+- `tslc/src/tslc/value_tests/_render_rust_conversion.py:122` — owner `_lane_convert` — `assert` — `f" for i in 0..{case.lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_conversion.py:234` — owner `_load_convert` — `assert` — `f" for i in 0..{target_lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_conversion.py:72` — owner `_repr_cast` — `assert` — `f" for i in 0..{target_lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_conversion.py:168` — owner `_target_imask` — `assert_eq` — `f' assert_eq!(result, expected, "{case.case_name}: expected {{:?}}, got {{:?}}", expected, result);',`
+- `tslc/src/tslc/value_tests/_render_rust_core.py:447` — owner `_checked_precondition` — `assert` — `f" assert!(matches!(result, Err({error})), "`
+- `tslc/src/tslc/value_tests/_render_rust_core.py:68` — owner `_generic_golden` — `assert_eq` — `f" for i in 0..{case.lanes} {{ assert_eq!(mask_bit(result as u64, i), "`
+- `tslc/src/tslc/value_tests/_render_rust_core.py:508` — owner `_lane_assert` — `assert` — `f" for i in 0..{lanes} {{ assert!({result_name}[i].{comparison}(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_core.py:268` — owner `_mask_logic` — `assert_eq` — `f" assert_eq!(mask_bit(result as u64, {lane}), {bit}, "`
+- `tslc/src/tslc/value_tests/_render_rust_core.py:241` — owner `_mask_result` — `assert_eq` — `f" assert_eq!(mask_bit(result as u64, {lane}), {bit}, "`
+- `tslc/src/tslc/value_tests/_render_rust_core.py:321` — owner `_mask_store` — `assert` — `f" for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), ",`
+- `tslc/src/tslc/value_tests/_render_rust_core.py:397` — owner `_reduction` — `assert` — `f" assert!(result.lane_eq(expected), "`
+- `tslc/src/tslc/value_tests/_render_rust_core.py:473` — owner `_runtime_failure` — `assert_eq` — `f' assert_eq!(message, Some("{marker}"), "{case.case_name}: wrong panic payload");',`
+- `tslc/src/tslc/value_tests/_render_rust_core.py:469` — owner `_runtime_failure` — `panic` — `f' Ok(_) => panic!("{case.case_name}: expected integer-zero-divisor panic"),',`
+- `tslc/src/tslc/value_tests/_render_rust_core.py:351` — owner `_scalar_result` — `assert` — `f" assert!(result.lane_eq(expected), "`
+- `tslc/src/tslc/value_tests/_render_rust_core.py:494` — owner `_status_pointer` — `assert_eq` — `f' assert_eq!(value, before, "{case.case_name}: failure modified output");',`
+- `tslc/src/tslc/value_tests/_render_rust_core.py:492` — owner `_status_pointer` — `assert` — `f' assert!(status <= 1, "{case.case_name}: invalid status {{status}}");',`
 - `tslc/src/tslc/value_tests/_render_rust_memory.py:350` — owner `_indexed_load` — `assert` — `f" for i in 0..{lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
 - `tslc/src/tslc/value_tests/_render_rust_memory.py:401` — owner `_indexed_store` — `assert` — `f" for i in 0..{buflen} {{ assert!(data[i].lane_eq(expected[i]), "`
 - `tslc/src/tslc/value_tests/_render_rust_memory.py:41` — owner `_load` — `assert` — `f" for i in 0..{case.lanes} {{ assert!(result[i].lane_eq(expected[i]), "`

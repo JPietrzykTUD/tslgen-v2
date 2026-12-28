@@ -6,8 +6,13 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from tslc.backend.translation import BackendDialect
+from tslc.catalog.floating import floating_rules_documentation
 from tslc.catalog.memory import resolve_memory_alignment
-from tslc.catalog.model import BOOLEAN_WILDCARD_ATTRIBUTES, RESULT_DIM_VECTOR
+from tslc.catalog.model import (
+    BOOLEAN_WILDCARD_ATTRIBUTES,
+    RESULT_DIM_VECTOR,
+    Primitive,
+)
 from tslc.catalog.signatures import SignatureShape
 from tslc.diagnostics import Diagnostic, sort_diagnostics
 from tslc.documentation import primitive_documentation
@@ -112,6 +117,7 @@ def assemble_specialization(
             memory_alignment=_lowered_memory_alignment(selected),
             conversion=selected.primitive.conversion,
             shift=selected.primitive.shift,
+            floating_rules=selected.primitive.floating_rules,
         ),
         param_identity_tokens=tuple(
             support.overload_identity_token(
@@ -163,12 +169,23 @@ def assemble_specialization(
             brief=selected.primitive.brief_description,
             detailed=selected.primitive.detailed_description,
             semantics=selected.primitive.semantics,
+            contract=_contract_documentation(selected.primitive, shape),
         ),
         source=implementation_source(selected),
     )
     return LoweringResult(
         specialization=specialization,
         diagnostics=sort_diagnostics(bodies.diagnostics),
+    )
+
+
+def _contract_documentation(
+    primitive: Primitive, shape: SignatureShape
+) -> str | None:
+    if primitive.floating_rules is None:
+        return None
+    return floating_rules_documentation(
+        primitive.floating_rules, masked="m" in shape.param_kinds
     )
 
 

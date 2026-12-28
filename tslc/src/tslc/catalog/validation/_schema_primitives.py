@@ -66,6 +66,7 @@ KNOWN_PRIMITIVE_SEMANTIC_FIELDS = frozenset(
     {
         "arithmetic",
         "conversion",
+        "floating_rules",
         "memory",
         "operation",
         "operand_roles",

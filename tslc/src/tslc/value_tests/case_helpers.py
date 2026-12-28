@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from tslc.backend.checked_api import public_call_requires_unsafe
+from tslc.catalog.floating import MixedZerosRule
 from tslc.catalog.model import TestCase
-from tslc.catalog.scalar_types import scalar_bit_width
+from tslc.catalog.scalar_types import SCALAR_TYPE_INFOS, scalar_bit_width
 from tslc.lower.lowerer import LoweredSpecialization
 from tslc.support_policy import DEFAULT_SUPPORT_POLICY
 from tslc.value_tests.case_components import IndexStyle, MemoryStorage
@@ -106,6 +107,9 @@ def plan_case(
             values=case.expected if expected is None else expected,
             text=text_expected,
             comparison=case.comparison,
+            either_zero=any(
+                either_zero(spec) for spec in specs if spec.type_tag == case.type_tag
+            ),
         ),
         invocation=ValueTestInvocation(
             result_kind=specs[0].result_kind if result_kind is None else result_kind,
@@ -119,6 +123,17 @@ def plan_case(
         index=case_index,
         memory=memory,
         failure=failure,
+    )
+
+
+def either_zero(spec: LoweredSpecialization) -> bool:
+    """Whether the source leaves the sign of a zero result open."""
+
+    rules = spec.primitive_semantics.floating_rules
+    return (
+        SCALAR_TYPE_INFOS[spec.type_tag].floating
+        and rules is not None
+        and rules.mixed_zeros is MixedZerosRule.EITHER
     )
 
 
@@ -379,6 +394,7 @@ __all__ = (
     "base_spelling",
     "convert_match",
     "effective_lanes",
+    "either_zero",
     "extension_repr_match",
     "function_name",
     "immediate_value",

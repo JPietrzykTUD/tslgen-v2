@@ -9,6 +9,7 @@ from tslc.catalog._builder_implementations import _implementations_from_entries
 from tslc.catalog.arithmetic_promotion import build_arithmetic_contract
 from tslc.catalog.benchmark_promotion import build_benchmark_spec
 from tslc.catalog.conversion_promotion import build_conversion_contract
+from tslc.catalog.floating_promotion import build_floating_rules
 from tslc.catalog.memory_promotion import build_memory_contract
 from tslc.catalog.precondition_promotion import build_preconditions
 from tslc.catalog.semantic_promotion import build_semantic_contract
@@ -104,6 +105,7 @@ def _build_primitives(
         declaration, operation, arithmetic, memory, conversion, diagnostics
     )
     shift = build_shift_contract(declaration, operation, diagnostics)
+    floating_rules = build_floating_rules(declaration, operation, diagnostics)
     overload = _primitive_overload(declaration)
     cross_lane_fields = declaration.fields_by_name("cross_lane")
     cross_lane = _bool_field(cross_lane_fields[0].field) if cross_lane_fields else False
@@ -142,6 +144,7 @@ def _build_primitives(
             memory=memory,
             conversion=conversion,
             shift=shift,
+            floating_rules=floating_rules,
             overload=overload,
             cross_lane=cross_lane,
             source=_source_span(declaration.source),

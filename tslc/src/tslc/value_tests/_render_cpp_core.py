@@ -8,6 +8,7 @@ from tslc.value_tests.model import ValueTestCasePlan
 from tslc.value_tests.render_cpp_helpers import (
     append_call_args as _append_call_args,
     append_runtime_vector_input as _append_runtime_vector_input,
+    plus_zero as _plus_zero,
     replace_invalid_argument as _replace_invalid_argument,
     scalable_header as _scalable_header,
     scalable_mask_from_bits as _scalable_mask_from_bits,
@@ -351,10 +352,12 @@ def _scalar_result(case: ValueTestCasePlan) -> str:
         template_args.append(case.index.value)
     result_type = _scalar_result_type(case)
     expected = _scalar_expected(case, result_type)
+    zero = _plus_zero(case)
     lines.append(
-        f"  auto result = tsl::{case.call_name}<{', '.join(template_args)}>({', '.join(args)});"
+        f"  auto result = tsl::{case.call_name}<{', '.join(template_args)}>"
+        f"({', '.join(args)}){zero};"
     )
-    lines.append(f"  {result_type} expected = {expected};")
+    lines.append(f"  {result_type} expected = {expected}{zero};")
     lines.append(
         f'  return tsl::test::check_scalar<{result_type}>("{case.case_name}", result, expected);'
     )
@@ -372,10 +375,11 @@ def _scalable_scalar_result(case: ValueTestCasePlan) -> str:
         args.insert(0, "mask")
     args.extend(f"static_cast<std::size_t>({index})" for index in case.inputs.scalars)
     expected = cpp_literal(case.expectation.values[0], case.type_tag)
+    zero = _plus_zero(case)
     lines.extend(
         [
-            f"  auto result = tsl::{case.call_name}<Vec>({', '.join(args)});",
-            f"  {case.base_spelling} expected = {expected};",
+            f"  auto result = tsl::{case.call_name}<Vec>({', '.join(args)}){zero};",
+            f"  {case.base_spelling} expected = {expected}{zero};",
             f'  return tsl::test::check_scalar<{case.base_spelling}>('
             f'"{case.case_name}", result, expected);',
             "}",
@@ -449,14 +453,15 @@ def _lane_list(case: ValueTestCasePlan) -> str:
 def _reduction(case: ValueTestCasePlan) -> str:
     literals = cpp_literal_list(case.inputs.vectors[0], case.type_tag)
     expected = cpp_literal(case.expectation.values[0], case.type_tag)
+    zero = _plus_zero(case)
     lines = [
         f"int {case.function_name}() {{",
         f"  using Vec = tsl::simd<{case.base_spelling}, tsl::generic<{case.lanes}>>;",
         f"  static const {case.base_spelling} in0[{case.lanes}] = {{{literals}}};",
         "  typename Vec::register_type v;",
         f"  for (std::size_t i = 0; i < {case.lanes}; ++i) v[i] = in0[i];",
-        f"  {case.base_spelling} result = tsl::{case.call_name}<Vec>(v);",
-        f"  static const {case.base_spelling} expected = {expected};",
+        f"  {case.base_spelling} result = tsl::{case.call_name}<Vec>(v){zero};",
+        f"  static const {case.base_spelling} expected = {expected}{zero};",
         f'  return tsl::test::check_scalar<{case.base_spelling}>('
         f'"{case.case_name}", result, expected);',
         "}",

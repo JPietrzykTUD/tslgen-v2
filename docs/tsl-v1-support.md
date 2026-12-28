@@ -110,7 +110,7 @@ The exact callable-family records below are projected from
 `coverage/tsl-v1-public-api.json`; generated projects also carry their
 scope-exact backend declaration manifests.
 
-Public-API baseline SHA-256: `8b7c1a7151a08d967b16841dd563e11166b75b33db5b7d8a0f65244351e689a4`.
+Public-API baseline SHA-256: `d193ea652a7b02a0fe7b3b7e582e3b4de015fe5179e8b1d7e66f6c8dc5523205`.
 
 ### Primitive callable families
 
@@ -177,14 +177,14 @@ Public-API baseline SHA-256: `8b7c1a7151a08d967b16841dd563e11166b75b33db5b7d8a0f
 | `greater_than[mask=zero]#m:=(m,v,v)` | no | no | operation |
 | `greater_than_or_equal#m:=(v,v)` | no | no | operation |
 | `greater_than_or_equal[mask=zero]#m:=(m,v,v)` | no | no | operation |
-| `hadd#s:=(m,v)` | no | no | operation |
-| `hadd#s:=v` | no | no | operation |
+| `hadd#s:=(m,v)` | no | no | operation, floating_rules |
+| `hadd#s:=v` | no | no | operation, floating_rules |
 | `hand#s:=(m,v)` | no | no | operation |
 | `hand#s:=v` | no | no | operation |
-| `hmax#s:=(m,v)` | no | no | operation |
-| `hmax#s:=v` | no | no | operation |
-| `hmin#s:=(m,v)` | no | no | operation |
-| `hmin#s:=v` | no | no | operation |
+| `hmax#s:=(m,v)` | no | no | operation, floating_rules |
+| `hmax#s:=v` | no | no | operation, floating_rules |
+| `hmin#s:=(m,v)` | no | no | operation, floating_rules |
+| `hmin#s:=v` | no | no | operation, floating_rules |
 | `hor#s:=(m,v)` | no | no | operation |
 | `hor#s:=v` | no | no | operation |
 | `insert[cast=reinterpret]#v:=(vt,v,sImm)->extension:ToExtension` | no | no | not yet annotated |
@@ -225,9 +225,9 @@ Public-API baseline SHA-256: `8b7c1a7151a08d967b16841dd563e11166b75b33db5b7d8a0f
 | `mask_population_count#usize:=m` | no | no | operation |
 | `mask_true[value=all]#m:=()` | no | no | operation |
 | `masked_set1[mask=zero]#v:=(m,v,s)` | no | no | not yet annotated |
-| `max#v:=(v,v)` | no | no | not yet annotated |
+| `max#v:=(v,v)` | no | no | floating_rules |
 | `memory_cp#void:=(ptr,cptr,s,s)` | no | no | not yet annotated |
-| `min#v:=(v,v)` | no | no | not yet annotated |
+| `min#v:=(v,v)` | no | no | floating_rules |
 | `mod#v:=(v,v)` | yes | no | arithmetic |
 | `mod[mask=pass_through]#v:=(m,v,v)` | yes | no | arithmetic |
 | `mod[mask=zero]#v:=(m,v,v)` | yes | no | arithmetic |

@@ -36,6 +36,7 @@ ParsedPrimitiveFieldKind = Literal[
     "brief_description",
     "conversion",
     "detailed_description",
+    "floating_rules",
     "generic_params",
     "impls",
     "operation",

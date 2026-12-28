@@ -2689,6 +2689,9 @@
       "memory": null,
       "conversion": null,
       "shift": null,
+      "floating_rules": {
+        "sum_order": "any"
+      },
       "checked_source_contract": false,
       "preconditions": []
     },
@@ -2720,6 +2723,9 @@
       "memory": null,
       "conversion": null,
       "shift": null,
+      "floating_rules": {
+        "sum_order": "any"
+      },
       "checked_source_contract": false,
       "preconditions": []
     },
@@ -2829,6 +2835,10 @@
       "memory": null,
       "conversion": null,
       "shift": null,
+      "floating_rules": {
+        "mixed_zeros": "either",
+        "nan_input": "ignored"
+      },
       "checked_source_contract": false,
       "preconditions": []
     },
@@ -2860,6 +2870,10 @@
       "memory": null,
       "conversion": null,
       "shift": null,
+      "floating_rules": {
+        "mixed_zeros": "either",
+        "nan_input": "ignored"
+      },
       "checked_source_contract": false,
       "preconditions": []
     },
@@ -2899,6 +2913,10 @@
       "memory": null,
       "conversion": null,
       "shift": null,
+      "floating_rules": {
+        "mixed_zeros": "either",
+        "nan_input": "ignored"
+      },
       "checked_source_contract": false,
       "preconditions": []
     },
@@ -2930,6 +2948,10 @@
       "memory": null,
       "conversion": null,
       "shift": null,
+      "floating_rules": {
+        "mixed_zeros": "either",
+        "nan_input": "ignored"
+      },
       "checked_source_contract": false,
       "preconditions": []
     },
@@ -4566,6 +4588,11 @@
       "memory": null,
       "conversion": null,
       "shift": null,
+      "floating_rules": {
+        "mixed_zeros": "returns_operand",
+        "nan_input": "returns_operand",
+        "returned": "vec_a"
+      },
       "checked_source_contract": false,
       "preconditions": []
     },
@@ -4610,6 +4637,11 @@
       "memory": null,
       "conversion": null,
       "shift": null,
+      "floating_rules": {
+        "mixed_zeros": "returns_operand",
+        "nan_input": "returns_operand",
+        "returned": "vec_b"
+      },
       "checked_source_contract": false,
       "preconditions": []
     },

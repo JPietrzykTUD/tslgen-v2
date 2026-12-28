@@ -49,6 +49,10 @@ from tslc.value_tests.coverage import (
     dropped_fuzz_coverage,
     merge_coverage,
 )
+from tslc.value_tests.floating_cases import (
+    derived_case_widths,
+    derived_floating_cases,
+)
 from tslc.value_tests.harness import discover_harness_primitives
 from tslc.value_tests.model import (
     HarnessPrimitiveNames,
@@ -85,6 +89,7 @@ class ValueTestPlanner:
         self._patterns = patterns if patterns is not None else default_value_test_patterns(support)
         self._fuzz = fuzz
         self._fuzz_iterations = fuzz_iterations
+        self._derived_case_widths = derived_case_widths(catalog)
 
     def plan(self, profiles: tuple[ValueTestBackendProfileInput, ...]) -> ValueTestProjectPlan:
         harness = discover_harness_primitives(self._catalog)
@@ -181,7 +186,12 @@ class ValueTestPlanner:
                     )
                     continue
                 checked_plan = checked_api_plan(specs)
-                for index, test_case in enumerate(primitive.tests):
+                for index, test_case in enumerate(
+                    (
+                        *primitive.tests,
+                        *derived_floating_cases(primitive, self._derived_case_widths),
+                    )
+                ):
                     if not any(spec.type_tag == test_case.type_tag for spec in specs):
                         continue
                     if _case_extension_unselected(test_case, specs):

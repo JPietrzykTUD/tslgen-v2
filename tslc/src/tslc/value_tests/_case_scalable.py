@@ -15,6 +15,7 @@ from tslc.value_tests._case_scalable_common import (
 )
 from tslc.value_tests.case_helpers import (
     args_match as _args_match,
+    either_zero,
     immediate_value as _immediate_value,
     mask_inputs as _mask_inputs,
     scalar_inputs as _scalar_inputs,
@@ -439,6 +440,7 @@ def scalable_runtime_scalar_cases(
                 expectation=ValueTestExpectation(
                     values=case.expected,
                     comparison=case.comparison,
+                    either_zero=either_zero(spec),
                 ),
                 invocation=ValueTestInvocation(
                     result_kind=spec.result_kind,

@@ -407,6 +407,7 @@ def _serialize_value_test_expectation(value: ValueTestExpectation) -> dict[str, 
         "values": value.values,
         "text": value.text,
         "comparison": value.comparison.value,
+        "either_zero": value.either_zero,
         "scalable_layout": value.scalable_layout,
     }
 
@@ -537,7 +538,7 @@ def _serialize_value_test_differential(
         "mask_from_bits_template": value.mask_from_bits_template,
         "nonzero_argument_index": value.nonzero_argument_index,
         "lane_bit_count_argument_index": value.lane_bit_count_argument_index,
-        "zero_sign_unspecified": value.zero_sign_unspecified,
+        "exact_sum_inputs": value.exact_sum_inputs,
         "conversion": (
             None
             if value.conversion is None

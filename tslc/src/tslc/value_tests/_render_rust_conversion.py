@@ -6,6 +6,7 @@ from tslc.catalog.model import TestComparison
 from tslc.backend.precondition_error_rendering import rust_precondition_error
 from tslc.backend.rust_translation import rust_raw_identifier
 from tslc.value_tests._render_rust_helpers import (
+    plus_zero,
     public_call,
     replace_invalid_argument,
     rust_extension_tag,
@@ -558,8 +559,7 @@ def _differential(case: ValueTestCasePlan) -> str:
             f'"{case.function_name}: mask {{:#x}} sets bits above the lane count", hw as u64);'
         )
     elif case.invocation.result_kind == "s":
-        # Adding positive zero turns -0 into +0 and changes no other value.
-        zero = " + 0.0" if differential.zero_sign_unspecified else ""
+        zero = plus_zero(case)
         lines.append(f"        let hw: {case.base_spelling} = {hw_call}{zero};")
         lines.append(f"        let reference: {case.base_spelling} = {ref_call}{zero};")
         lines.append(

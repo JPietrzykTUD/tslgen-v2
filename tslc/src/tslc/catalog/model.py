@@ -15,6 +15,7 @@ from typing import Literal, TypeVar
 
 from tslc.catalog.arithmetic import ArithmeticContract
 from tslc.catalog.conversion import PrimitiveConversionContract
+from tslc.catalog.floating import PrimitiveFloatingRules
 from tslc.catalog.memory import PrimitiveMemoryContract
 from tslc.catalog.overloads import (
     OverloadRegistry,
@@ -390,6 +391,9 @@ class Primitive:
     memory: PrimitiveMemoryContract | None = None
     conversion: PrimitiveConversionContract | None = None
     shift: PrimitiveShiftContract | None = None
+    # Which floating-point results this declaration promises and which it leaves
+    # open. Value tests and generated documentation follow these answers.
+    floating_rules: PrimitiveFloatingRules | None = None
     # Source-authored semantic-overload identity. Cross-declaration validation resolves
     # the family primary value; lowering carries only that resolved declaration fact.
     overload: PrimitiveOverload | None = None

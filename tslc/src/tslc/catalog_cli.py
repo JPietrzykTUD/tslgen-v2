@@ -224,6 +224,9 @@ def _primitive(item: Primitive) -> dict[str, object]:
                 "scalar_count_types": list(item.shift.scalar_count_types),
             }
         ),
+        "floating_rules": (
+            None if item.floating_rules is None else dict(item.floating_rules.values)
+        ),
         "source": _source(item.source),
     }
 

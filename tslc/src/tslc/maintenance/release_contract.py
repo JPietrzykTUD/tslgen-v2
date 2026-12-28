@@ -41,7 +41,14 @@ from tslc.project_config import load_project_config
 from tslc.support_policy import DEFAULT_SUPPORT_POLICY
 
 
-_SEMANTIC_KEYS = ("arithmetic", "operation", "memory", "conversion", "shift")
+_SEMANTIC_KEYS = (
+    "arithmetic",
+    "operation",
+    "memory",
+    "conversion",
+    "shift",
+    "floating_rules",
+)
 
 
 def canonical_policy_path(context: RepoContext) -> Path:

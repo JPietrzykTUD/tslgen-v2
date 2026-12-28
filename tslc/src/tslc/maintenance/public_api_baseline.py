@@ -82,6 +82,7 @@ def _primitive_family(primitive: Primitive) -> dict[str, object]:
     memory = primitive.memory
     conversion = primitive.conversion
     shift = primitive.shift
+    floating_rules = primitive.floating_rules
     overload = primitive.overload
     return {
         "name": primitive.name,
@@ -209,6 +210,11 @@ def _primitive_family(primitive: Primitive) -> dict[str, object]:
             }
             if shift is not None
             else None
+        ),
+        **(
+            {"floating_rules": dict(floating_rules.values)}
+            if floating_rules is not None
+            else {}
         ),
         "checked_source_contract": bool(primitive.preconditions),
         "preconditions": [

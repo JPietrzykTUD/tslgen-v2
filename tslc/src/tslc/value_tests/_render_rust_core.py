@@ -8,6 +8,7 @@ from tslc.backend.rust_translation import rust_raw_identifier
 from tslc.value_tests._render_rust_helpers import (
     append_call_args,
     axis_args,
+    plus_zero,
     public_call,
     replace_invalid_argument,
     scalar_expected,
@@ -343,8 +344,9 @@ def _scalar_result(case: ValueTestCasePlan) -> str:
         f"{rust_raw_identifier(case.call_name)}"
         f"::<{', '.join(template_args)}>({', '.join(args)})",
     )
-    lines.append(f"        let result = {call};")
-    lines.append(f"        let expected: {result_type} = {expected};")
+    zero = plus_zero(case)
+    lines.append(f"        let result = {call}{zero};")
+    lines.append(f"        let expected: {result_type} = {expected}{zero};")
     lines.append(
         f"        assert!(result.lane_eq(expected), "
         f'"{case.case_name}: expected {{:?}}, got {{:?}}", expected, result);'
@@ -381,6 +383,7 @@ def _scalar_vector(case: ValueTestCasePlan) -> str:
 def _reduction(case: ValueTestCasePlan) -> str:
     values = rust_literal_list(case.inputs.vectors[0], case.type_tag)
     expected = rust_literal(case.expectation.values[0], case.type_tag)
+    zero = plus_zero(case)
     return "\n".join(
         [
             "    #[test]",
@@ -389,8 +392,8 @@ def _reduction(case: ValueTestCasePlan) -> str:
             f"        let in0: [{case.base_spelling}; {case.lanes}] = [{values}];",
             "        let mut v0: <Vec as SimdVector>::RegisterType = Default::default();",
             f"        for i in 0..{case.lanes} {{ v0[i] = in0[i]; }}",
-            f"        let result = {rust_raw_identifier(case.call_name)}::<Vec>(v0);",
-            f"        let expected: {case.base_spelling} = {expected};",
+            f"        let result = {rust_raw_identifier(case.call_name)}::<Vec>(v0){zero};",
+            f"        let expected: {case.base_spelling} = {expected}{zero};",
             f"        assert!(result.lane_eq(expected), "
             f'"{case.case_name}: expected {{:?}}, got {{:?}}", expected, result);',
             "    }",

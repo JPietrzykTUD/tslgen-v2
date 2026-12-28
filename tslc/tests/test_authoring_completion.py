@@ -467,6 +467,25 @@ def test_shift_contract_completion_uses_typed_source_vocabulary(
     assert _labels(catalog, baseline, type_edit) == {"ui8", "ui16", "ui32", "ui64"}
 
 
+def test_floating_rules_completion_uses_the_typed_vocabulary(catalog: Catalog) -> None:
+    baseline = (
+        "prim<v:=(v,v)> probe(left, right):\n"
+        "  floating_rules:\n"
+        "    nan_input returns_operand\n"
+        "    mixed_zeros returns_operand\n"
+        "    operand_roles:\n"
+        "      returned right\n"
+    )
+    field_edit = baseline.split("    nan_input", 1)[0] + "    nan"
+    assert _labels(catalog, baseline, field_edit) == {"nan_input"}
+
+    answer_edit = baseline.split("returns_operand", 1)[0] + "ret"
+    assert _labels(catalog, baseline, answer_edit) == {"returns_operand"}
+
+    operand_edit = baseline.rsplit("right", 1)[0] + "ri"
+    assert _labels(catalog, baseline, operand_edit) == {"right"}
+
+
 def test_operation_completion_projects_horizontal_add_from_typed_vocabulary(
     catalog: Catalog,
 ) -> None:

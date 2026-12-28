@@ -46,6 +46,10 @@ as the style and shape reference.
 - Authored value tests should cover the actual contract, including relevant
   width, sign, floating, mask, immediate, lane-order, alignment, and aliasing
   edges.
+- Where targets may differ on NaN, zeros of both signs, or the order of a sum,
+  answer the question in `floating_rules` if the primitive admits the block.
+  Documentation and additional NaN and signed-zero tests follow from it; keep
+  authored cases for the important values.
 - Benchmark metadata describes target-independent workload semantics. Do not
   embed benchmark C++ or renderer policy in source data.
 - Unsupported combinations should remain explicit and diagnosable. Do not add

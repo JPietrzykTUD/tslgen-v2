@@ -288,6 +288,20 @@ inline bool in_integer_range(From value) {
     }
 }
 
+// A lane whose sum with any others is the same in every order: a small whole number, or now and
+// then NaN or an infinity.
+template <class T>
+inline T fuzz_exact_summand(std::uint64_t &state) {
+    using Limits = std::numeric_limits<T>;
+    const std::uint64_t bits = fuzz_step(state);
+    switch (bits & 63) {
+        case 0: return Limits::quiet_NaN();
+        case 1: return Limits::infinity();
+        case 2: return -Limits::infinity();
+        default: return static_cast<T>(static_cast<std::int64_t>(bits >> 53) - 1024);
+    }
+}
+
 // One pseudo-random lane value. Integers span their full width. Half of the floats come from a
 // moderate finite range, so that ordinary arithmetic is exercised, a quarter are special values,
 // and a quarter are any bit pattern. Signalling NaNs are made quiet, because no primitive

@@ -9,6 +9,7 @@ from tslc.value_tests.model import ValueTestCasePlan
 from tslc.value_tests.render_cpp_helpers import (
     append_runtime_vector_input,
     cpp_string_literal,
+    plus_zero as _plus_zero,
     render_extension_test_template,
     replace_invalid_argument,
     scalable_header,
@@ -536,16 +537,6 @@ def _append_differential_arguments(
     return hw_args, ref_args
 
 
-def _plus_zero(case: ValueTestCasePlan) -> str:
-    """Adding positive zero turns -0 into +0 and changes no other value."""
-
-    differential = case.differential
-    assert differential is not None
-    if not differential.zero_sign_unspecified:
-        return ""
-    return f" + static_cast<{case.base_spelling}>(0)"
-
-
 def _store_destinations(case: ValueTestCasePlan, *, indent: str) -> list[str]:
     """Two equal destinations. The second half of each must survive the store."""
 
@@ -702,6 +693,8 @@ def _differential_fuzz(case: ValueTestCasePlan) -> str:
     def random_value(position: int) -> str:
         if position == differential.lane_bit_count_argument_index:
             return f"static_cast<{base}>(tsl::test::fuzz_step(rng) % (8 * sizeof({base})))"
+        if differential.exact_sum_inputs:
+            return f"tsl::test::fuzz_exact_summand<{base}>(rng)"
         return f"tsl::test::fuzz_next<{base}>(rng)"
 
     lines = [

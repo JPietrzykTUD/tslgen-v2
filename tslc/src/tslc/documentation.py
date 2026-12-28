@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from textwrap import dedent
+from textwrap import dedent, fill
 from typing import Protocol
 
 from tslc.catalog.model import ImplementationSafety
@@ -20,6 +20,9 @@ class DocumentedPrecondition(Protocol):
 
     @property
     def unchecked_consequence(self) -> str: ...
+
+
+_CONTRACT_WIDTH = 80
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,10 +54,17 @@ def primitive_documentation(
     brief: str | None,
     detailed: str | None,
     semantics: str | None,
+    contract: str | None = None,
 ) -> PrimitiveDocumentation:
+    """Join the authored prose with sentences derived from typed ``contract`` facts."""
+
+    paragraphs = (
+        _clean_text(detailed),
+        fill(contract, width=_CONTRACT_WIDTH) if contract else None,
+    )
     return PrimitiveDocumentation(
         brief=_clean_text(brief),
-        detailed=_clean_text(detailed),
+        detailed="\n\n".join(item for item in paragraphs if item) or None,
         semantics=_clean_text(semantics),
     )
 

@@ -402,9 +402,14 @@ def test_reductions_run_on_hardware_types(
     )
     assert result.rendered is not None
 
-    def cases(backend_id: str, profile_name: str, kind: str) -> dict[tuple[str, str], bool]:
+    def cases(
+        backend_id: str, profile_name: str, kind: str
+    ) -> dict[tuple[str, str], tuple[bool, bool]]:
         return {
-            (case.call_name, case.type_tag): case.differential.zero_sign_unspecified
+            (case.call_name, case.type_tag): (
+                case.expectation.either_zero,
+                case.differential.exact_sum_inputs,
+            )
             for profile in result.rendered.value_tests.profiles_for(backend_id)
             for case in profile.cases
             if profile.profile_name == profile_name
@@ -414,12 +419,21 @@ def test_reductions_run_on_hardware_types(
         }
 
     fuzzed = cases("cpp", "avx2", "differential_fuzz")
-    # Masked and unmasked reductions; only a zero maximum has an unspecified sign.
-    assert fuzzed[("hmax", "f32")] and fuzzed[("hmax_mask", "f64")]
-    assert not fuzzed[("hmax", "si32")]
-    # The result of a floating-point sum depends on the order of the additions.
-    assert ("hadd", "si32") in fuzzed and ("hadd_mask", "ui8") in fuzzed
-    assert not {("hadd", "f32"), ("hadd_mask", "f64")} & fuzzed.keys()
+    # The declared floating rules leave the sign of a zero maximum and the order
+    # of a sum open. Integers have neither question.
+    assert fuzzed[("hmax", "f32")] == fuzzed[("hmax_mask", "f64")] == (True, False)
+    assert fuzzed[("hadd", "f32")] == fuzzed[("hadd_mask", "f64")] == (False, True)
+    assert fuzzed[("hmax", "si32")] == fuzzed[("hadd", "si32")] == (False, False)
+    values = next(
+        artifact.content
+        for artifact in result.artifacts.artifacts
+        if artifact.logical_path == "cpp/tests/values_avx2.cpp"
+    )
+    sum_fuzz = values.split("int fuzz_diff_avx2_hadd_f32()", 1)[1].split("\nint ", 1)[0]
+    assert "tsl::test::fuzz_exact_summand<float>(rng)" in sum_fuzz
+    assert "fuzz_next<float>" not in sum_fuzz
+    either = values.split("int test_hmax_f32_rule_mixed_zeros_x4()", 1)[1]
+    assert either.split("\nint ", 1)[0].count(" + static_cast<float>(0);") == 2
     assert ("hmax", "f32") in cases("rust", "avx2", "differential")
 
     scalable = [

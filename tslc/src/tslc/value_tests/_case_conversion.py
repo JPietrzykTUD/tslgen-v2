@@ -7,16 +7,18 @@ from dataclasses import replace
 from itertools import product
 
 from tslc.catalog.arithmetic import ArithmeticOperandRole
+from tslc.catalog.floating import SumOrderRule
 from tslc.catalog.model import Catalog, Extension, Primitive, TestCase
 from tslc.catalog.preconditions import (
     PreconditionKind,
     precondition_applies_to_type,
 )
 from tslc.catalog.scalar_types import SCALAR_TYPE_INFOS
-from tslc.catalog.semantics import OperandRole, PrimitiveOperation
+from tslc.catalog.semantics import OperandRole
 from tslc.lower.lowerer import LoweredSpecialization
 from tslc.support_policy import DEFAULT_SUPPORT_POLICY
 from tslc.value_tests.case_helpers import (
+    either_zero,
     args_match as _args_match,
     axis_args as _axis_args,
     base_spelling as _base_spelling,
@@ -572,8 +574,7 @@ def differential_fuzz_cases(
     inputs. Needs no authored inputs — the generic impl is the oracle. Every argument must be a
     vector, a mask, a lane-typed scalar or the destination of a store; each emitted slot derives
     its own lane count from the extension width, and boolean generic parameters are swept over
-    both values. A floating-point sum is skipped, because its result depends on the order of the
-    additions, which targets may choose."""
+    both values. A floating-point sum whose order is open gets inputs that sum exactly."""
 
     spec0 = specs[0]
     if harness.from_array is None:
@@ -595,11 +596,6 @@ def differential_fuzz_cases(
         lanes = _whole_lanes(extension.vector_bits, spec.type_tag)
         base_spelling = _base_spelling((spec,), spec.type_tag)
         if lanes is None or base_spelling is None or lanes > _GENERIC_MASK_LANES:
-            continue
-        if (
-            _operation(spec) is PrimitiveOperation.HORIZONTAL_ADD
-            and SCALAR_TYPE_INFOS[spec.type_tag].floating
-        ):
             continue
         nonzero_argument_index = _fuzz_nonzero_argument_index(
             primitive,
@@ -627,6 +623,7 @@ def differential_fuzz_cases(
                         axis_args=tuple(value for _name, value in spec.axis),
                         generic_defaults=generic_values,
                     ),
+                    expectation=ValueTestExpectation(either_zero=either_zero(spec)),
                     differential=ValueTestDifferential(
                         hardware_extension=spec.extension_name,
                         from_array_name=harness.from_array,
@@ -642,7 +639,7 @@ def differential_fuzz_cases(
                         lane_bit_count_argument_index=(
                             _fuzz_lane_bit_count_argument_index(primitive)
                         ),
-                        zero_sign_unspecified=_zero_sign_unspecified(spec),
+                        exact_sum_inputs=_sum_order_is_open(spec),
                         fuzz_seed=fuzz_seed(function_name),
                         fuzz_iterations=iterations,
                     ),
@@ -651,18 +648,13 @@ def differential_fuzz_cases(
     return emitted
 
 
-def _operation(spec: LoweredSpecialization) -> PrimitiveOperation | None:
-    contract = spec.primitive_semantics.operation
-    return None if contract is None else contract.kind
-
-
-def _zero_sign_unspecified(spec: LoweredSpecialization) -> bool:
-    """Extremum reductions may return either zero when the lanes hold both."""
-
-    return SCALAR_TYPE_INFOS[spec.type_tag].floating and _operation(spec) in {
-        PrimitiveOperation.HORIZONTAL_MAX,
-        PrimitiveOperation.HORIZONTAL_MIN,
-    }
+def _sum_order_is_open(spec: LoweredSpecialization) -> bool:
+    rules = spec.primitive_semantics.floating_rules
+    return (
+        SCALAR_TYPE_INFOS[spec.type_tag].floating
+        and rules is not None
+        and rules.sum_order is SumOrderRule.ANY
+    )
 
 
 def _axis_suffix(axis: tuple[tuple[str, str], ...]) -> str:
@@ -867,7 +859,10 @@ def differential_cases(
                     masks=mask_inputs,
                     scalars=scalar_inputs,
                 ),
-                expectation=ValueTestExpectation(comparison=case.comparison),
+                expectation=ValueTestExpectation(
+                    comparison=case.comparison,
+                    either_zero=either_zero(spec),
+                ),
                 invocation=ValueTestInvocation(
                     result_kind=specs[0].result_kind,
                     param_kinds=specs[0].param_kinds,
@@ -890,7 +885,6 @@ def differential_cases(
                         if mask_inputs
                         else None
                     ),
-                    zero_sign_unspecified=_zero_sign_unspecified(spec),
                 ),
             )
         )

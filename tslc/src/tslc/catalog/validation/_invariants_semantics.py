@@ -24,6 +24,9 @@ def validate_semantic_contracts(
         declarations = _unique_source_declarations(expanded)
         first_declaration = declarations[0]
         for primitive in declarations[1:]:
+            _validate_domain_contract(
+                name, primitive, first_declaration, "floating_rules", diagnostics
+            )
             if primitive.portability is first_declaration.portability:
                 continue
             diagnostics.append(
@@ -186,6 +189,8 @@ def _validate_domain_contract(
             expected.lane_rule,
             expected.scalar_count_types,
         ):
+            return
+        if field == "floating_rules" and actual.values == expected.values:
             return
     diagnostics.append(
         _mismatch(

@@ -31,6 +31,12 @@ def replace_invalid_argument(
     return replaced
 
 
+def plus_zero(case: ValueTestCasePlan) -> str:
+    """Adding positive zero turns -0 into +0 and changes no other value."""
+
+    return " + 0.0" if case.expectation.either_zero else ""
+
+
 def append_call_args(lines: list[str], case: ValueTestCasePlan) -> list[str]:
     args: list[str] = []
     vector_index = 0
@@ -162,6 +168,7 @@ def rust_string_literal(value: str) -> str:
 __all__ = [
     "append_call_args",
     "axis_args",
+    "plus_zero",
     "public_call",
     "replace_invalid_argument",
     "rust_extension_tag",

@@ -1963,10 +1963,11 @@
         "overload": null,
         "checked_companion": false,
         "semantic_categories": [
-          "operation"
+          "operation",
+          "floating_rules"
         ],
         "fixed_shape_only": false,
-        "source_contract_sha256": "e2276ac46464509512799a97484f46fe32c108b9bb6d09bf8dd70232fd0ba362"
+        "source_contract_sha256": "f62064653e6f5a95fc8213214861fb574341d656ff5aa762c329aea7a08e04d6"
       },
       {
         "identity": "hadd#s:=v",
@@ -1977,10 +1978,11 @@
         "overload": null,
         "checked_companion": false,
         "semantic_categories": [
-          "operation"
+          "operation",
+          "floating_rules"
         ],
         "fixed_shape_only": false,
-        "source_contract_sha256": "f2f2ac01e3b06420663541bd2fc6a3e38b64b8b2050dd72f45aae0db86e4488b"
+        "source_contract_sha256": "e5cf1726fbbaff9efa75f368022bd499237b6106d7fbf9fd2f673b11d620fe2d"
       },
       {
         "identity": "hand#s:=(m,v)",
@@ -2019,10 +2021,11 @@
         "overload": null,
         "checked_companion": false,
         "semantic_categories": [
-          "operation"
+          "operation",
+          "floating_rules"
         ],
         "fixed_shape_only": false,
-        "source_contract_sha256": "ade84a9d9dcd8eab0d417af7e0765c4c6cd7aca797586134d90f18f5a97ea4f6"
+        "source_contract_sha256": "cba0e51110a71ba249a88496c6d683d3d91734da98777c6ab33772f1f026a88e"
       },
       {
         "identity": "hmax#s:=v",
@@ -2033,10 +2036,11 @@
         "overload": null,
         "checked_companion": false,
         "semantic_categories": [
-          "operation"
+          "operation",
+          "floating_rules"
         ],
         "fixed_shape_only": false,
-        "source_contract_sha256": "eeff86fdc505e6dd9a56f42f31fec0979aba47614fd5b523645f0e0552346b96"
+        "source_contract_sha256": "9be2c14b39b3f62627a0ce2ecb53af03a6c44fbbad6a2c17366031aa57e1de54"
       },
       {
         "identity": "hmin#s:=(m,v)",
@@ -2047,10 +2051,11 @@
         "overload": null,
         "checked_companion": false,
         "semantic_categories": [
-          "operation"
+          "operation",
+          "floating_rules"
         ],
         "fixed_shape_only": false,
-        "source_contract_sha256": "b9cab01ca0d169cd7921926652a2a2c9e6417dccedb14374a4cfcd23cca09765"
+        "source_contract_sha256": "925b53f628c2f8512d8482c4e84af87ec81e11f697db986f28c4cbf0612a508a"
       },
       {
         "identity": "hmin#s:=v",
@@ -2061,10 +2066,11 @@
         "overload": null,
         "checked_companion": false,
         "semantic_categories": [
-          "operation"
+          "operation",
+          "floating_rules"
         ],
         "fixed_shape_only": false,
-        "source_contract_sha256": "c3d6ddb4dea86c83e8a96e82ad74cc48229c680a030a98c3d7a656e54208f171"
+        "source_contract_sha256": "4395478d1e34599f24a8ad7936b86a692060bda755bf710dfc815c3e026010de"
       },
       {
         "identity": "hor#s:=(m,v)",
@@ -2672,9 +2678,11 @@
         "result_target": [],
         "overload": null,
         "checked_companion": false,
-        "semantic_categories": [],
+        "semantic_categories": [
+          "floating_rules"
+        ],
         "fixed_shape_only": false,
-        "source_contract_sha256": "89fc466975061c58d5fa2b2200a67db84b3717552e20c8fd82dca374a9a7d436"
+        "source_contract_sha256": "c4f816fcecf91ae479a708c526e8fb4402bce6606b92aa4c4fa76828b3c0ffe0"
       },
       {
         "identity": "memory_cp#void:=(ptr,cptr,s,s)",
@@ -2696,9 +2704,11 @@
         "result_target": [],
         "overload": null,
         "checked_companion": false,
-        "semantic_categories": [],
+        "semantic_categories": [
+          "floating_rules"
+        ],
         "fixed_shape_only": false,
-        "source_contract_sha256": "e59d4befdc740aad60c0e567102abd245e1edb5498417b4b94827bd0d71c89d3"
+        "source_contract_sha256": "174f1b3738a2892ed127b5bc60833a55454fcb9634950c54e64cc8c32f0f6623"
       },
       {
         "identity": "mod#v:=(v,v)",
@@ -4267,7 +4277,7 @@
     "public_api_baseline": {
       "path": "coverage/tsl-v1-public-api.json",
       "schema_version": 4,
-      "sha256": "8b7c1a7151a08d967b16841dd563e11166b75b33db5b7d8a0f65244351e689a4",
+      "sha256": "d193ea652a7b02a0fe7b3b7e582e3b4de015fe5179e8b1d7e66f6c8dc5523205",
       "exact_declaration_counts": {
         "cpp": 9643,
         "rust": 13151

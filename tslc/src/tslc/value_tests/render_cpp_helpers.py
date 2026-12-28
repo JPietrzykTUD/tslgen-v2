@@ -29,6 +29,14 @@ def replace_invalid_argument(
         args[checked.parameter_index] = invalid
 
 
+def plus_zero(case: ValueTestCasePlan) -> str:
+    """Adding positive zero turns -0 into +0 and changes no other value."""
+
+    if not case.expectation.either_zero:
+        return ""
+    return f" + static_cast<{case.base_spelling}>(0)"
+
+
 def append_call_args(lines: list[str], case: ValueTestCasePlan) -> list[str]:
     args: list[str] = []
     vector_index = 0
@@ -268,6 +276,7 @@ __all__ = (
     "axis_suffix",
     "cast_literal_list",
     "cpp_string_literal",
+    "plus_zero",
     "render_extension_test_template",
     "replace_invalid_argument",
     "scalable_header",

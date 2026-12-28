@@ -100,7 +100,8 @@ symbols and registry-backed semantic token facts are built separately in
 index retains resolvable catalog occurrences, including individual list
 selector elements, primitive-scoped result targets, and source-defined
 semantic-overload axes and values. Closed primitive operation, arithmetic,
-memory, conversion, and shift fields share the authoring-only descriptors in
+memory, conversion, shift, and floating-rule fields share the authoring-only
+descriptors in
 [semantic_authoring.py](src/tslc/semantic_authoring.py) for source paths,
 value shapes, occurrence and token kinds, completion providers, and display
 details. Catalog promotion and validation remain explicit in their owning
@@ -367,6 +368,17 @@ prim<v:=(v,v)> add(left, right):
   The resolved source name is carried into lowering and dependency closure, so
   renaming a semantically equivalent corpus primitive does not require changing
   compiler-generated call logic.
+- **Floating rules**: a `floating_rules` block answers the floating-point
+  questions that instruction sets answer differently: what a NaN input does
+  (`nan_input`), which zero is returned when both signs occur (`mixed_zeros`),
+  and whether a sum fixes its order (`sum_order`). Horizontal add, max, and min
+  must answer their questions; a primitive over vectors without an operation may
+  bind the operand it returns through the `returned` role. Declarations with the
+  same name must agree. The rules live in
+  [catalog/floating.py](src/tslc/catalog/floating.py). Generated documentation
+  states them, value tests derive NaN and signed-zero cases from them, and the
+  comparison accepts either zero only where they say so. A question belongs here
+  only when a test or another consumer uses its answer.
 - **Explicit result vectors**: `return_type: vector: Name` refers to a declared
   `kind simd_type` generic and makes that complete caller-supplied vector the
   result owner without adding an implementation-selector axis. Lane-preserving
@@ -1061,8 +1073,12 @@ its authored value tests. Floating-point operands mix ordinary values with NaN,
 signed zeros, infinities, subnormals, integer limits, and random bit patterns.
 Fuzzed operands respect declared preconditions, such as a nonzero divisor or a
 shift count below the lane width. Results that a contract leaves open are not
-compared: floating-point sums, the sign of a zero extremum, and out-of-range
-integers from a conversion without a numeric mode. Vectors of more than 64 lanes
+compared: the sign of a zero under `mixed_zeros either`, and out-of-range
+integers from a conversion without a numeric mode. A sum with `sum_order any`
+gets whole numbers, NaN, and infinities, whose sum is the same in every order.
+Primitives with floating rules also get derived NaN and signed-zero cases whose
+expected values come from the rules, so these cases check `generic` as well
+([value_tests/floating_cases.py](src/tslc/value_tests/floating_cases.py)). Vectors of more than 64 lanes
 are skipped, because the generic reference cannot represent their masks.
 [output/verify.py](src/tslc/output/verify.py) then actually compiles and
 runs them — optionally under **Intel SDE**, **qemu-aarch64**, or

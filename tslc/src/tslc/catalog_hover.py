@@ -14,6 +14,11 @@ from tslc.catalog.conversion import (
     LANE_COUNT_RELATION_DESCRIPTIONS,
     NUMERIC_CONVERSION_MODE_DESCRIPTIONS,
 )
+from tslc.catalog.floating import (
+    MIXED_ZEROS_RULE_DESCRIPTIONS,
+    NAN_INPUT_RULE_DESCRIPTIONS,
+    SUM_ORDER_RULE_DESCRIPTIONS,
+)
 from tslc.catalog.memory import (
     MEMORY_ACCESS_DESCRIPTIONS,
     MEMORY_ADDRESSING_DESCRIPTIONS,
@@ -240,6 +245,9 @@ def hover_text(
         ("numeric-conversion-mode", "Numeric conversion mode", NUMERIC_CONVERSION_MODE_DESCRIPTIONS.items()),
         ("shift-count-rule", "Shift count rule", SHIFT_COUNT_RULE_DESCRIPTIONS.items()),
         ("shift-lane-rule", "Shift lane rule", SHIFT_LANE_RULE_DESCRIPTIONS.items()),
+        ("nan-input-rule", "NaN input rule", NAN_INPUT_RULE_DESCRIPTIONS.items()),
+        ("mixed-zeros-rule", "Mixed zeros rule", MIXED_ZEROS_RULE_DESCRIPTIONS.items()),
+        ("sum-order-rule", "Sum order rule", SUM_ORDER_RULE_DESCRIPTIONS.items()),
     )
     for symbol_kind, label, descriptions in semantic_descriptions:
         for value, description in descriptions:
@@ -286,11 +294,15 @@ def arithmetic_operand_hover(catalog: Catalog) -> dict[tuple[str, str], str]:
 def semantic_operand_hover(catalog: Catalog) -> dict[tuple[str, str], str]:
     hover: dict[tuple[str, str], str] = {}
     for primitive in catalog.primitives:
-        contract = primitive.operation
         scope = _primitive_scope(primitive)
-        if contract is None or scope is None:
+        if scope is None:
             continue
-        for binding in contract.operand_bindings:
+        rules = primitive.floating_rules
+        bindings = (
+            *(primitive.operation.operand_bindings if primitive.operation else ()),
+            *((rules.returned_operand,) if rules and rules.returned_operand else ()),
+        )
+        for binding in bindings:
             hover[(scope, binding.parameter_name)] = "\n\n".join(
                 (
                     f"**Semantic operand** `{binding.parameter_name}`",
