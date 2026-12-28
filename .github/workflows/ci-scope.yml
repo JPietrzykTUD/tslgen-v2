@@ -9,8 +9,6 @@ on:
         value: ${{ jobs.scope.outputs.python_full }}
       python_type_check:
         value: ${{ jobs.scope.outputs.python_type_check }}
-      pivot:
-        value: ${{ jobs.scope.outputs.pivot }}
       coverage:
         value: ${{ jobs.scope.outputs.coverage }}
       editor_tests:
@@ -43,7 +41,6 @@ jobs:
       python_tests: ${{ steps.scope.outputs.python_tests }}
       python_full: ${{ steps.scope.outputs.python_full }}
       python_type_check: ${{ steps.scope.outputs.python_type_check }}
-      pivot: ${{ steps.scope.outputs.pivot }}
       coverage: ${{ steps.scope.outputs.coverage }}
       editor_tests: ${{ steps.scope.outputs.editor_tests }}
       editor_runtime: ${{ steps.scope.outputs.editor_runtime }}

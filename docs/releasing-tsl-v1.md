@@ -8,7 +8,7 @@ version line.
 ## One publication owner
 
 `.github/workflows/release.yml` is the only tag-triggered publication path.
-The Python/PIVOT, coverage, generated C++/Rust, generated package/docs, and
+The Python, coverage, generated C++/Rust, generated package/docs, and
 editor/runtime workflows are reusable required gates. They still run directly
 for pull requests, `main`, and manual diagnostics, but no longer react to a tag
 or create a release independently.

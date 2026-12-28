@@ -11,8 +11,6 @@ The active guidance is split by responsibility:
   scope, execute, validate, and report changes.
 - `tslc/AGENTS.md` owns compiler rules; `tsldata/AGENTS.md` owns source-data
   rules.
-- `tools/pivot/AGENTS.md` owns the independently packaged PIVOT downstream
-  tool; it does not extend the compiler contract.
 - `tslc/CHARTER.md` and `tslc/DESCRIPTION.md` define the compiler contract and
   describe the current architecture.
 - `.agents/skills/` contains task playbooks; `.claude/skills/` exposes those
@@ -105,8 +103,6 @@ ownership remains defined above.
 - Toolchain/runner verification: `.agents/skills/extend-tslc-verification/SKILL.md`.
 - Compiler-owned authoring/LSP feature: `.agents/skills/extend-tslc-authoring/SKILL.md`.
 - Architecture/extensibility review: `.agents/skills/design-review/SKILL.md`.
-- PIVOT downstream tool: `tools/pivot/AGENTS.md` plus
-  `.agents/skills/design-review/SKILL.md`.
 
 Use `design-review` before designing and after focused validation for a new or
 expanded semantic projection that has no exact task skill, such as an analysis

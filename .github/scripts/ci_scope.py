@@ -29,7 +29,6 @@ class CiScope:
     python_tests: bool = False
     python_full: bool = False
     python_type_check: bool = False
-    pivot: bool = False
     coverage: bool = False
     editor_tests: bool = False
     editor_runtime: bool = False
@@ -46,7 +45,6 @@ class CiScope:
             python_tests=True,
             python_full=True,
             python_type_check=True,
-            pivot=True,
             coverage=True,
             editor_tests=True,
             editor_runtime=True,
@@ -115,10 +113,6 @@ def classify_paths(paths: tuple[str, ...]) -> CiScope:
         ),
     )
 
-    pivot = shared_ci or compiler or profiles or _any_path(
-        changed,
-        prefixes=("tools/pivot/",),
-    )
     coverage = shared_ci or compiler or profiles or _any_path(
         changed,
         prefixes=("coverage/",),
@@ -160,7 +154,6 @@ def classify_paths(paths: tuple[str, ...]) -> CiScope:
         python_tests=python_tests,
         python_full=python_full,
         python_type_check=python_type_check,
-        pivot=pivot,
         coverage=coverage,
         editor_tests=editor_tests,
         editor_runtime=editor_runtime,
@@ -301,7 +294,6 @@ def _is_unclassified(path: str) -> bool:
         "supplementary/docs/",
         "test-sort/",
         "todo/",
-        "tools/pivot/",
         "tslc/src/",
         "tslc/tests/",
         "tslc/tslctmp/",

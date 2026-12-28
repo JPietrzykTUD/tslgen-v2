@@ -26,7 +26,6 @@ examples/     Checked-in C++ and Rust generated-library consumers
 .github/      GitHub Actions workflows, actions, and workflow-only scripts
 supplementary/ Machine profiles, generated-doc inputs, measurement and CI helpers
 coverage/     Coverage and benchmark ratchet evidence
-tools/        Downstream packages; tools/pivot/ owns standalone PIVOT export
 tslctmp/      Local generated output and scratch space; do not commit
 ```
 
@@ -76,7 +75,6 @@ overlay.
 
 - Package quick start: [tslc/README.md](tslc/README.md)
 - Published compiler manual sources: [tslc/docs/index.rst](tslc/docs/index.rst)
-- Standalone PIVOT exporter: [tools/pivot/README.md](tools/pivot/README.md)
 - TSL v1 release production: [docs/releasing-tsl-v1.md](docs/releasing-tsl-v1.md)
 - Command-line tools: [docs/tslc-cli.md](docs/tslc-cli.md)
 - Generated-library v1 user guide: [docs/tsl-v1-user-guide.md](docs/tsl-v1-user-guide.md)
