@@ -44,6 +44,11 @@ VS Code extension have independent version lines.
 - Conversions from floating point to integers on Clang vectors, WebAssembly, and
   the generic and scalar targets no longer execute undefined behavior for NaN
   and out-of-range values.
+- AVX2 `gather` for 64-bit integers and AVX-512 immediate `permute_lanes` for
+  32-bit integers failed to compile with optimizing GCC builds.
+- The Skylake and newer AVX-512 profiles failed to compile with GCC before 14 and
+  Clang before 16, which lack the 8- and 16-bit reduction intrinsics. These
+  compilers now use the portable reduction bodies.
 - `hmin` and `hmax` treated NaN differently between targets. They now ignore NaN
   lanes everywhere and return NaN only if every reduced lane is NaN.
 - SVE `mask_interleave_lo` and `mask_deinterleave_odd` use `svzip1`/`svuzp2`

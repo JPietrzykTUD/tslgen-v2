@@ -298,14 +298,16 @@ def test_cpp_clang_builtin_capabilities_use_has_builtin_probes() -> None:
         assert capability.preprocessor_probe == f"__has_builtin({builtin})"
 
 
-def test_cpp_x86_narrow_reduction_capability_excludes_msvc_headers() -> None:
+def test_cpp_x86_narrow_reduction_capability_excludes_msvc_and_old_headers() -> None:
     capability = cpp_compiler_capability("x86_narrow_reductions")
 
     assert capability.condition_macro == (
         "TSL_COMPILER_HAS_X86_NARROW_REDUCTIONS"
     )
     assert capability.preprocessor_probe == (
-        "!defined(_MSC_VER) && (defined(__GNUC__) || defined(__clang__))"
+        "!defined(_MSC_VER) && "
+        "((defined(__clang__) && __clang_major__ >= 16) || "
+        "(!defined(__clang__) && defined(__GNUC__) && __GNUC__ >= 14))"
     )
     assert capability.compile_probe_source is None
     assert capability.compiler_ids == (

@@ -56,6 +56,12 @@ from tslc.backend.emitted_profile import EmittedProfile, used_extensions
 from tslc.backend.helper_requirements import BackendHelperPlan
 from tslc.backend.target_capability import is_width_indexed_register_extension
 from tslc.catalog.model import Extension
+from tslc.catalog.scalar_types import (
+    scalar_byte_width_or_default,
+    scalar_type_info,
+    signed_of,
+)
+from tslc.catalog.semantics import OperandRole
 from tslc.lower.lowerer import (
     LoweredArithmeticPreconditionKind,
     LoweredSpecialization,
@@ -605,7 +611,7 @@ def _cpp_smoke_instantiations(
                 )
             else:
                 target_spelling = spec.target.vector_spelling
-            targs = (
+            leading_arguments = (
                 [vec]
                 + ([target_spelling] if target_spelling else [])
                 + [
@@ -619,33 +625,48 @@ def _cpp_smoke_instantiations(
                     for param in spec.type_params
                 ]
                 + [value for _, value in spec.axis]
-                + ([_cpp_smoke_immediate(spec)] if spec.immediate is not None else [])
-                + [default for _, _, default in spec.generic_params]
-                + [_cpp_concrete_arg_type(vec, spec.param_kinds[i]) for i in varying]
             )
-            instantiations.append(
-                CppSmokeInstantiation(
-                    symbol=f"tsl::{name}",
-                    template_arguments=tuple(targs),
-                    condition=_cpp_specialization_availability_condition(
-                        spec,
-                        emitted_profile.extensions,
-                    ),
-                    lane_count=smoke_lanes,
-                    target_lane_count=target_lanes,
+            trailing_arguments = [default for _, _, default in spec.generic_params] + [
+                _cpp_concrete_arg_type(vec, spec.param_kinds[i]) for i in varying
+            ]
+            for immediate_arguments in _cpp_smoke_immediate_arguments(spec):
+                instantiations.append(
+                    CppSmokeInstantiation(
+                        symbol=f"tsl::{name}",
+                        template_arguments=(
+                            *leading_arguments,
+                            *immediate_arguments,
+                            *trailing_arguments,
+                        ),
+                        condition=_cpp_specialization_availability_condition(
+                            spec,
+                            emitted_profile.extensions,
+                        ),
+                        lane_count=smoke_lanes,
+                        target_lane_count=target_lanes,
+                    )
                 )
-            )
     return tuple(instantiations)
 
 
-def _cpp_smoke_immediate(spec: LoweredSpecialization) -> str:
+def _cpp_smoke_immediate_arguments(
+    spec: LoweredSpecialization,
+) -> tuple[tuple[str, ...], ...]:
+    """Immediate arguments that together compile each compile-time branch."""
+
+    if spec.immediate is None:
+        return ((),)
     if any(
         precondition.kind
         is LoweredArithmeticPreconditionKind.INTEGER_IMMEDIATE_NONZERO
         for precondition in spec.arithmetic_preconditions
     ):
-        return "1"
-    return "0"
+        return (("1",),)
+    operation = spec.primitive_semantics.operation
+    if operation is not None and operation.binding(OperandRole.SCALE) is not None:
+        # Zero takes the portable branch, the element size the native one.
+        return (("0",), (str(scalar_byte_width_or_default(spec.type_tag)),))
+    return (("0",),)
 
 
 def _cpp_specializations_for_group(
@@ -675,6 +696,11 @@ def _cpp_type_param_smoke_vector(
 ) -> str:
     base = param.base_type_binding_spelling or spec.base_type_spelling
     base_tag = param.base_type_binding or spec.type_tag
+    scalar = scalar_type_info(base_tag)
+    if "vidx" in spec.param_kinds and scalar is not None and scalar.floating:
+        # Native indexed intrinsics accept only integer index registers.
+        base = f"int{scalar.bit_width}_t"
+        base_tag = signed_of(base_tag)
     extensions_by_isa = {
         extension.isa_name: extension
         for extension in sorted(

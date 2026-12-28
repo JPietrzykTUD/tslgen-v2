@@ -119,12 +119,13 @@ _CPP_COMPILER_CAPABILITIES = (
         condition_macro="TSL_COMPILER_HAS_X86_NARROW_REDUCTIONS",
         preprocessor_probe=(
             "!defined(_MSC_VER) && "
-            "(defined(__GNUC__) || defined(__clang__))"
+            "((defined(__clang__) && __clang_major__ >= 16) || "
+            "(!defined(__clang__) && defined(__GNUC__) && __GNUC__ >= 14))"
         ),
         compile_probe_source=None,
         diagnostic=(
-            "compiler does not provide the GNU-style x86 8/16-bit "
-            "reduction intrinsics"
+            "compiler does not provide the x86 8/16-bit reduction "
+            "intrinsics of GCC 14 and Clang 16"
         ),
         compiler_ids=("GNU", "Clang", "AppleClang", "IntelLLVM"),
     ),

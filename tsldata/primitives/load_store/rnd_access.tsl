@@ -296,32 +296,31 @@ prim<v:=(cptr,vidx,sImm)> gather(base_ptr, index, scale):
           reasons [intrinsic, raw_pointer]
         implementation:
           tsil """
-            let<type>(SignedBase, base::signed_of(base::in));
             switch<compile>(scale) {
               1 => {
                 complete(intrin<i64gather, build[suffix=base::signed_of(base::in), immediate(2)=1]>(
-                  cast<reinterpret, type=const_ptr>(SignedBase, base_ptr),
+                  cast<reinterpret, type=const_ptr>(x86::intrinsic_i64, base_ptr),
                   index,
                   1
                 ));
               }
               2 => {
                 complete(intrin<i64gather, build[suffix=base::signed_of(base::in), immediate(2)=2]>(
-                  cast<reinterpret, type=const_ptr>(SignedBase, base_ptr),
+                  cast<reinterpret, type=const_ptr>(x86::intrinsic_i64, base_ptr),
                   index,
                   2
                 ));
               }
               4 => {
                 complete(intrin<i64gather, build[suffix=base::signed_of(base::in), immediate(2)=4]>(
-                  cast<reinterpret, type=const_ptr>(SignedBase, base_ptr),
+                  cast<reinterpret, type=const_ptr>(x86::intrinsic_i64, base_ptr),
                   index,
                   4
                 ));
               }
               8 => {
                 complete(intrin<i64gather, build[suffix=base::signed_of(base::in), immediate(2)=8]>(
-                  cast<reinterpret, type=const_ptr>(SignedBase, base_ptr),
+                  cast<reinterpret, type=const_ptr>(x86::intrinsic_i64, base_ptr),
                   index,
                   8
                 ));

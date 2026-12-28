@@ -293,6 +293,63 @@ def test_x86_narrow_reductions_render_capability_fallbacks(
     assert "TSL_COMPILER_HAS_X86_NARROW_REDUCTIONS" in primitive_tags
 
 
+def test_cpp_smoke_compiles_native_and_portable_scale_branches(
+    data_root: Path,
+    machine_profiles_path: Path,
+) -> None:
+    result = _gen(
+        data_root,
+        machine_profiles_path,
+        primitives=["gather"],
+        profiles=["avx2"],
+        type_tags=("si64", "f32"),
+        backends=["cpp"],
+    )
+    assert not has_errors(result.diagnostics), result.diagnostics
+    smoke = next(
+        artifact.content
+        for artifact in result.artifacts.artifacts
+        if artifact.logical_path == "cpp/tests/smoke_avx2.cpp"
+    )
+
+    integer = "tsl::simd<int64_t, tsl::avx2>"
+    assert f"&tsl::gather<{integer}, {integer}, 0, 1>" in smoke
+    assert f"&tsl::gather<{integer}, {integer}, 8, 1>" in smoke
+    # Native gathers index with integers, also for floating-point lanes.
+    floating = "tsl::simd<float, tsl::avx2>, tsl::simd<int32_t, tsl::avx2>"
+    assert f"&tsl::gather<{floating}, 0, 1>" in smoke
+    assert f"&tsl::gather<{floating}, 4, 1>" in smoke
+
+
+def test_x86_pointer_and_enum_arguments_use_the_intrinsic_types(
+    data_root: Path,
+    machine_profiles_path: Path,
+) -> None:
+    result = _gen(
+        data_root,
+        machine_profiles_path,
+        primitives=["gather", "permute_lanes"],
+        profiles=["skylake"],
+        type_tags=("si32", "si64"),
+        backends=["cpp"],
+    )
+    assert not has_errors(result.diagnostics), result.diagnostics
+    header = next(
+        artifact.content
+        for artifact in result.artifacts.artifacts
+        if artifact.logical_path == "cpp/include/tsl_skylake.hpp"
+    )
+
+    assert (
+        "_mm256_i64gather_epi64(reinterpret_cast<long long const *>(base_ptr)"
+        in header
+    )
+    assert "_mm256_i64gather_epi64(reinterpret_cast<int64_t const *>" not in header
+    assert (
+        "_mm512_shuffle_epi32(data, static_cast<_MM_PERM_ENUM>(control))" in header
+    )
+
+
 def test_rust_profile_module_is_compiled_only_for_its_target_contract(
     data_root: Path,
     machine_profiles_path: Path,
@@ -368,7 +425,7 @@ def test_representative_project_shape_is_byte_stable(
         backends=["cpp", "rust"],
     )
     expected = {
-        "cpp/CMakeLists.txt": "8159716947d12e88565fd8eb907cae11ebdf99e2f6a00c46a24ec2bd2c916d64",
+        "cpp/CMakeLists.txt": "04d75f6a6cbd5fd3981acdc3ae1400aec9ee20581ee54bb56066d7c5dfd6738e",
         "cpp/docs/input/tsl_api_docs.hpp": "0561be16932aafef039199a1e3650245a331878624128bebe7fb5568c517025d",
         "cpp/include/tsl.hpp": "fdebd390b5777e6806b13f994ec33e3289bbf163cd91f9a3a6b183bbbc5ae5cb",
         "cpp/include/tsl_algorithm_detail_aggregate.hpp": "97520ffd902fbf7408cfe97de238b03dc3bb4ff4fa181f5d2a3d6623fdb91be8",
@@ -382,7 +439,7 @@ def test_representative_project_shape_is_byte_stable(
         "cpp/include/tsl_algorithm_detail_transform.hpp": "bae76ac37791a9be0ee51e59bb925da891e4b55208533cd6053196cc4cac1434",
         "cpp/include/tsl_primitives.hpp": "f46e96ae1f6b9c380454ab088c2c79031f7de0b9985e8f400868fb65dcd1cdda",
         "cpp/include/tsl_scalar.hpp": "34d4f8d5f6082976c8210042bb85573c59b350508381b7c932cd0903159a5b09",
-        "cpp/tests/smoke_scalar.cpp": "e00ba6104d94ed3157854bee0eadda04274ff3eab5e220fe8da212d3b23affd6",
+        "cpp/tests/smoke_scalar.cpp": "8fbe0c0335d4d92e231b8714deee4b6a66add72748811f23d48209ed461d384d",
         "rust/Cargo.toml": "994e9d912db23d0ba8d6f4763b54bdea83c838f6b8427af8e038be42b2f5f860",
         "rust/src/lib.rs": "c93adfa1f81739dcce7fcb241aa0cc7bb3720bb0bedb092cabd9b3bd28d1268f",
         "rust/src/tsl_documentation.rs": "a85080a632ac29d1078ce9c37c6b87d0d160ee11186e5aeac0f0bdba83e6fa68",
@@ -571,6 +628,9 @@ def test_clang_vector_overlay_is_split_guarded_and_uses_hardware_facade(
     assert (
         "target_compile_options(tsl_values PRIVATE "
         "$<$<CXX_COMPILER_ID:MSVC>:/bigobj>)"
+    ) in cmake
+    assert (
+        "target_compile_options(tsl_smoke PRIVATE $<$<CXX_COMPILER_ID:GNU>:-O1>)"
     ) in cmake
     assert (
         "target_compile_options(tsl_consumer PRIVATE "
