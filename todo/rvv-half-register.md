@@ -1,6 +1,6 @@
 # A 128-bit register in the 256-bit RISC-V build
 
-Status: tried on 29 December 2026, not decided. Suggested release: rc.4.
+Status: tried and decided on 29 December 2026, for rc.4. It includes the eight functions and the 1,024-bit build.
 
 ## The gap
 

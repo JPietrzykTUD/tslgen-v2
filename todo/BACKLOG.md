@@ -7,9 +7,7 @@ The order was agreed on 29 December 2026. The rule behind it: what changes users
 
 ## Waits for a decision
 
-| Item | Question |
-| --- | --- |
-| [A 128-bit register in the 256-bit RISC-V build](rvv-half-register.md) | Into rc.4? Tried and it works, but `native` needs a new order and eight functions need bodies |
+Nothing at the moment.
 
 ## Waits for a machine
 
@@ -28,6 +26,7 @@ The order was agreed on 29 December 2026. The rule behind it: what changes users
 | Item | Note |
 | --- | --- |
 | `to_integral` gives a number, new `store_lane_bits`, and a type for the bits of a mask | Changes public types. `store_lane_bits` should take a span, so that it can have a `_checked` version, which the mask functions lack today. Findings 1 and 2 in [the findings for rc.3](tsl-rc3-findings.md) |
+| [A 128-bit register in the 256-bit RISC-V build](rvv-half-register.md), and the 512-bit one in the 1,024-bit build | Tried and it works. `native` needs a new order, and eight functions need bodies |
 | [Tests on real ARM hardware](native-hardware-runs.md) with SVE | Run test programs directly and not only in the emulator, then a CI job on GitHub's ARM machine |
 | A second form of the headers without comments | They take 6 to 8 seconds to compile. Measure first whether comments matter. Finding 7 in [the findings for rc.3](tsl-rc3-findings.md) |
 | Split the longest CI job (all Rust versions of the library together) | It takes 1 hour 41 minutes on our machine and decides how long a full run on GitHub takes; the other jobs run side by side |
