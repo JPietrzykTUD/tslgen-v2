@@ -1905,8 +1905,11 @@ def test_generated_checked_division_preserves_raw_register_return_abi(
     for body in (checked, consumed, unchecked):
         assert "ymm0" in body
         assert "ret" in body
-    assert re.search(r"byte ptr\s+\[rdi(?:\s*\+\s*0)?\]", checked)
-    assert not re.search(r"ymmword ptr\s+\[rdi", checked)
+    # The first argument register holds the error reference, or a copy of it does, and not a
+    # hidden pointer for the result.
+    error = "|".join(("rdi", *re.findall(r"\bmov\s+(r\w+),\s*rdi\b", checked)))
+    assert re.search(rf"byte ptr\s+\[(?:{error})(?:\s*\+\s*0)?\]", checked)
+    assert not re.search(rf"ymmword ptr\s+\[(?:{error})\b", checked)
     assert not re.search(
         r"\bcall\w*\s+(?:_?consume_unchecked_divide_avx2|"
         r"_?checked_divide_avx2)\b",
