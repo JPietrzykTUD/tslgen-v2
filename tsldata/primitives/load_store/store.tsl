@@ -460,17 +460,23 @@ prim<void:=(ptr,m)>[aligned=*, packed=*] store_mask_repr(ptr, mask):
         safety:
           internal_unsafe true
           caller_unsafe true
-          reasons [compiler_builtin, raw_memory, raw_pointer]
+          reasons [raw_pointer]
         implementation:
           tsil """
             if<generation>(value(primitive::attribute(packed))) {
               var<const_infer>(imask, call<primitive=to_integral[Vec]>(mask));
               *(cast<reinterpret, type=ptr>(vector::imask, ptr)) = imask;
             } else<generation> {
-              mem<copy>(
-                cast<reinterpret, type=ptr>(void, ptr),
-                cast<reinterpret, type=const_ptr>(void, address<of>(mask)),
-                sizeof(mask)
+              let<type>(MaskBase, base::unsigned_of(base::in));
+              let<type>(MaskVec, vector::as_base(MaskBase));
+              call<primitive=store[MaskVec], attrs[aligned=value(primitive::attribute(aligned))], discharge[contiguous_memory_extent, selected_memory_alignment]>(
+                cast<reinterpret, type=ptr>(MaskBase, ptr),
+                call<primitive=mov[MaskVec], attrs[mask=zero]>(
+                  mask,
+                  call<primitive=set1[MaskVec]>(
+                    cast<static>(MaskBase, cast<static>(scalar::ui64, 0xFFFFFFFFFFFFFFFF))
+                  )
+                )
               );
             }
           """

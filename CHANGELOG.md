@@ -43,6 +43,8 @@ VS Code extension have independent version lines.
   `f32`, and `f64` on every target except AVX-512, SVE, and RVV, and on the
   generic target also for more lanes than one element has bits. With
   `packed=false`, the scalar target ignored some nonzero words.
+- `store_mask_repr` with `packed=false` wrote a compact mask instead of one word
+  per lane on the Clang vector types with boolean masks.
 - `cast` returned wrong values on SSE and AVX2 for `ui32` to `f64`, `si64` to
   `f64`, and `f64` to 64-bit integers, and rounded `ui32` to `f32` twice. On SVE,
   casts to a wider lane type read the wrong source lanes.

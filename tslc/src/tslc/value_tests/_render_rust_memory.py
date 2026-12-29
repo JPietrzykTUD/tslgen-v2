@@ -218,6 +218,39 @@ def _mask_pointer_load(case: ValueTestCasePlan) -> str:
     return "\n".join(lines)
 
 
+def _mask_store(case: ValueTestCasePlan) -> str:
+    memory = _memory(case)
+    target = case.target
+    if target is not None:
+        assert target.base_spelling is not None and target.type_tag is not None
+        storage_type = target.base_spelling
+        expected_type = target.type_tag
+    else:
+        assert memory.storage == "packed"
+        storage_type = "<Vec as SimdVector>::ImaskType"
+        expected_type = "ui64"
+    expected = rust_literal_list(case.expectation.values, expected_type)
+    axis = axis_args(case)
+    buflen = _buffer_length(case)
+    lines = [
+        "    #[test]",
+        f"    fn {case.function_name}() {{",
+        f"        type Vec = {_vector_type(case, case.base_spelling, case.lanes)};",
+        _control_mask(case),
+        *_zeroed_memory(case, storage_type, buflen),
+        f"        let expected: [{storage_type}; {buflen}] = [{expected}];",
+        f"        unsafe {{ {rust_raw_identifier(case.call_name)}::<Vec{axis}>(",
+        f"            buf.as_mut_ptr().add({memory.buffer_offset}) as *mut <Vec as SimdVector>::BaseType,",
+        "            mask,",
+        "        ); }",
+        f"        for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), ",
+        f'            "{case.case_name} lane {{}}: expected {{:?}}, got {{:?}}", ',
+        "            i, expected[i], buf[i]); }",
+        "    }",
+    ]
+    return "\n".join(lines)
+
+
 def _masked_pointer_load(case: ValueTestCasePlan) -> str:
     memory = _memory(case)
     literals = rust_literal_list(case.inputs.vectors[0], case.type_tag)
@@ -508,6 +541,7 @@ __all__ = (
     "_indexed_store",
     "_load",
     "_mask_pointer_load",
+    "_mask_store",
     "_masked_pointer_load",
     "_masked_pointer_store",
     "_memory_copy",

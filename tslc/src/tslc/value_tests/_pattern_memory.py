@@ -10,6 +10,7 @@ from tslc.catalog.signatures import parse_signature
 from tslc.lower.lowerer import LoweredSpecialization
 from tslc.value_tests._case_hardware_indexed import hardware_indexed_cases
 from tslc.value_tests._case_hardware_load import hardware_load_cases
+from tslc.value_tests._case_hardware_mask_memory import hardware_mask_store_cases
 from tslc.value_tests._case_memory import (
     indexed_load_case,
     indexed_store_case,
@@ -153,6 +154,12 @@ class _MaskStorePattern(_BasePattern):
         if primitive is None:
             return None
         return unsupported_param_layout_reason(primitive, "ptr", context.case, specs)
+
+    def hardware_cases(
+        self, context: ValueTestPrimitiveContext
+    ) -> tuple[ValueTestCasePlan, ...]:
+        return fixed_input_hardware_cases(context, hardware_mask_store_cases)
+
 
 def _masked_source_primitive(
     catalog: Catalog,

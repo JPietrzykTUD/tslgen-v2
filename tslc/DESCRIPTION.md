@@ -1069,7 +1069,7 @@ run on every fixed-width hardware type with a different address in each lane and
 with every scale that has its own instruction form; their expected values follow
 from the operands
 ([value_tests/_case_hardware_indexed.py](src/tslc/value_tests/_case_hardware_indexed.py)).
-Vector loads and mask loads run there too, for every attribute value
+Vector loads and mask loads and stores run there too, for every attribute value
 and with two opposite masks
 ([value_tests/_case_hardware_load.py](src/tslc/value_tests/_case_hardware_load.py),
 [value_tests/_case_hardware_mask_memory.py](src/tslc/value_tests/_case_hardware_mask_memory.py)). `--fuzz` adds

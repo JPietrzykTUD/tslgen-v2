@@ -13,7 +13,7 @@ from tslc.value_tests.model import ValueTestCasePlan
 from tslc.value_tests.planner import _missing_differential_helpers
 
 _LOADS = ("load", "load_maskz", "load_mask", "expand_load")
-_MASK_MEMORY = ("load_mask_repr",)
+_MASK_MEMORY = ("load_mask_repr", "store_mask_repr")
 _EXTENSIONS = ("sse", "avx2", "avx512")
 
 
@@ -22,7 +22,7 @@ def generated(data_root: Path, machine_profiles_path: Path) -> GenerationResult:
     result = generate_project(
         [data_root],
         machine_profiles_path=machine_profiles_path,
-        primitives=["load", "expand_load", "load_mask_repr"],
+        primitives=["load", "expand_load", *_MASK_MEMORY],
         profiles=["skylake"],
         type_tags=["si8", "f32"],
         backends=["cpp", "rust"],
@@ -87,8 +87,9 @@ def test_mask_memory_holds_lane_bits_or_lane_words(
     assert cases
     for case in cases:
         assert case.memory is not None and case.target is not None
-        mask = case.expectation.values[0]
-        buffer = case.inputs.vectors[0]
+        loads = case.call_name == "load_mask_repr"
+        mask = case.expectation.values[0] if loads else case.inputs.masks[0]
+        buffer = case.inputs.vectors[0] if loads else case.expectation.values
         words = [int(word) for word in buffer[case.memory.buffer_offset :]]
         assert not any(int(word) for word in buffer[: case.memory.buffer_offset])
         if case.memory.storage == "packed":
@@ -99,8 +100,12 @@ def test_mask_memory_holds_lane_bits_or_lane_words(
         word_bits = SCALAR_TYPE_INFOS[case.target.type_tag].bit_width
         assert word_bits == SCALAR_TYPE_INFOS[case.type_tag].bit_width
         active = _active(case, mask)
-        assert [bool(word) for word in words] == active, case.function_name
-        assert all(word.bit_count() <= 1 for word in words)
+        assert [bool(word) for word in words[: case.lanes]] == active, case.function_name
+        if loads:
+            assert all(word.bit_count() <= 1 for word in words)
+        else:
+            assert set(words[: case.lanes]) == {0, (1 << word_bits) - 1}
+            assert not any(words[case.lanes :]) and len(words) == 2 * case.lanes
 
 
 @pytest.mark.parametrize("backend", ("cpp", "rust"))
@@ -146,6 +151,11 @@ def test_hardware_loads_use_native_types_and_aligned_memory(
     assert "using Vec = tsl::simd<float, tsl::avx512>;" in body
     assert "alignas(64) float buf[16]" in body
     assert "tsl::to_array<Vec>(tsl::load_mask<Vec, true>(mask, buf + 0, v1))" in body
+    start = cpp.index("int test_diff_avx2_store_mask_repr_si8_aligned_false_packed_true()")
+    body = cpp[start : cpp.index("\n}\n", start)]
+    assert "alignas(64) uint8_t buf[24]" in body
+    assert "tsl::to_mask<Vec>(static_cast<typename Vec::imask_type>(" in body
+
     rust = content["rust/tests/values.rs"]
     start = rust.index("fn test_diff_sse_load_mask_repr_f32_aligned_true_packed_false()")
     body = rust[start : rust.index("\n    }\n", start)]

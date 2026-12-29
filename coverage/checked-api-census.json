@@ -1260,14 +1260,6 @@
       "family": "tooling_only"
     },
     {
-      "id": "tslc/src/tslc/value_tests/_render_rust_core.py|_mask_store|assert|3273be020477c5be|0",
-      "path": "tslc/src/tslc/value_tests/_render_rust_core.py",
-      "owner": "_mask_store",
-      "kind": "assert",
-      "excerpt": "f\" for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), \",",
-      "family": "tooling_only"
-    },
-    {
       "id": "tslc/src/tslc/value_tests/_render_rust_core.py|_reduction|assert|2bee125ff166d231|0",
       "path": "tslc/src/tslc/value_tests/_render_rust_core.py",
       "owner": "_reduction",
@@ -1353,6 +1345,14 @@
       "owner": "_mask_pointer_load",
       "kind": "assert",
       "excerpt": "f\" assert!(!mask_has_excess_bits(result as u64, {case.lanes}), \"",
+      "family": "tooling_only"
+    },
+    {
+      "id": "tslc/src/tslc/value_tests/_render_rust_memory.py|_mask_store|assert|3273be020477c5be|0",
+      "path": "tslc/src/tslc/value_tests/_render_rust_memory.py",
+      "owner": "_mask_store",
+      "kind": "assert",
+      "excerpt": "f\" for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), \",",
       "family": "tooling_only"
     },
     {
@@ -1537,8 +1537,6 @@
       },
       "result_target": [],
       "reasons": [
-        "compiler_builtin",
-        "raw_memory",
         "raw_pointer"
       ],
       "implementation_count": 18,
@@ -1575,8 +1573,6 @@
       },
       "result_target": [],
       "reasons": [
-        "compiler_builtin",
-        "raw_memory",
         "raw_pointer"
       ],
       "implementation_count": 18,
@@ -1818,8 +1814,6 @@
       },
       "result_target": [],
       "reasons": [
-        "compiler_builtin",
-        "raw_memory",
         "raw_pointer"
       ],
       "implementation_count": 18,
@@ -1856,8 +1850,6 @@
       },
       "result_target": [],
       "reasons": [
-        "compiler_builtin",
-        "raw_memory",
         "raw_pointer"
       ],
       "implementation_count": 18,

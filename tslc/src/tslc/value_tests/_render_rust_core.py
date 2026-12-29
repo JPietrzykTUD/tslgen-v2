@@ -290,42 +290,6 @@ def _broadcast(case: ValueTestCasePlan) -> str:
     )
 
 
-def _mask_store(case: ValueTestCasePlan) -> str:
-    target = case.target
-    memory = case.memory
-    assert memory is not None and memory.buffer_length is not None
-    assert memory.storage is not None
-    if memory.storage == "packed":
-        storage_type = "<Vec as SimdVector>::ImaskType"
-        expected_type = "ui64"
-    else:
-        assert target is not None
-        assert target.base_spelling is not None and target.type_tag is not None
-        storage_type = target.base_spelling
-        expected_type = target.type_tag
-    expected = rust_literal_list(case.expectation.values, expected_type)
-    axis = axis_args(case)
-    buflen = memory.buffer_length
-    buffer_offset = memory.buffer_offset
-    lines = [
-        "    #[test]",
-        f"    fn {case.function_name}() {{",
-        f"        type Vec = Simd<{case.base_spelling}, Generic<{case.lanes}>>;",
-        f"        let mask: <Vec as SimdVector>::MaskType = {case.inputs.masks[0]}u64;",
-        f"        let mut buf: [{storage_type}; {buflen}] = [Default::default(); {buflen}];",
-        f"        let expected: [{storage_type}; {buflen}] = [{expected}];",
-        f"        unsafe {{ {rust_raw_identifier(case.call_name)}::<Vec{axis}>(",
-        f"            buf.as_mut_ptr().add({buffer_offset}) as *mut <Vec as SimdVector>::BaseType,",
-        "            mask,",
-        "        ); }",
-        f"        for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), ",
-        f'            "{case.case_name} lane {{}}: expected {{:?}}, got {{:?}}", ',
-        "            i, expected[i], buf[i]); }",
-        "    }",
-    ]
-    return "\n".join(lines)
-
-
 def _scalar_result(case: ValueTestCasePlan) -> str:
     result_type = scalar_result_type(case)
     expected = scalar_expected(case, result_type)
@@ -521,7 +485,6 @@ __all__ = [
     "_lane_list",
     "_mask_logic",
     "_mask_result",
-    "_mask_store",
     "_mask_to_vector",
     "_masked",
     "_reduction",

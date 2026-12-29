@@ -1,7 +1,7 @@
-"""Mask load cases for hardware types.
+"""Mask load and store cases for hardware types.
 
 Packed memory holds one bit per lane, lowest lane first. Unpacked memory holds one word per
-lane, and any nonzero word is active."""
+lane: a load takes any nonzero word as active, and a store writes all bits of the word."""
 
 from __future__ import annotations
 
@@ -97,6 +97,39 @@ def hardware_mask_load_cases(
     return emitted
 
 
+def hardware_mask_store_cases(
+    name: str,
+    specs: tuple[LoweredSpecialization, ...],
+    catalog: Catalog,
+    harness: HarnessPrimitiveNames,
+    backend_id: str,
+    primitive: Primitive,
+) -> list[ValueTestCasePlan]:
+    """Store two opposite masks per hardware type and attribute value."""
+
+    if harness.from_array is None or harness.to_array is None or harness.to_mask is None:
+        return []
+    emitted: list[ValueTestCasePlan] = []
+    for memory in _mask_memories(specs, catalog, backend_id, primitive):
+        stored = memory.tokens([(1 << memory.word_bits) - 1] * memory.lanes)
+        # The memory behind the mask must stay unchanged.
+        stored += ("0",) * (len(stored) - memory.offset)
+        emitted.append(
+            _case(
+                "mask_store",
+                name,
+                memory,
+                specs,
+                harness,
+                backend_id,
+                inputs=ValueTestInputs(masks=(str(mask_bits(memory.active)),)),
+                expected=stored,
+                buffer_length=len(stored),
+            )
+        )
+    return emitted
+
+
 def _mask_memories(
     specs: tuple[LoweredSpecialization, ...],
     catalog: Catalog,
@@ -173,4 +206,4 @@ def _case(
     )
 
 
-__all__ = ("hardware_mask_load_cases",)
+__all__ = ("hardware_mask_load_cases", "hardware_mask_store_cases")

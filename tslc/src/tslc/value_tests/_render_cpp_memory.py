@@ -146,32 +146,28 @@ def _mask_pointer_load(case: ValueTestCasePlan) -> str:
 def _mask_store(case: ValueTestCasePlan) -> str:
     memory = _memory(case)
     target = case.target
-    assert memory.storage is not None
-    if memory.storage == "packed":
-        buffer_type = "typename Vec::imask_type"
-        expected = _cast_literal_list(case.expectation.values, "typename Vec::imask_type")
-    else:
-        assert target is not None
+    if target is not None:
         assert target.base_spelling is not None and target.type_tag is not None
         buffer_type = target.base_spelling
         expected = cpp_literal_list(case.expectation.values, target.type_tag)
+    else:
+        assert memory.storage == "packed"
+        buffer_type = "typename Vec::imask_type"
+        expected = _cast_literal_list(case.expectation.values, buffer_type)
     axis = _axis_suffix(case)
     buflen = _buffer_length(case)
     lines = [
         f"int {case.function_name}() {{",
-        f"  using Vec = tsl::simd<{case.base_spelling}, tsl::generic<{case.lanes}>>;",
-        f"  typename Vec::mask_type mask = {_uint_literal(case.inputs.masks[0])};",
-        f"  {buffer_type} buf[{buflen}] = {{0}};",
+        f"  using Vec = {_vector_type(case, case.base_spelling, case.lanes)};",
+        _control_mask(case),
+        f"  {_memory_alignment(case)}{buffer_type} buf[{buflen}] = {{0}};",
         f"  static const {buffer_type} expected[{buflen}] = {{{expected}}};",
+        f"  tsl::{case.call_name}<Vec{axis}>("
+        f"reinterpret_cast<typename Vec::base_type *>(buf + {memory.buffer_offset}), mask);",
         f"  return tsl::test::check_lanes<{buffer_type}>("
         f'"{case.case_name}", buf, expected, {buflen});',
         "}",
     ]
-    call = (
-        f"  tsl::{case.call_name}<Vec{axis}>("
-        f"reinterpret_cast<typename Vec::base_type *>(buf + {memory.buffer_offset}), mask);"
-    )
-    lines.insert(5, call)
     return "\n".join(lines)
 
 def _masked_pointer_load(case: ValueTestCasePlan) -> str:
