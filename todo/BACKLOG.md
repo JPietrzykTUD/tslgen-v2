@@ -22,7 +22,8 @@ dropped. Last review: 29 December 2026.
 | Item | Note |
 | --- | --- |
 | Start the release-package workflow by hand on the branch before merging rc.3 | GitHub does not run it for a pull request |
-| `to_integral` gives a number, new `store_lane_bits`, and a type for the bits of a mask | Changes public types. Planned for rc.4. Findings 1 and 2 in [the findings for rc.3](tsl-rc3-findings.md) |
+| `to_integral` gives a number, new `store_lane_bits`, and a type for the bits of a mask | Changes public types. Planned for rc.4. `store_lane_bits` should take a span, so that it can have a `_checked` version, which the mask functions lack today. Findings 1 and 2 in [the findings for rc.3](tsl-rc3-findings.md) |
+| Run the remaining tests that compile and execute code in GitHub's CI | `test_checked_api_generation.py` (with the sanitizers and the proof that raw functions have no hidden checks), `test_algorithm_checked_api.py`, `test_checked_api_abi.py`, `test_rust_dispatch.py`, `test_rust_policy_selection.py`, `test_rust_release_selection.py` and `test_wrapping_arithmetic.py` run only by hand today. Two of them had been broken by a new Cargo version, unnoticed |
 | Less memory for generating the release packages | One process holds all 54 profile builds: more than 11 GB, a GitHub runner has 16. rc.3 logs the real number |
 
 ## Later
