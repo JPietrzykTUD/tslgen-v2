@@ -1843,10 +1843,12 @@ def test_neon_benchmark_cross_compiles_and_runs_functionally_under_qemu(
     )
     assert records
     assert {record["profile"] for record in records} == {"neon"}
-    assert {record["candidate"] for record in records} == {
-        "default",
-        "generic_fallback",
-    }
+    # Functions that the algorithms need may bring candidates of their own.
+    assert {
+        record["candidate"]
+        for record in records
+        if record["stable_id"].startswith("neon_div_")
+    } == {"default", "generic_fallback"}
 
     policy_build = tmp_path / "policy_build"
     rejected = _run(
