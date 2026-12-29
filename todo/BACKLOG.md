@@ -12,12 +12,12 @@ Nothing at the moment.
 | Item | Machine |
 | --- | --- |
 | [Measure `compress_store`](zen4-measurement.md) | AMD Zen 4, better also Zen 5 |
-| Native test runs for SVE and RISC-V, which the final 1.0.0 needs ([release plan](v1-0.md)) | SVE and RVV 1.0 hardware |
 
 ## Before 1.0.0
 
 | Item | Note |
 | --- | --- |
+| [Test runs on real SVE and RISC-V hardware](native-hardware-runs.md), which the final 1.0.0 needs | Machines are found. The official runs need the final release files |
 | Start the release-package workflow by hand on the branch before merging rc.3 | GitHub does not run it for a pull request |
 | `to_integral` gives a number, new `store_lane_bits`, and a type for the bits of a mask | Changes public types. Planned for rc.4. `store_lane_bits` should take a span, so that it can have a `_checked` version, which the mask functions lack today. Findings 1 and 2 in [the findings for rc.3](tsl-rc3-findings.md) |
 | Less memory for generating the release packages | One process holds all 54 profile builds: more than 11 GB, a GitHub runner has 16. rc.3 logs the real number |
