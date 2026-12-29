@@ -3,6 +3,15 @@
 The open work on TSL, on one page. Details are in the linked files. An item leaves this page when it is done or
 dropped. Last review: 29 December 2026.
 
+## Suggested order after rc.3
+
+1. **rc.4, needed for 1.0.0:** a number from `to_integral` and `store_lane_bits`, test runs on real ARM hardware, and less
+   memory for the release packages if rc.3 shows that it is close to the limit.
+2. **Before 1.0.0 if possible:** stack buffers and fuzzing. Fuzzing the variable-length builds and Rust may still find
+   wrong results.
+3. **1.0.0:** the official runs on SVE and RISC-V hardware with the final files.
+4. **After 1.0.0:** everything else. It adds speed or comfort and breaks nobody's code.
+
 ## Waits for a decision
 
 Nothing at the moment.

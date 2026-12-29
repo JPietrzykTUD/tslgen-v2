@@ -1,6 +1,7 @@
 # Backlog: test runs on real SVE and RISC-V hardware
 
-Status: machines found, trial run on RISC-V in progress. Added 29 December 2026.
+Status: SVE part approved, starts after rc.3. RISC-V trial: `rvv` passed on the board with 256 and 1,024 bits, 3,454 tests
+each (commit `fe3ae903`, 29 December 2026).
 
 **Need:** 1.0.0 is not published without one record of a passed test run on real SVE and one on real RISC-V hardware
 (`docs/releasing-tsl-v1.md`). A record names the exact release files, so it can only be made with the final ones. It
