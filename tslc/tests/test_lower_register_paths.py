@@ -1350,3 +1350,34 @@ def test_clang_generic_index_memory_ops_delegate_to_fixed_native_leaf(
     if primitive == "gather":
         expected_dependencies.add(("set_zero", extension))
     assert dependencies == expected_dependencies
+
+
+@pytest.mark.parametrize("backend", ("cpp", "rust"))
+@pytest.mark.parametrize(
+    ("type_tag", "packs_in_register"),
+    [("ui8", True), ("si16", True), ("si32", False), ("f64", False)],
+)
+def test_avx512_compress_store_packs_narrow_lanes_in_the_register(
+    catalog: Catalog,
+    machine_profiles,
+    backend: str,
+    type_tag: str,
+    packs_in_register: bool,
+) -> None:
+    slots = [
+        selected
+        for selected in Selector()
+        .select_profile(
+            catalog, machine_profiles["icelake_rockerlake"], "compress_store", (type_tag,)
+        )
+        .selected
+        if selected.extension.family == "x86"
+    ]
+
+    assert {slot.extension.vector_bits for slot in slots} == {128, 256, 512}
+    for slot in slots:
+        result = Lowerer().lower(slot, catalog, create_backend_dialect(catalog, backend))
+        assert result.specialization is not None, slot.extension.name
+        body = result.specialization.body_text
+        assert ("store_mask" in body) is packs_in_register
+        assert ("mask_compressstoreu" in body) is not packs_in_register

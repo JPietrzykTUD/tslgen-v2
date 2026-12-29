@@ -290,7 +290,7 @@ Review: Packed, register-lane, axis-selected, and scalable mask representations 
 ### `selected_memory_contract` (2)
 
 - `expand_load v:=(m,cptr)`; attributes `aligned=true, op=expand`; result target `none`; reasons `intrinsic, raw_memory, raw_pointer`; caller-unsafe implementations 21; checked source status `declared`; preconditions `compacted_memory_extent, selected_memory_alignment`; coverage: source preconditions are available for backend check planning
-- `compress_store void:=(m,ptr,v)`; attributes `aligned=true, op=pack`; result target `none`; reasons `intrinsic, raw_memory, raw_pointer`; caller-unsafe implementations 28; checked source status `declared`; preconditions `compacted_memory_extent, selected_memory_alignment`; coverage: source preconditions are available for backend check planning
+- `compress_store void:=(m,ptr,v)`; attributes `aligned=true, op=pack`; result target `none`; reasons `intrinsic, raw_memory, raw_pointer`; caller-unsafe implementations 31; checked source status `declared`; preconditions `compacted_memory_extent, selected_memory_alignment`; coverage: source preconditions are available for backend check planning
 
 Review: Validation must precede any compress-store output write; an all-inactive operation accesses no memory and does not reject an empty unaligned view.
 
@@ -335,26 +335,26 @@ The existing typed metadata audit finds additional direct body/signature facts w
 
 The 26 caller-visible gaps are:
 
-- `tsldata/primitives/load_store/pack_expand.tsl:757` — load_convert_up avx512/si8/ToBase/si16
-- `tsldata/primitives/load_store/pack_expand.tsl:770` — load_convert_up avx512/si8/ToBase/si32
-- `tsldata/primitives/load_store/pack_expand.tsl:782` — load_convert_up avx512/si8/ToBase/si64
-- `tsldata/primitives/load_store/pack_expand.tsl:802` — load_convert_up avx512/ui8/ToBase/ui16
-- `tsldata/primitives/load_store/pack_expand.tsl:815` — load_convert_up avx512/ui8/ToBase/ui32
-- `tsldata/primitives/load_store/pack_expand.tsl:827` — load_convert_up avx512/ui8/ToBase/ui64
-- `tsldata/primitives/load_store/pack_expand.tsl:847` — load_convert_up avx512/si16/ToBase/si32
-- `tsldata/primitives/load_store/pack_expand.tsl:859` — load_convert_up avx512/si16/ToBase/si64
-- `tsldata/primitives/load_store/pack_expand.tsl:874` — load_convert_up avx512/ui16/ToBase/ui32
-- `tsldata/primitives/load_store/pack_expand.tsl:886` — load_convert_up avx512/ui16/ToBase/ui64
-- `tsldata/primitives/load_store/pack_expand.tsl:901` — load_convert_up avx512/si32/ToBase/si64
-- `tsldata/primitives/load_store/pack_expand.tsl:916` — load_convert_up avx512/ui32/ToBase/ui64
-- `tsldata/primitives/load_store/pack_expand.tsl:931` — load_convert_up avx512/f32/ToBase/f64
-- `tsldata/primitives/load_store/pack_expand.tsl:995` — load_convert_up [avx2, avx2_vl]/si8/ToBase/si16
-- `tsldata/primitives/load_store/pack_expand.tsl:1028` — load_convert_up [avx2, avx2_vl]/ui8/ToBase/ui16
-- `tsldata/primitives/load_store/pack_expand.tsl:1061` — load_convert_up [avx2, avx2_vl]/si16/ToBase/si32
-- `tsldata/primitives/load_store/pack_expand.tsl:1094` — load_convert_up [avx2, avx2_vl]/ui16/ToBase/ui32
-- `tsldata/primitives/load_store/pack_expand.tsl:1127` — load_convert_up [avx2, avx2_vl]/si32/ToBase/si64
-- `tsldata/primitives/load_store/pack_expand.tsl:1144` — load_convert_up [avx2, avx2_vl]/ui32/ToBase/ui64
-- `tsldata/primitives/load_store/pack_expand.tsl:1161` — load_convert_up [avx2, avx2_vl]/f32/ToBase/f64
+- `tsldata/primitives/load_store/pack_expand.tsl:794` — load_convert_up avx512/si8/ToBase/si16
+- `tsldata/primitives/load_store/pack_expand.tsl:807` — load_convert_up avx512/si8/ToBase/si32
+- `tsldata/primitives/load_store/pack_expand.tsl:819` — load_convert_up avx512/si8/ToBase/si64
+- `tsldata/primitives/load_store/pack_expand.tsl:839` — load_convert_up avx512/ui8/ToBase/ui16
+- `tsldata/primitives/load_store/pack_expand.tsl:852` — load_convert_up avx512/ui8/ToBase/ui32
+- `tsldata/primitives/load_store/pack_expand.tsl:864` — load_convert_up avx512/ui8/ToBase/ui64
+- `tsldata/primitives/load_store/pack_expand.tsl:884` — load_convert_up avx512/si16/ToBase/si32
+- `tsldata/primitives/load_store/pack_expand.tsl:896` — load_convert_up avx512/si16/ToBase/si64
+- `tsldata/primitives/load_store/pack_expand.tsl:911` — load_convert_up avx512/ui16/ToBase/ui32
+- `tsldata/primitives/load_store/pack_expand.tsl:923` — load_convert_up avx512/ui16/ToBase/ui64
+- `tsldata/primitives/load_store/pack_expand.tsl:938` — load_convert_up avx512/si32/ToBase/si64
+- `tsldata/primitives/load_store/pack_expand.tsl:953` — load_convert_up avx512/ui32/ToBase/ui64
+- `tsldata/primitives/load_store/pack_expand.tsl:968` — load_convert_up avx512/f32/ToBase/f64
+- `tsldata/primitives/load_store/pack_expand.tsl:1032` — load_convert_up [avx2, avx2_vl]/si8/ToBase/si16
+- `tsldata/primitives/load_store/pack_expand.tsl:1065` — load_convert_up [avx2, avx2_vl]/ui8/ToBase/ui16
+- `tsldata/primitives/load_store/pack_expand.tsl:1098` — load_convert_up [avx2, avx2_vl]/si16/ToBase/si32
+- `tsldata/primitives/load_store/pack_expand.tsl:1131` — load_convert_up [avx2, avx2_vl]/ui16/ToBase/ui32
+- `tsldata/primitives/load_store/pack_expand.tsl:1164` — load_convert_up [avx2, avx2_vl]/si32/ToBase/si64
+- `tsldata/primitives/load_store/pack_expand.tsl:1181` — load_convert_up [avx2, avx2_vl]/ui32/ToBase/ui64
+- `tsldata/primitives/load_store/pack_expand.tsl:1198` — load_convert_up [avx2, avx2_vl]/f32/ToBase/f64
 - `tsldata/primitives/load_store/rnd_access.tsl:441` — gather sve/arith
 - `tsldata/primitives/load_store/rnd_access.tsl:831` — gather_narrow_partial sve/[bword, dword]
 - `tsldata/primitives/load_store/rnd_access.tsl:1056` — gather_narrow sve/[bword, dword]

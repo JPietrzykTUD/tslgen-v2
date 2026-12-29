@@ -169,7 +169,7 @@ static COMPRESS_LANE_INDEX_ROWS: [u64; 256] = compress_lane_index_rows();
 pub fn compress_lane_indices(imask: u64) -> u64 {
     COMPRESS_LANE_INDEX_ROWS[(imask & 0xFF) as usize]
 }
-fn imask_low_bits(count: usize) -> u64 {
+pub fn imask_low_bits(count: usize) -> u64 {
     if count >= 64 {
         u64::MAX
     } else if count == 0 {

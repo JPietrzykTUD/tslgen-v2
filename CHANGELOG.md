@@ -72,8 +72,12 @@ VS Code extension have independent version lines.
   64-bit lanes shuffle with a left-pack index table (`vpermd`/`pshufb`) instead
   of a per-lane branch loop through memory.
 - `compress_store` on AVX2, SSE, and NEON packs the lanes and stores exactly the
-  active ones instead of branching for every lane. `compress` uses vector
-  shuffles for 8-bit lanes on SSSE3 and for all lane types on NEON.
+  active ones instead of branching for every lane. On AVX2, 32- and 64-bit lanes
+  use one masked store, which is fast on Intel and on AMD Zen 5 but slow on
+  earlier AMD processors. `compress` uses vector shuffles for 8-bit lanes on
+  SSSE3 and for all lane types on NEON.
+- `compress_store` for 8- and 16-bit lanes on AVX-512 packs in the register and
+  stores with a mask, which is faster than packing into memory.
 - `convert_lanes` from floating point to integers of the same width uses vector
   conversions on NEON, SVE, RVV, and, for `f32`, WebAssembly instead of a
   per-lane loop.

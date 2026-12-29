@@ -147,6 +147,7 @@ RUST_CORE_RUNTIME_SYMBOLS = {
         "pub fn ctz<",
         "pub fn clz<",
         "pub fn compress_lane_indices(",
+        "pub fn imask_low_bits(",
         "pub fn imask_insert<",
         "pub fn imask_extract<",
     ),

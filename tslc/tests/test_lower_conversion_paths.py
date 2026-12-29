@@ -467,9 +467,12 @@ def test_compress_store_packs_lanes_and_stores_exactly_the_active_ones(
         assert lowered is not None
         body = lowered.body_text
         assert "compress" in body
-        assert "store_prefix(" in body
-        # One test for an empty mask, and no work or branch per lane.
-        assert body.count("if ") == 1
+        # No work or branch per lane. AVX2 has a masked store for 32- and 64-bit lanes;
+        # elsewhere, one test for an empty mask comes before the copy.
+        masked_store = extension == "avx2" and type_tag != "ui8"
+        assert ("store_mask" in body) is masked_store
+        assert ("store_prefix(" in body) is not masked_store
+        assert body.count("if ") == (0 if masked_store else 1)
         assert "extract_value" not in body
         assert "for " not in body
 
@@ -479,7 +482,7 @@ def test_compress_store_packs_lanes_and_stores_exactly_the_active_ones(
     [
         ("avx2", "low_mask = extract::<"),
         ("skylake", "extract_imask::<"),
-        ("icelake_rockerlake", "_mm256_mask_compressstoreu_epi8("),
+        ("icelake_rockerlake", "compress::<Self>(m, a)"),
     ],
 )
 def test_avx2_byte_compress_store_follows_the_mask_representation(
