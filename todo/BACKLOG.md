@@ -39,6 +39,7 @@ Nothing at the moment.
 | [Versions for named processors](processor-specific-versions.md), such as Zen 2 and Intel | Decided, not built. First use: `compress_store` on AMD, after the Zen 4 measurement |
 | The compiler check should reject a bare `sizeof` where Rust is generated, and `type::size_bytes` should know the integral mask type | Today only the Rust build notices |
 | Keep the headers free of Clang's conversion warnings | No test yet. Clang 21 also gives about 500 warnings about signs |
+| Say clearly in the user guide that a build with a fixed vector length needs a processor with exactly that length, and consider a check at program start | On the RISC-V board, `rvv1024m1` on a 256-bit core gave wrong values and then crashed. The guide does not warn |
 | [Tuner support for stores](tuning-stores.md) | For cases that nobody can predict |
 | [Load tests on variable-length SVE and RVV](scalable-load-value-tests.md) | Three functions have no test of their own there |
 | Headers that compile faster, and an archive for each profile | Findings 7 and 8 in [the findings for rc.3](tsl-rc3-findings.md) |
