@@ -1,6 +1,19 @@
 # Backlog: versions tailored to named processors
 
-Status: proposal, to be discussed. Added 29 December 2026. Planned for after rc.3.
+Status: not built and not fully decided. Added 29 December 2026. Planned for after rc.3.
+
+**Settled:** authors name processors in plain words, and C++ and Rust recognise them in the same way.
+
+**Open, for the user:**
+
+1. Only single processors after `tailored_for`, or also groups such as `amd_before_zen5`? Suggestion: single ones, until
+   the same list appears several times.
+2. Does a native build look at the processor by itself, or only when asked to? Suggestion: only when asked to.
+
+**Example, Zen 2 against an Intel processor with AVX2:** both have the same instruction sets, so TSL cannot tell them
+apart today. With this proposal, `-march=znver2` in C++ and `-C target-cpu=znver2` in Rust are enough. With only
+`-mavx2` the compiler does not know the processor either, so the user names it or gets the default. A finished program
+that runs on both always contains the default, as the choice is made when it is compiled.
 
 **Need:** some bodies are right for one processor and wrong for another with the same instruction sets. TSL can
 only choose by instruction set today.
@@ -8,7 +21,7 @@ only choose by instruction set today.
 | Case | Fast on | Slow on |
 | --- | --- | --- |
 | `compress_store`, AVX2, 32- and 64-bit lanes, one masked store | Intel, AMD Zen 5 | AMD Zen 1 to Zen 4: up to 1.9 times as slow as copying in pieces (measured on Zen 1) |
-| `compress_store`, AVX-512, 32- and 64-bit lanes, packing into memory | Intel | AMD Zen 4: 72 cycles instead of about 1 (published, not measured) |
+| `compress_store`, AVX-512, 32- and 64-bit lanes, packing into memory | Intel | AMD Zen 4: 72 cycles instead of about 1 (published, [to be measured](zen4-measurement.md)) |
 
 **Requirements from the user:**
 
@@ -49,8 +62,7 @@ native build, or a package would carry the taste of the machine it was built on.
 **Relation to tuning:** both choose among the same variants. A measured policy wins over the named processor, and
 the named processor over the default.
 
-**Open questions:** names for groups of processors, once the same list appears several times; how the value tests
-force each version on a machine that is not the named one.
+**To solve while building it:** how the value tests force each version on a machine that is not the named one.
 
 **Facts checked on 29 December 2026:** SSE4a would not work as a marker anyway. It cannot tell Zen 4 from Zen 5, and
 Rust 1.89 does not show it at compile time.
