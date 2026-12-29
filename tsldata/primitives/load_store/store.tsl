@@ -355,8 +355,7 @@ prim<void:=(ptr,m)>[aligned=*, packed=*] store_mask_repr(ptr, mask):
         implementation:
           tsil """
             if<generation>(value(primitive::attribute(packed))) {
-              var<const_infer>(imask, call<primitive=to_integral[Vec]>(mask));
-              *(cast<reinterpret, type=ptr>(vector::imask, ptr)) = imask;
+              helper<store_unaligned>(ptr, call<primitive=to_integral[Vec]>(mask));
             } else<generation> {
               let<type>(MaskWord, base::unsigned_of(base::in));
               var<const_infer>(out, cast<reinterpret, type=ptr>(MaskWord, ptr));
@@ -379,8 +378,7 @@ prim<void:=(ptr,m)>[aligned=*, packed=*] store_mask_repr(ptr, mask):
         implementation:
           tsil """
               if<generation>(value(primitive::attribute(packed))) {
-                var<const_infer>(imask, call<primitive=to_integral[Vec]>(mask));
-                *(cast<reinterpret, type=ptr>(vector::imask, ptr)) = imask;
+                helper<store_unaligned>(ptr, call<primitive=to_integral[Vec]>(mask));
               } else<generation> {
                 let<type>(MaskWord, base::unsigned_of(base::in));
                 var<const_infer>(out, cast<reinterpret, type=ptr>(MaskWord, ptr));
@@ -411,7 +409,7 @@ prim<void:=(ptr,m)>[aligned=*, packed=*] store_mask_repr(ptr, mask):
         implementation:
           tsil """
             if<generation>(value(primitive::attribute(packed))) {
-              *(cast<reinterpret, type=ptr>(vector::imask, ptr)) = mask;
+              helper<store_unaligned>(ptr, mask);
             } else<generation> {
               let<type>(MaskBase, base::unsigned_of(base::in));
               let<type>(MaskVec, vector::as_base(MaskBase));
@@ -438,7 +436,7 @@ prim<void:=(ptr,m)>[aligned=*, packed=*] store_mask_repr(ptr, mask):
         implementation:
           tsil """
             if<generation>(value(primitive::attribute(packed))) {
-              *(cast<reinterpret, type=ptr>(vector::imask, ptr)) = mask;
+              helper<store_unaligned>(ptr, mask);
             } else<generation> {
               let<type>(MaskBase, base::unsigned_of(base::in));
               let<type>(MaskVec, vector::as_base(MaskBase));
@@ -464,8 +462,7 @@ prim<void:=(ptr,m)>[aligned=*, packed=*] store_mask_repr(ptr, mask):
         implementation:
           tsil """
             if<generation>(value(primitive::attribute(packed))) {
-              var<const_infer>(imask, call<primitive=to_integral[Vec]>(mask));
-              *(cast<reinterpret, type=ptr>(vector::imask, ptr)) = imask;
+              helper<store_unaligned>(ptr, call<primitive=to_integral[Vec]>(mask));
             } else<generation> {
               let<type>(MaskBase, base::unsigned_of(base::in));
               let<type>(MaskVec, vector::as_base(MaskBase));
@@ -494,8 +491,7 @@ prim<void:=(ptr,m)>[aligned=*, packed=*] store_mask_repr(ptr, mask):
         implementation:
           tsil """
             if<generation>(value(primitive::attribute(packed))) {
-              var<const_infer>(imask, call<primitive=to_integral[Vec]>(mask));
-              *(cast<reinterpret, type=ptr>(vector::imask, ptr)) = imask;
+              helper<store_unaligned>(ptr, call<primitive=to_integral[Vec]>(mask));
             } else<generation> {
               let<type>(MaskVec, vector::as_base(base::unsigned_of(base::in)));
               var<const_infer>(mask_vec, call<primitive=reinterpret[Vec, MaskVec]>(mask));

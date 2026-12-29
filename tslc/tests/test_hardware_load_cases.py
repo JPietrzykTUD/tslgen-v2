@@ -153,7 +153,9 @@ def test_hardware_loads_use_native_types_and_aligned_memory(
     assert "tsl::to_array<Vec>(tsl::load_mask<Vec, true>(mask, buf + 0, v1))" in body
     start = cpp.index("int test_diff_avx2_store_mask_repr_si8_aligned_false_packed_true()")
     body = cpp[start : cpp.index("\n}\n", start)]
-    assert "alignas(64) uint8_t buf[24]" in body
+    # One byte behind an aligned address is not aligned for the 32-bit integral mask.
+    assert "alignas(64) uint8_t buf[17]" in body
+    assert "(buf + 1)" in body
     assert "tsl::to_mask<Vec>(static_cast<typename Vec::imask_type>(" in body
 
     rust = content["rust/tests/values.rs"]
@@ -162,6 +164,10 @@ def test_hardware_loads_use_native_types_and_aligned_memory(
     assert "type Vec = Simd<f32, Sse>;" in body
     assert "#[repr(C, align(64))]" in body
     assert "to_integral::<Vec>(result)" in body
+    # `Self` is not in scope inside a target-feature function.
+    library = content["rust/src/tsl_skylake.rs"]
+    assert "load_unaligned::<<Simd<i8, Sse> as SimdVector>::ImaskType>(ptr)" in library
+    assert "load_unaligned::<Self" not in library
 
 
 def test_mask_memory_type_needs_no_vector_helper(generated: GenerationResult) -> None:
@@ -187,7 +193,7 @@ def test_mask_loads_do_not_convert_an_element_to_a_mask(generated: GenerationRes
     for spec in specializations["load_mask_repr"]:
         axis = dict(spec.axis)
         if axis["packed"] == "true":
-            assert "(*ptr)" not in spec.body_text and " const *>(ptr)" in spec.body_text
+            assert "(*ptr)" not in spec.body_text and "load_unaligned<" in spec.body_text
         elif spec.extension_name == "scalar":
             # A nonzero word may have its low bits clear.
             assert "!= static_cast<" in spec.body_text

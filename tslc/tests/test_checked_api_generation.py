@@ -1490,9 +1490,17 @@ def checked_memory_project(
     result = generate_project(
         [data_root],
         machine_profiles_path=machine_profiles_path,
-        primitives=["load", "store", "mask_false"],
+        primitives=[
+            "load",
+            "load_mask_repr",
+            "mask_false",
+            "store",
+            "store_mask_repr",
+            "to_integral",
+            "to_mask",
+        ],
         profiles=["scalar", "avx2"],
-        type_tags=("si32",),
+        type_tags=("si8", "si32"),
         backends=["cpp", "rust"],
     )
     assert not has_errors(result.diagnostics), result.diagnostics
@@ -1656,6 +1664,7 @@ def test_checked_lane_cpp_consumer_is_warning_clean_and_sanitizer_safe(
     )
     environment = os.environ.copy()
     environment["ASAN_OPTIONS"] = "detect_leaks=0"
+    environment["UBSAN_OPTIONS"] = "halt_on_error=1"
     subprocess.run((str(sanitizer_binary),), check=True, env=environment)
 
 
@@ -1765,6 +1774,7 @@ def test_checked_division_cpp_consumer_covers_domains_masks_and_no_invocation(
     )
     environment = os.environ.copy()
     environment["ASAN_OPTIONS"] = "detect_leaks=0"
+    environment["UBSAN_OPTIONS"] = "halt_on_error=1"
     subprocess.run((str(sanitizer_binary),), check=True, env=environment)
 
 
@@ -2023,6 +2033,7 @@ def test_checked_memory_cpp_consumer_covers_extent_alignment_and_canaries(
     assert completed.returncode == 0, completed.stderr
     environment = os.environ.copy()
     environment["ASAN_OPTIONS"] = "detect_leaks=0"
+    environment["UBSAN_OPTIONS"] = "halt_on_error=1"
     subprocess.run((str(sanitizer),), check=True, env=environment)
 
 
@@ -2126,6 +2137,7 @@ def test_checked_irregular_memory_cpp_consumer_covers_address_and_capacity_edges
     assert completed.returncode == 0, completed.stderr
     environment = os.environ.copy()
     environment["ASAN_OPTIONS"] = "detect_leaks=0"
+    environment["UBSAN_OPTIONS"] = "halt_on_error=1"
     subprocess.run((str(sanitizer),), check=True, env=environment)
 
 

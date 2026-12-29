@@ -1082,7 +1082,7 @@ prim<m:=cptr>[aligned=*, packed=*] load_mask_repr(ptr):
         implementation:
           tsil """
             if<generation>(value(primitive::attribute(packed))) {
-              complete(call<primitive=to_mask[Vec]>(*(cast<reinterpret, type=const_ptr>(vector::imask, ptr))));
+              complete(call<primitive=to_mask[Vec]>(helper<load_unaligned, type(vector::imask)>(ptr)));
             } else<generation> {
               let<type>(MaskWord, base::unsigned_of(base::in));
               complete(
@@ -1101,7 +1101,7 @@ prim<m:=cptr>[aligned=*, packed=*] load_mask_repr(ptr):
         implementation:
           tsil """
             if<generation>(value(primitive::attribute(packed))) {
-              complete(call<primitive=to_mask[Vec]>(*(cast<reinterpret, type=const_ptr>(vector::imask, ptr))));
+              complete(call<primitive=to_mask[Vec]>(helper<load_unaligned, type(vector::imask)>(ptr)));
             } else<generation> {
               let<type>(MaskWord, base::unsigned_of(base::in));
               let<type>(MaskVec, vector::as_base(MaskWord));
@@ -1126,7 +1126,7 @@ prim<m:=cptr>[aligned=*, packed=*] load_mask_repr(ptr):
         implementation:
           tsil """
             if<generation>(value(primitive::attribute(packed))) {
-              complete(call<primitive=to_mask[Vec]>(*(cast<reinterpret, type=const_ptr>(vector::imask, ptr))));
+              complete(call<primitive=to_mask[Vec]>(helper<load_unaligned, type(vector::imask)>(ptr)));
             } else<generation> {
               let<type>(MaskT, vector::mask);
               let<type>(MaskWord, base::unsigned_of(base::in));
@@ -1153,7 +1153,7 @@ prim<m:=cptr>[aligned=*, packed=*] load_mask_repr(ptr):
         implementation:
           tsil """
             if<generation>(value(primitive::attribute(packed))) {
-              complete(*(cast<reinterpret, type=const_ptr>(vector::imask, ptr)));
+              complete(helper<load_unaligned, type(vector::imask)>(ptr));
             } else<generation> {
               let<type>(MaskBase, base::unsigned_of(base::in));
               let<type>(MaskVec, vector::as_base(MaskBase));
@@ -1183,7 +1183,7 @@ prim<m:=cptr>[aligned=*, packed=*] load_mask_repr(ptr):
         implementation:
           tsil """
             if<generation>(value(primitive::attribute(packed))) {
-              complete(call<primitive=to_mask[Vec]>(*(cast<reinterpret, type=const_ptr>(vector::imask, ptr))));
+              complete(call<primitive=to_mask[Vec]>(helper<load_unaligned, type(vector::imask)>(ptr)));
             } else<generation> {
               let<type>(MaskBase, base::unsigned_of(base::in));
               let<type>(MaskVec, vector::as_base(MaskBase));

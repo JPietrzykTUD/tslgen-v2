@@ -92,6 +92,8 @@ translation cpp:
   helper_compress_lane_indices "::tsl::detail::helpers::compress_lane_indices({args})"
   helper_store_prefix "::tsl::detail::helpers::store_prefix({args})"
   helper_clz "::tsl::detail::helpers::clz({args})"
+  helper_load_unaligned "::tsl::detail::helpers::load_unaligned{template}({args})"
+  helper_store_unaligned "::tsl::detail::helpers::store_unaligned({args})"
   helper_clz_recursive "::tsl::detail::helpers::clz_recursive{template}({args})"
   helper_random_step_u64 "::tsl::detail::helpers::random_step_u64({args})"
   helper_imask_insert "::tsl::detail::helpers::imask_insert{template}({args})"

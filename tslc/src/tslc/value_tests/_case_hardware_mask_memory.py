@@ -152,8 +152,10 @@ def _mask_memories(
         word_spelling = spellings.get(normalize_scalar_tag(word_tag)) if word_tag else None
         if word_tag is None or word_spelling is None:
             continue
-        # An integral mask type needs its own alignment even when the vector's is not promised.
-        unaligned_offset = _PACKED_MASK_BYTES if packed else 1
+        # One element behind an aligned address, which is not aligned for a wider integral mask.
+        unaligned_offset = (
+            SCALAR_TYPE_INFOS[spec.type_tag].bit_width // 8 if packed else 1
+        )
         for label, active in opposite_lane_masks(lanes):
             yield _MaskMemory(
                 spec=spec,

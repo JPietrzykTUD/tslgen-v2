@@ -176,6 +176,19 @@ inline void store_prefix(T *out, const array_type<T, Lanes, Align> &lanes, std::
     }
 }
 
+// Read or write a value at an address that need not be aligned for its type.
+template <class T>
+inline T load_unaligned(const void *ptr) {
+    T value;
+    std::memcpy(&value, ptr, sizeof(T));
+    return value;
+}
+
+template <class T>
+inline void store_unaligned(void *ptr, T value) {
+    std::memcpy(ptr, &value, sizeof(T));
+}
+
 }  // namespace detail::helpers
 
 }  // namespace tsl

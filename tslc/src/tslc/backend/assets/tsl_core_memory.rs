@@ -155,6 +155,28 @@ pub unsafe fn store_prefix<T: Copy, const N: usize>(
     }
 }
 
+/// Read a value at an address that need not be aligned for its type. Counterpart to C++
+/// `tsl::detail::helpers::load_unaligned`.
+///
+/// # Safety
+///
+/// `ptr` must be valid for reads of `size_of::<T>()` bytes that form a valid `T`.
+#[inline(always)]
+pub unsafe fn load_unaligned<T: Copy>(ptr: *const impl Sized) -> T {
+    ptr.cast::<T>().read_unaligned()
+}
+
+/// Write a value to an address that need not be aligned for its type. Counterpart to C++
+/// `tsl::detail::helpers::store_unaligned`.
+///
+/// # Safety
+///
+/// `ptr` must be valid for writes of `size_of::<T>()` bytes.
+#[inline(always)]
+pub unsafe fn store_unaligned<T: Copy>(ptr: *mut impl Sized, value: T) {
+    ptr.cast::<T>().write_unaligned(value);
+}
+
 // The C allocator, declared directly (no `libc` crate dependency): every Rust `std` binary
 // links the C runtime, so these symbols resolve. Using malloc/aligned_alloc/free here — rather
 // than Rust's `Layout`-based global allocator — lets `deallocate(ptr)` free with only the
