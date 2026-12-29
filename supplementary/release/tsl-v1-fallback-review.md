@@ -98,10 +98,12 @@ baseline on native SVE and RVV hardware.
 Exact identities:
 
 - `compress[mask=zero,op=pack]#v:=(m,v)`
+- `compress_store[aligned=false,op=pack]#void:=(m,ptr,v)`
 - `compress_store[aligned=true,op=pack]#void:=(m,ptr,v)`
 - `conflict#v:=v`
 - `conflict_free#m:=(m,v)`
 - `expand[mask=pass_through,op=expand]#v:=(m,v,v)`
+- `expand_load[aligned=false,op=expand]#v:=(m,cptr)`
 - `expand_load[aligned=true,op=expand]#v:=(m,cptr)`
 - `mask_deinterleave_odd#m:=(m,m)`
 - `align_right_lanes#v:=(v,v,sImm)`
