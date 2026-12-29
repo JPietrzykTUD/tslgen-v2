@@ -1,6 +1,6 @@
 # Backlog: stack buffers for SVE and RISC-V, and fuzzing for Rust and RISC-V
 
-Status: decided, starts after rc.3. Added 29 December 2026.
+Status: decided, planned for rc.5. Added 29 December 2026.
 
 **Fuzzing** means: give thousands of random and special inputs to the SIMD version and to a simple reference version, and compare the results.
 

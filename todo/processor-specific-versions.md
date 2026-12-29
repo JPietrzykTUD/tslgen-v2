@@ -1,6 +1,6 @@
 # Backlog: versions tailored to named processors
 
-Status: decided on 29 December 2026, not built. Planned for after rc.3.
+Status: decided on 29 December 2026, not built. Planned for rc.5, starting with Zen 1.
 
 **Decisions of the user:**
 

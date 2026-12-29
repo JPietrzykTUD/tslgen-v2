@@ -1,6 +1,6 @@
 # Backlog: test runs on real SVE and RISC-V hardware
 
-Status: SVE part approved, starts after rc.3. The RISC-V trial on the board passed for all seven builds.
+Status: SVE part approved, planned for rc.4. The RISC-V trial on the board passed for all seven builds.
 
 **Need:** 1.0.0 is not published without one record of a passed test run on real SVE and one on real RISC-V hardware
 (`docs/releasing-tsl-v1.md`). A record names the exact release files, so it can only be made with the final ones. It
