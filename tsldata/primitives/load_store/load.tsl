@@ -1063,7 +1063,13 @@ prim<m:=cptr>[aligned=*, packed=*] load_mask_repr(ptr):
     """
   tests:
     - {tags [mask, none], attrs [aligned=false, packed=true], type "ui32", offset 1, case {inputs [[0, 0, 0]], expected 0}}
+    - {tags [mask, basic], attrs [aligned=false, packed=true], type "ui8", lane_count 64, offset 1, case {inputs [[0, 12297829382473034410, 0]], expected 12297829382473034410}}
+    - {tags [mask, basic], attrs [aligned=false, packed=true], type "si8", lane_count 16, offset 1, case {inputs [[0, 43690, 0]], expected 43690}}
+    - {tags [mask, basic], attrs [aligned=false, packed=true], type "ui32", lane_count 64, offset 1, case {inputs [[0, 12297829382473034410, 0]], expected 12297829382473034410}}
+    - {tags [mask, basic], attrs [aligned=true, packed=true], type "f32", lane_count 4, offset 0, case {inputs [[10, 0, 0]], expected 10}}
+    - {tags [mask, basic], attrs [aligned=true, packed=true], type "f64", lane_count 2, offset 0, case {inputs [[2, 0, 0]], expected 2}}
     - {tags [mask, none], attrs [aligned=false, packed=false], type "ui32", offset 0, case {inputs [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], expected 0}}
+    - {tags [mask, unpacked], attrs [aligned=true, packed=false], type "f32", offset 0, case {inputs [[0, 1, 0, 2147483648]], expected 10}}
     - {tags [mask, clang, unpacked], extension "clang_v256", attrs [aligned=false, packed=false], type "ui32", lane_count 8, offset 0, case {inputs [[0, 1, 0, 2, 0, 0, 3, 0]], expected 74}}
   impls:
     scalar:
@@ -1076,13 +1082,11 @@ prim<m:=cptr>[aligned=*, packed=*] load_mask_repr(ptr):
         implementation:
           tsil """
             if<generation>(value(primitive::attribute(packed))) {
-              complete(call<primitive=to_mask[Vec]>(cast<static>(vector::imask, *ptr)));
+              complete(call<primitive=to_mask[Vec]>(*(cast<reinterpret, type=const_ptr>(vector::imask, ptr))));
             } else<generation> {
               let<type>(MaskWord, base::unsigned_of(base::in));
               complete(
-                call<primitive=to_mask[Vec]>(
-                  cast<static>(vector::imask, *(cast<reinterpret, type=const_ptr>(MaskWord, ptr)))
-                )
+                *(cast<reinterpret, type=const_ptr>(MaskWord, ptr)) != cast<static>(MaskWord, 0)
               );
             }
           """
@@ -1097,7 +1101,7 @@ prim<m:=cptr>[aligned=*, packed=*] load_mask_repr(ptr):
         implementation:
           tsil """
             if<generation>(value(primitive::attribute(packed))) {
-              complete(call<primitive=to_mask[Vec]>(cast<static>(vector::imask, *ptr)));
+              complete(call<primitive=to_mask[Vec]>(*(cast<reinterpret, type=const_ptr>(vector::imask, ptr))));
             } else<generation> {
               let<type>(MaskWord, base::unsigned_of(base::in));
               let<type>(MaskVec, vector::as_base(MaskWord));
@@ -1122,7 +1126,7 @@ prim<m:=cptr>[aligned=*, packed=*] load_mask_repr(ptr):
         implementation:
           tsil """
             if<generation>(value(primitive::attribute(packed))) {
-              complete(call<primitive=to_mask[Vec]>(cast<static>(vector::imask, *ptr)));
+              complete(call<primitive=to_mask[Vec]>(*(cast<reinterpret, type=const_ptr>(vector::imask, ptr))));
             } else<generation> {
               let<type>(MaskT, vector::mask);
               let<type>(MaskWord, base::unsigned_of(base::in));
@@ -1179,7 +1183,7 @@ prim<m:=cptr>[aligned=*, packed=*] load_mask_repr(ptr):
         implementation:
           tsil """
             if<generation>(value(primitive::attribute(packed))) {
-              complete(call<primitive=to_mask[Vec]>(cast<static>(vector::imask, *ptr)));
+              complete(call<primitive=to_mask[Vec]>(*(cast<reinterpret, type=const_ptr>(vector::imask, ptr))));
             } else<generation> {
               let<type>(MaskBase, base::unsigned_of(base::in));
               let<type>(MaskVec, vector::as_base(MaskBase));

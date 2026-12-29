@@ -1068,7 +1068,11 @@ every hardware type, so each target runs its own guard. Indexed loads and stores
 run on every fixed-width hardware type with a different address in each lane and
 with every scale that has its own instruction form; their expected values follow
 from the operands
-([value_tests/_case_hardware_indexed.py](src/tslc/value_tests/_case_hardware_indexed.py)). `--fuzz` adds
+([value_tests/_case_hardware_indexed.py](src/tslc/value_tests/_case_hardware_indexed.py)).
+Vector loads and mask loads run there too, for every attribute value
+and with two opposite masks
+([value_tests/_case_hardware_load.py](src/tslc/value_tests/_case_hardware_load.py),
+[value_tests/_case_hardware_mask_memory.py](src/tslc/value_tests/_case_hardware_mask_memory.py)). `--fuzz` adds
 random-input differential cases for every C++ primitive whose arguments are all
 vectors, masks, lane-typed scalars, or the destination of a store, with or
 without authored tests, and sweeps boolean generic parameters. It also fuzzes

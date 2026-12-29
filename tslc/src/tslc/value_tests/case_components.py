@@ -239,7 +239,8 @@ class ValueTestMemory:
     alignment: int | None = None
     # Whether the stored bytes are the packed integral-mask representation or
     # unpacked per-lane values. Decided once at planning; the primitive's real
-    # result kind stays on the invocation.
+    # result kind stays on the invocation. The case's target names the buffer
+    # type; packed memory without a target uses the integral mask type.
     storage: MemoryStorage | None = None
 
     def __post_init__(self) -> None:

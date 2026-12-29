@@ -15,7 +15,7 @@ This generated maintenance report tracks reviewed evidence for the implemented d
 
 ## Inventory summary
 
-- Exact generated runtime-failure sites: 156
+- Exact generated runtime-failure sites: 157
 - Exact typed public callable identities with at least one `caller_unsafe` implementation: 33
 - Checked source-contract coverage gaps among those identities: 11
 - Applicable source safety-metadata gaps: 138 (26 require caller unsafety)
@@ -25,7 +25,7 @@ Runtime sites by classification:
 - dynamic precondition: 6
 - implementation hazard: 8
 - static well-formedness constraint: 20
-- tooling-only validation: 122
+- tooling-only validation: 123
 
 ## Reviewed semantic families
 
@@ -55,7 +55,7 @@ Runtime sites by classification:
 
 ## Exact generated runtime sites
 
-### `tooling_only` (122)
+### `tooling_only` (123)
 
 It is not part of a generated runtime API contract.
 
@@ -167,20 +167,21 @@ It is not part of a generated runtime API contract.
 - `tslc/src/tslc/value_tests/_render_rust_core.py:351` — owner `_scalar_result` — `assert` — `f" assert!(result.lane_eq(expected), "`
 - `tslc/src/tslc/value_tests/_render_rust_core.py:494` — owner `_status_pointer` — `assert_eq` — `f' assert_eq!(value, before, "{case.case_name}: failure modified output");',`
 - `tslc/src/tslc/value_tests/_render_rust_core.py:492` — owner `_status_pointer` — `assert` — `f' assert!(status <= 1, "{case.case_name}: invalid status {{status}}");',`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:393` — owner `_indexed_load` — `assert` — `f" for i in 0..{lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:442` — owner `_indexed_store` — `assert` — `f" for i in 0..{buflen} {{ assert!(data[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:45` — owner `_load` — `assert` — `f" for i in 0..{case.lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:134` — owner `_mask_pointer_load` — `assert_eq` — `f" assert_eq!(mask_bit(result as u64, {lane}), {bit}, "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:178` — owner `_masked_pointer_load` — `assert` — `f" for i in 0..{case.lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:210` — owner `_masked_pointer_store` — `assert` — `f" for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:244` — owner `_memory_copy` — `assert` — `f" for i in 0..{dst_len} {{ assert!(dst[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:289` — owner `_pointer_free` — `assert` — `f' assert!(!ptr.is_null(), "{case.case_name}: setup allocation failed");',`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:269` — owner `_pointer_lifetime` — `assert_eq` — `f" assert_eq!((ptr as usize) % {alignment}usize, 0, "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:265` — owner `_pointer_lifetime` — `assert` — `f' assert!(ptr.is_null(), "{case.case_name}: expected null pointer");'`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:262` — owner `_pointer_lifetime` — `assert` — `lines.append(f' assert!(!ptr.is_null(), "{case.case_name}: null pointer");')`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:100` — owner `_scalar_pointer_load` — `assert` — `f" assert!(result.lane_eq(expected), "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:74` — owner `_store` — `assert` — `f" for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:468` — owner `_stream` — `assert_eq` — `f" assert_eq!(result.as_str(), {expected}, \"{case.case_name}\");",`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:425` — owner `_indexed_load` — `assert` — `f" for i in 0..{lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:474` — owner `_indexed_store` — `assert` — `f" for i in 0..{buflen} {{ assert!(data[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:111` — owner `_load` — `assert` — `f" for i in 0..{case.lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:212` — owner `_mask_pointer_load` — `assert_eq` — `f" for i in 0..{case.lanes} {{ assert_eq!("`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:205` — owner `_mask_pointer_load` — `assert` — `f" assert!(!mask_has_excess_bits(result as u64, {case.lanes}), "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:259` — owner `_masked_pointer_load` — `assert` — `f" for i in 0..{case.lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:291` — owner `_masked_pointer_store` — `assert` — `f" for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:325` — owner `_memory_copy` — `assert` — `f" for i in 0..{dst_len} {{ assert!(dst[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:370` — owner `_pointer_free` — `assert` — `f' assert!(!ptr.is_null(), "{case.case_name}: setup allocation failed");',`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:350` — owner `_pointer_lifetime` — `assert_eq` — `f" assert_eq!((ptr as usize) % {alignment}usize, 0, "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:346` — owner `_pointer_lifetime` — `assert` — `f' assert!(ptr.is_null(), "{case.case_name}: expected null pointer");'`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:343` — owner `_pointer_lifetime` — `assert` — `lines.append(f' assert!(!ptr.is_null(), "{case.case_name}: null pointer");')`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:166` — owner `_scalar_pointer_load` — `assert` — `f" assert!(result.lane_eq(expected), "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:140` — owner `_store` — `assert` — `f" for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:500` — owner `_stream` — `assert_eq` — `f" assert_eq!(result.as_str(), {expected}, \"{case.case_name}\");",`
 
 ### `static_representation_or_lane_shape` (17)
 

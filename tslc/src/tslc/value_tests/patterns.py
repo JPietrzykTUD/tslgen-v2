@@ -16,6 +16,8 @@ from tslc.value_tests._case_core import (
     status_pointer_case,
     vector_to_array_case,
 )
+from tslc.value_tests._case_hardware_load import hardware_load_cases
+from tslc.value_tests._case_hardware_mask_memory import hardware_mask_load_cases
 from tslc.value_tests._case_memory import (
     load_case,
     mask_pointer_load_case,
@@ -26,7 +28,11 @@ from tslc.value_tests._case_memory import (
     store_case,
     stream_case,
 )
-from tslc.value_tests._pattern_base import CasePlanBuilder, ValueTestPattern
+from tslc.value_tests._pattern_base import (
+    CasePlanBuilder,
+    HardwareCaseBuilder,
+    ValueTestPattern,
+)
 from tslc.value_tests._pattern_conversion import (
     _ConvertPattern,
     _ExtensionReprPattern,
@@ -72,6 +78,7 @@ class SimpleValueTestShapeCapability:
     allow_axis: bool = False
     allow_generic_params: bool = False
     differential: bool = False
+    build_hardware_cases: HardwareCaseBuilder | None = None
 
     def pattern(self, support: SupportPolicy) -> _SimpleShapePattern:
         kinds = {self.result_kind, *self.param_kinds}
@@ -88,6 +95,7 @@ class SimpleValueTestShapeCapability:
             allow_axis=self.allow_axis,
             allow_generic_params=self.allow_generic_params,
             differential=self.differential,
+            build_hardware_cases=self.build_hardware_cases,
         )
 
 
@@ -100,6 +108,7 @@ def _simple(
     allow_axis: bool = False,
     allow_generic_params: bool = False,
     differential: bool = False,
+    build_hardware_cases: HardwareCaseBuilder | None = None,
 ) -> _SimpleShapePattern:
     return SimpleValueTestShapeCapability(
         build_case,
@@ -108,6 +117,7 @@ def _simple(
         allow_axis=allow_axis,
         allow_generic_params=allow_generic_params,
         differential=differential,
+        build_hardware_cases=build_hardware_cases,
     ).pattern(support)
 
 
@@ -185,7 +195,14 @@ def default_value_test_patterns(
             support=support,
         ),
         _simple(scalar_result_case, "im", ("im", "im", "im"), support=support),
-        _simple(load_case, "v", ("cptr",), support=support, allow_axis=True),
+        _simple(
+            load_case,
+            "v",
+            ("cptr",),
+            support=support,
+            allow_axis=True,
+            build_hardware_cases=hardware_load_cases,
+        ),
         _LoadConvertPattern(),
         _simple(
             masked_pointer_load_case,
@@ -193,6 +210,7 @@ def default_value_test_patterns(
             ("m", "cptr"),
             support=support,
             allow_axis=True,
+            build_hardware_cases=hardware_load_cases,
         ),
         _MaskedPointerLoadPattern(),
         _simple(array_to_vector_case, "v", ("s[]",), support=support),
@@ -207,7 +225,13 @@ def default_value_test_patterns(
             support=support,
             differential=True,
         ),
-        _PointerLayoutShapePattern(mask_pointer_load_case, "m", ("cptr",), allow_axis=True),
+        _PointerLayoutShapePattern(
+            mask_pointer_load_case,
+            "m",
+            ("cptr",),
+            allow_axis=True,
+            build_hardware_cases=hardware_mask_load_cases,
+        ),
         _simple(vector_to_array_case, "s[]", ("v",), support=support),
         _simple(broadcast_case, "v", ("s",), support=support),
         _simple(scalar_vector_case, "v", ("s", "s"), support=support),

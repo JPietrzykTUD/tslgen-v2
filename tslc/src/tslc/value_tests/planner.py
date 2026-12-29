@@ -561,7 +561,12 @@ def _missing_differential_helpers(
     if differential is None:
         return ()
     result_type = case.type_tag
-    if case.target is not None and case.target.type_tag is not None:
+    # With mask memory, the target is the buffer type and not the result type.
+    if (
+        case.target is not None
+        and case.target.type_tag is not None
+        and (case.memory is None or case.memory.storage is None)
+    ):
         result_type = case.target.type_tag
     if case.invocation.result_kind == "m":
         result_role, result_helper = "to_integral", differential.to_integral_name

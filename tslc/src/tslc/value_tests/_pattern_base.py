@@ -64,6 +64,19 @@ class PointerLayoutCasePlanBuilder(Protocol):
         ...
 
 
+class HardwareCaseBuilder(Protocol):
+    def __call__(
+        self,
+        name: str,
+        specs: tuple[LoweredSpecialization, ...],
+        catalog: Catalog,
+        harness: HarnessPrimitiveNames,
+        backend_id: str,
+        primitive: Primitive,
+    ) -> list[ValueTestCasePlan]:
+        ...
+
+
 class ValueTestPattern(Protocol):
     """A typed test-shape planner."""
 
@@ -127,6 +140,27 @@ class _BasePattern:
     def fuzz_cases(self, context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
         del context
         return ()
+
+
+def fixed_input_hardware_cases(
+    context: ValueTestPrimitiveContext,
+    build_cases: HardwareCaseBuilder,
+    specs: tuple[LoweredSpecialization, ...] | None = None,
+) -> tuple[ValueTestCasePlan, ...]:
+    """Run one planner of synthetic fixed-input cases, if the backend renders them."""
+
+    if not context.backend.supports_differential:
+        return ()
+    return tuple(
+        build_cases(
+            context.emitted_name,
+            context.specs if specs is None else specs,
+            context.catalog,
+            context.harness,
+            context.backend.backend_id,
+            context.primitive,
+        )
+    )
 
 
 def hardware_differential_cases(
@@ -197,11 +231,13 @@ def unplanned_case_reason(
 
 __all__ = (
     "CasePlanBuilder",
+    "HardwareCaseBuilder",
     "PointerLayoutCasePlanBuilder",
     "ValueTestCaseContext",
     "ValueTestPrimitiveContext",
     "ValueTestPattern",
     "_BasePattern",
+    "fixed_input_hardware_cases",
     "hardware_conversion_fuzz_cases",
     "hardware_differential_cases",
     "hardware_fuzz_cases",

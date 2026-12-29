@@ -38,6 +38,11 @@ VS Code extension have independent version lines.
 - `mask_binary_not` set bits above the lane count for 2- and 4-lane masks on the
   128- and 256-bit AVX-512 forms.
 - `min` and `max` compared unsigned lanes as signed on WebAssembly.
+- `load_mask_repr` with `packed=true` converted the first element to a mask
+  instead of reading the mask bits. It returned wrong masks for 8-bit integers,
+  `f32`, and `f64` on every target except AVX-512, SVE, and RVV, and on the
+  generic target also for more lanes than one element has bits. With
+  `packed=false`, the scalar target ignored some nonzero words.
 - `cast` returned wrong values on SSE and AVX2 for `ui32` to `f64`, `si64` to
   `f64`, and `f64` to 64-bit integers, and rounded `ui32` to `f32` twice. On SVE,
   casts to a wider lane type read the wrong source lanes.

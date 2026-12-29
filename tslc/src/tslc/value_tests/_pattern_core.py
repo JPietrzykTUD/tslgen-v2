@@ -32,8 +32,10 @@ from tslc.value_tests._case_scalable_masks import (
 from tslc.value_tests._pattern_base import (
     _BasePattern,
     CasePlanBuilder,
+    HardwareCaseBuilder,
     ValueTestCaseContext,
     ValueTestPrimitiveContext,
+    fixed_input_hardware_cases,
     hardware_differential_cases,
     hardware_fuzz_cases,
 )
@@ -212,6 +214,7 @@ class _SimpleShapePattern(_BasePattern):
     allow_axis: bool = False
     allow_generic_params: bool = False
     differential: bool = False
+    build_hardware_cases: HardwareCaseBuilder | None = None
 
     def matches(self, specs: tuple[LoweredSpecialization, ...]) -> bool:
         return bool(self._matching_specs(specs))
@@ -269,6 +272,14 @@ class _SimpleShapePattern(_BasePattern):
 
     def fuzz_cases(self, context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
         return hardware_fuzz_cases(context) if self.differential else ()
+
+    def hardware_cases(
+        self, context: ValueTestPrimitiveContext
+    ) -> tuple[ValueTestCasePlan, ...]:
+        specs = self._matching_specs(context.specs)
+        if self.build_hardware_cases is None or not specs:
+            return ()
+        return fixed_input_hardware_cases(context, self.build_hardware_cases, specs)
 
     def _matching_specs(
         self,

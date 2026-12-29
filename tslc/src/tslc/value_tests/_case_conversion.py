@@ -606,7 +606,7 @@ def differential_fuzz_cases(
         for suffix, generic_values in _fuzz_generic_values(spec):
             function_name = (
                 f"fuzz_diff_{spec.extension_name}_{_sanitize(name)}{shape}"
-                f"_{spec.type_tag}{_axis_suffix(spec.axis)}{suffix}"
+                f"_{spec.type_tag}{axis_name_suffix(spec.axis)}{suffix}"
             )
             emitted.append(
                 ValueTestCasePlan(
@@ -657,7 +657,7 @@ def _sum_order_is_open(spec: LoweredSpecialization) -> bool:
     )
 
 
-def _axis_suffix(axis: tuple[tuple[str, str], ...]) -> str:
+def axis_name_suffix(axis: tuple[tuple[str, str], ...]) -> str:
     return "".join(f"_{name}_{_sanitize(value)}" for name, value in axis)
 
 
@@ -847,7 +847,7 @@ def differential_cases(
                 kind="differential",
                 function_name=(
                     f"test_diff_{spec.extension_name}_{_sanitize(case.name)}"
-                    f"{_axis_suffix(tuple(item for item in spec.axis if item[0] not in case.attrs))}"
+                    f"{axis_name_suffix(tuple(item for item in spec.axis if item[0] not in case.attrs))}"
                 ),
                 case_name=case.name,
                 call_name=name,
@@ -902,6 +902,7 @@ __all__ = (
     "lane_convert_case",
     "repr_cast_case",
     "extension_repr_case",
+    "axis_name_suffix",
     "differential_cases",
     "extension_harness_available",
     "fixed_hardware_specs",

@@ -1340,11 +1340,19 @@
       "family": "tooling_only"
     },
     {
-      "id": "tslc/src/tslc/value_tests/_render_rust_memory.py|_mask_pointer_load|assert_eq|928b98313b02418f|0",
+      "id": "tslc/src/tslc/value_tests/_render_rust_memory.py|_mask_pointer_load|assert_eq|93d7c52b276e46ab|0",
       "path": "tslc/src/tslc/value_tests/_render_rust_memory.py",
       "owner": "_mask_pointer_load",
       "kind": "assert_eq",
-      "excerpt": "f\" assert_eq!(mask_bit(result as u64, {lane}), {bit}, \"",
+      "excerpt": "f\" for i in 0..{case.lanes} {{ assert_eq!(\"",
+      "family": "tooling_only"
+    },
+    {
+      "id": "tslc/src/tslc/value_tests/_render_rust_memory.py|_mask_pointer_load|assert|baca34a1545d99a3|0",
+      "path": "tslc/src/tslc/value_tests/_render_rust_memory.py",
+      "owner": "_mask_pointer_load",
+      "kind": "assert",
+      "excerpt": "f\" assert!(!mask_has_excess_bits(result as u64, {case.lanes}), \"",
       "family": "tooling_only"
     },
     {

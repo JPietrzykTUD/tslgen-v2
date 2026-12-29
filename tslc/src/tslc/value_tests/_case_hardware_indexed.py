@@ -18,13 +18,18 @@ from tslc.catalog.model import Catalog, Primitive
 from tslc.catalog.scalar_types import SCALAR_TYPE_INFOS, normalize_scalar_tag
 from tslc.lower.lowerer import LoweredSpecialization
 from tslc.value_tests._case_conversion import fixed_hardware_specs
+from tslc.value_tests._case_hardware_common import (
+    MAX_LANES,
+    hardware_differential,
+    lane_tokens,
+    mask_bits,
+)
 from tslc.value_tests._case_memory import index_style
 from tslc.value_tests.case_helpers import public_call_requires_unsafe, sanitize
 from tslc.value_tests.lane_math import whole_lanes
 from tslc.value_tests.model import (
     HarnessPrimitiveNames,
     ValueTestCasePlan,
-    ValueTestDifferential,
     ValueTestExpectation,
     ValueTestIndex,
     ValueTestInputs,
@@ -32,9 +37,6 @@ from tslc.value_tests.model import (
     ValueTestMemory,
     ValueTestTarget,
 )
-
-# Authored mask bits and the smallest index type both stop here.
-_MAX_LANES = 64
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,7 +82,7 @@ def hardware_indexed_cases(
     emitted: list[ValueTestCasePlan] = []
     for spec, extension in fixed_hardware_specs(specs, catalog):
         lanes = whole_lanes(extension.vector_bits, spec.type_tag)
-        if lanes is None or lanes > _MAX_LANES:
+        if lanes is None or lanes > MAX_LANES:
             continue
         element_bytes = SCALAR_TYPE_INFOS[spec.type_tag].bit_width // 8
         for index_tag in _authored_index_types(primitive, spec):
@@ -111,7 +113,7 @@ def hardware_indexed_cases(
                         lanes=lanes,
                         inputs=ValueTestInputs(
                             vectors=operands.vectors,
-                            masks=(_mask_bits(active),) if masked else (),
+                            masks=(str(mask_bits(active)),) if masked else (),
                         ),
                         expectation=ValueTestExpectation(values=operands.expected),
                         invocation=ValueTestInvocation(
@@ -132,16 +134,8 @@ def hardware_indexed_cases(
                             if loads
                             else ValueTestMemory(buffer_length=access.memory_length)
                         ),
-                        differential=ValueTestDifferential(
-                            hardware_extension=spec.extension_name,
-                            from_array_name=harness.from_array,
-                            to_array_name=harness.to_array,
-                            to_mask_name=harness.to_mask,
-                            mask_from_bits_template=(
-                                extension.test_mask_from_bits.get(backend_id)
-                                if masked
-                                else None
-                            ),
+                        differential=hardware_differential(
+                            extension, harness, backend_id, masked=masked
                         ),
                     )
                 )
@@ -214,10 +208,6 @@ def _operands(
     *,
     masked: bool,
 ) -> _Operands:
-    def tokens(values: list[int]) -> tuple[str, ...]:
-        suffix = ".0" if SCALAR_TYPE_INFOS[type_tag].floating else ""
-        return tuple(f"{value}{suffix}" for value in values)
-
     indices = tuple(str(index) for index in access.indices)
     if contract.access is MemoryAccess.WRITE:
         values = [lane + 1 for lane in range(lanes)]
@@ -225,22 +215,24 @@ def _operands(
         for element, value, used in zip(access.elements, values, active, strict=True):
             if used:
                 stored[element] = value
-        return _Operands((tokens(values), indices), tokens(stored))
+        return _Operands(
+            (lane_tokens(values, type_tag), indices), lane_tokens(stored, type_tag)
+        )
     memory = [element + 1 for element in range(access.memory_length)]
     # Only a masked load has a source. Other loads clear the lanes that have no index.
-    source = [lane + _MAX_LANES for lane in range(lanes)] if masked else [0] * lanes
+    source = [lane + MAX_LANES for lane in range(lanes)] if masked else [0] * lanes
     loaded = [
         memory[element] if used else source[lane]
         for lane, (element, used) in enumerate(zip(access.elements, active, strict=True))
     ]
     return _Operands(
-        (tokens(memory), indices, *((tokens(source),) if masked else ())),
-        tokens(loaded + source[len(loaded) :]),
+        (
+            lane_tokens(memory, type_tag),
+            indices,
+            *((lane_tokens(source, type_tag),) if masked else ()),
+        ),
+        lane_tokens(loaded + source[len(loaded) :], type_tag),
     )
-
-
-def _mask_bits(active: tuple[bool, ...]) -> str:
-    return str(sum(1 << lane for lane, used in enumerate(active) if used))
 
 
 __all__ = ("hardware_indexed_cases",)
