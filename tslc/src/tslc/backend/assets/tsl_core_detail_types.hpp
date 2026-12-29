@@ -94,6 +94,19 @@ template <class Primitive, class... Args>
 inline constexpr implementation_state implementation_state_v =
     implementation_state_of<Primitive, Args...>::value;
 
+namespace detail {
+
+/** State of an implementation, or `unknown` if the profile has none for these arguments. */
+template <class Implementation, class = void>
+inline constexpr implementation_state state_or_unknown_v = implementation_state::unknown;
+
+template <class Implementation>
+inline constexpr implementation_state
+    state_or_unknown_v<Implementation, std::void_t<decltype(Implementation::implementation_state)>> =
+        Implementation::implementation_state;
+
+} // namespace detail
+
 /**
  * Vector descriptor specialized by generated profiles.
  *

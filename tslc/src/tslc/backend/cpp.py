@@ -1671,24 +1671,21 @@ def _implementation_state_query(
         variant_states = "".join(
             f"        if constexpr ({selector}::value == "
             f"detail::variants::{variant_enum_name(primitive_name)}::{name}) {{\n"
-            f"            return detail::primitives::{_impl_name(primitive_name, name)}"
-            f"<{', '.join(impl_args)}>::implementation_state;\n"
+            f"            return {_state_or_unknown(primitive_name, impl_args, name)};\n"
             "        }\n"
             for name in variants
         )
         value_body = (
             "    static constexpr implementation_state selected_value() {\n"
             f"{variant_states}"
-            f"        return detail::primitives::{_impl_name(primitive_name)}"
-            f"<{', '.join(impl_args)}>::implementation_state;\n"
+            f"        return {_state_or_unknown(primitive_name, impl_args)};\n"
             "    }\n"
             "    static constexpr implementation_state value = selected_value();\n"
         )
     else:
         value_body = (
             "    static constexpr implementation_state value = "
-            f"detail::primitives::{_impl_name(primitive_name)}"
-            f"<{', '.join(impl_args)}>::implementation_state;\n"
+            f"{_state_or_unknown(primitive_name, impl_args)};\n"
         )
     query = (
         f"template <{', '.join(params)}>\n"
@@ -1702,8 +1699,7 @@ def _implementation_state_query(
         f"template <{', '.join(params)}>\n"
         f"struct implementation_state_of<{', '.join(query_args)}> {{\n"
         "    static constexpr implementation_state value = "
-        f"detail::primitives::{_impl_name(primitive_name)}"
-        f"<{', '.join(impl_args)}>::implementation_state;\n"
+        f"{_state_or_unknown(primitive_name, impl_args)};\n"
         "};"
     )
     overload_params = (*params, *(f"class {name}" for name in selector_params))
@@ -1715,6 +1711,16 @@ def _implementation_state_query(
         "};"
     )
     return default_query + "\n\n" + overload_query
+
+
+def _state_or_unknown(
+    primitive_name: str, impl_args: list[str], variant_name: str | None = None
+) -> str:
+    implementation = _impl_name(primitive_name, variant_name)
+    return (
+        "detail::state_or_unknown_v<"
+        f"detail::primitives::{implementation}<{', '.join(impl_args)}>>"
+    )
 
 
 def _group_implementation_state(

@@ -578,7 +578,7 @@ def test_cpp_implementation_state_api(
     assert (
         "struct implementation_state_of<primitive::add, Vec> {\n"
         "    static constexpr implementation_state value = "
-        "detail::primitives::add_impl<Vec>::implementation_state;\n"
+        "detail::state_or_unknown_v<detail::primitives::add_impl<Vec>>;\n"
         "};"
         in avx2
     )
