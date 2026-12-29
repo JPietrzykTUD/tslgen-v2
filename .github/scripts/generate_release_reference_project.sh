@@ -35,7 +35,15 @@ all_profiles="$(
   ' <<<"$release_contract"
 )"
 
-./dev.sh generate \
+# One process holds every profile, so log how close it gets to the runner's memory.
+report_peak_memory='
+import resource, subprocess, sys
+status = subprocess.call(sys.argv[1:])
+peak = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss // 1024
+print(f"peak memory of the generator: {peak} MiB", flush=True)
+sys.exit(status if status >= 0 else 128 - status)
+'
+python -c "$report_peak_memory" ./dev.sh generate \
   --machine-profiles "$machine_profiles" \
   --profiles "$all_profiles" \
   --backend-profiles "cpp=$cpp_profiles" \
