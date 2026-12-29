@@ -1,14 +1,13 @@
 # Backlog: versions tailored to named processors
 
-Status: not built and not fully decided. Added 29 December 2026. Planned for after rc.3.
+Status: decided on 29 December 2026, not built. Planned for after rc.3.
 
-**Settled:** authors name processors in plain words, and C++ and Rust recognise them in the same way.
+**Decisions of the user:**
 
-**Open, for the user:**
-
-1. Only single processors after `tailored_for`, or also groups such as `amd_before_zen5`? Suggestion: single ones, until
-   the same list appears several times.
-2. Does a native build look at the processor by itself, or only when asked to? Suggestion: only when asked to.
+- Authors name processors in plain words, and C++ and Rust recognise them in the same way.
+- `tailored_for` lists **single processors**, no groups. Groups can come later if the same list appears several times.
+- A build looks at the processor of the computer **only on request**. Without a request it takes the default, so that
+  nobody gets a program for the wrong machine by accident.
 
 **Example, Zen 2 against an Intel processor with AVX2:** both have the same instruction sets, so TSL cannot tell them
 apart today. With this proposal, `-march=znver2` in C++ and `-C target-cpu=znver2` in Rust are enough. With only
