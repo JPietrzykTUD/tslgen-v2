@@ -5,9 +5,7 @@ dropped. Last review: 29 December 2026.
 
 ## Waits for a decision
 
-| Item | Question |
-| --- | --- |
-| [Stack buffers and fuzzing](stack-buffers-and-fuzzing.md) for SVE, RISC-V and Rust | Are up to 8 KiB of stack per buffer fine on RISC-V? Then: start or not? |
+Nothing at the moment.
 
 ## Waits for a machine
 
@@ -28,6 +26,7 @@ dropped. Last review: 29 December 2026.
 
 | Item | Note |
 | --- | --- |
+| [Stack buffers and fuzzing](stack-buffers-and-fuzzing.md) for SVE, RISC-V and Rust | Decided, starts after rc.3. A buffer is as big as one register, so small devices are fine too |
 | [Versions for named processors](processor-specific-versions.md), such as Zen 2 and Intel | Decided, not built. First use: `compress_store` on AMD, after the Zen 4 measurement |
 | The compiler check should reject a bare `sizeof` where Rust is generated, and `type::size_bytes` should know the integral mask type | Today only the Rust build notices |
 | Keep the headers free of Clang's conversion warnings | No test yet. Clang 21 also gives about 500 warnings about signs |

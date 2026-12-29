@@ -1,6 +1,6 @@
 # Backlog: stack buffers for SVE and RISC-V, and fuzzing for Rust and RISC-V
 
-Status: planned, not started. It waits for a go, and for the decision on 8 KiB of stack below. Added 29 December 2026.
+Status: decided, starts after rc.3. Added 29 December 2026.
 
 **Fuzzing** means: give thousands of random and special inputs to the SIMD version and to a simple reference version, and compare the results.
 
@@ -8,12 +8,17 @@ Status: planned, not started. It waits for a go, and for the decision on 8 KiB o
 
 ## Step 1: stop asking for memory on every call
 - **The problem:** some SVE and RISC-V code puts its values into a box in memory, handles them one by one, and loads them back. TSL asks the system for a new box on every call, and that often costs more than the work itself.
-- **How often:** 112 places in the source, 795 in the generated RISC-V library, even where the box size is known in advance.
+- **How often:** 108 places in the source, 795 in the generated RISC-V library, even where the box size is known in advance.
 - **The fix:** use a box on the stack, which is memory the function already has.
   - Fixed length: a box of exactly the right size.
-  - Variable length: a box for the longest vector the architecture allows (SVE 256 bytes, RISC-V 8 KiB). The unused part is never touched, so it costs almost nothing.
-- **Tested on your board:** same results, and `convert_lanes` is 1.2 to 4.9 times faster. `reverse` and `interleave_lo` don't change.
-- **Small change:** only the translation of `var<runtime_array>` changes, not the 112 places.
+  - Variable length: the box is declared with the register's own type (such as `vint32m1_t box;`), so the compiler reserves exactly one register of the processor that runs the program: 16 bytes with 128-bit vectors.
+  - This replaces the first idea, a box for the longest vector the standard allows (8 KiB on RISC-V), which is too much for small devices. A static box is no way out: two threads or an interrupt would overwrite each other.
+- **Tried in a small program:** right results with GCC 15 and Clang 21, on RISC-V with 128, 256 and 1,024 bits and on SVE with 128, 512 and 2,048 bits, in the emulator. On RISC-V, both compilers reserve one register for the box.
+- **To check first:**
+  - At least 90 of the 108 boxes are one register big. About 12 may need more, such as index values for narrow lanes; look at each of them.
+  - The box is read through a pointer of another type. That has to hold in all builds with full optimization.
+- **Speed:** with the first idea, `convert_lanes` was 1.2 to 4.9 times faster on your board, and `reverse` and `interleave_lo` did not change. Measure again with the new box.
+- **Small change:** only the translation of `var<runtime_array>` changes, not the 108 places, except for boxes that need more than one register.
 - **Risk:** today's box starts filled with zeros, a stack box doesn't. A test build fills it with garbage, to find code that relies on the zeros.
 
 ## Step 2: fuzz the variable-length builds
@@ -32,6 +37,3 @@ Status: planned, not started. It waits for a go, and for the decision on 8 KiB o
 ## Order and checks
 - One reviewable change per step, in this order. Step 2 then also tests the new memory code.
 - After each step: all targets with strict warnings, GCC and Clang, plus timings on your board after step 1.
-
-## Open decision
-**Is up to 8 KiB of stack per box fine on RISC-V?** I suggest yes. It is no problem on Linux, but could be too much for very small embedded devices.
