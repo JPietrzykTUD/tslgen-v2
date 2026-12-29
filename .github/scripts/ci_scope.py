@@ -35,6 +35,7 @@ class CiScope:
     generated_profiles: bool = False
     clang_overlay: bool = False
     benchmarks: bool = False
+    api_contracts: bool = False
     package: bool = False
     docs: bool = False
     changed_python_tests: tuple[str, ...] = ()
@@ -51,6 +52,7 @@ class CiScope:
             generated_profiles=True,
             clang_overlay=True,
             benchmarks=True,
+            api_contracts=True,
             package=True,
             docs=True,
         )
@@ -112,6 +114,21 @@ def classify_paths(paths: tuple[str, ...]) -> CiScope:
             "tslc/tests/test_rust_policy_consumption.py",
         ),
     )
+    api_contracts = generated_profiles or _any_path(
+        changed,
+        prefixes=("tslc/tests/fixtures/checked_api/",),
+        exact=(
+            "tslc/tests/test_algorithm_checked_api.py",
+            "tslc/tests/test_benchmark_reducer_parity.py",
+            "tslc/tests/test_checked_api_abi.py",
+            "tslc/tests/test_checked_api_generation.py",
+            "tslc/tests/test_rust_dispatch.py",
+            "tslc/tests/test_rust_policy_json_asset.py",
+            "tslc/tests/test_rust_policy_selection.py",
+            "tslc/tests/test_rust_release_selection.py",
+            "tslc/tests/test_wrapping_arithmetic.py",
+        ),
+    )
 
     coverage = shared_ci or compiler or profiles or _any_path(
         changed,
@@ -160,6 +177,7 @@ def classify_paths(paths: tuple[str, ...]) -> CiScope:
         generated_profiles=generated_profiles,
         clang_overlay=clang_overlay,
         benchmarks=benchmarks,
+        api_contracts=api_contracts,
         package=package,
         docs=docs,
         changed_python_tests=changed_python_tests,
