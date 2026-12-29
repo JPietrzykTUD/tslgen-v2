@@ -45,6 +45,17 @@ VS Code extension have independent version lines.
   `packed=false`, the scalar target ignored some nonzero words.
 - `store_mask_repr` with `packed=false` wrote a compact mask instead of one word
   per lane on the Clang vector types with boolean masks.
+- `load_mask_repr` and `store_mask_repr` with `packed=true, aligned=false`
+  accessed the mask through a pointer that was not aligned for it, which is
+  undefined behavior.
+- `compress_store` and `expand_load` existed only with `aligned=true`, although
+  they are mostly used at arbitrary positions. `compress_store_checked` and
+  `expand_load_checked` therefore rejected those positions as misaligned. Both
+  forms now exist, and in C++ `aligned=false` is the default as for `store`.
+- C++ `implementation_state_v` failed to compile for a function that the profile
+  lacks for the queried type. It now returns `unknown`.
+- `compress` and `mask_binary_not` caused Clang warnings about implicit integer
+  conversions.
 - `cast` returned wrong values on SSE and AVX2 for `ui32` to `f64`, `si64` to
   `f64`, and `f64` to 64-bit integers, and rounded `ui32` to `f32` twice. On SVE,
   casts to a wider lane type read the wrong source lanes.
@@ -102,6 +113,10 @@ VS Code extension have independent version lines.
   Cargo features, with an exact generated generic fallback.
 - Runtime-scalable vectors use runtime lane counts. Fixed-width compatibility
   profiles remain distinct products.
+- **Planned change before 1.0.0:** `to_integral` on SVE and RVV, including their
+  fixed-width profiles, returns the mask register itself and not a number. This
+  type will change, and with it the functions that take an integral mask and the
+  packed form of `load_mask_repr` and `store_mask_repr`.
 - The release archive provides one standalone project per C++ profile and one
   combined Rust crate, with a contract-bound bundle index. The monolithic
   all-profile tree remains only an internal documentation and stress reference.

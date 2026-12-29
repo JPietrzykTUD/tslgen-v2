@@ -461,7 +461,7 @@ prim<v:=(m,v)>[mask=zero, op=pack] compress(mask, data):
               var<const_infer>(imask, call<primitive=to_integral[Vec]>(mask));
               var<const_infer>(values, call<primitive=to_array[Vec]>(data));
               var<infer>(result, call<primitive=to_array[Vec]>(call<primitive=set_zero[Vec]>()));
-              var<infer>(out_idx, 0);
+              var<typed>(scalar::size, out_idx, 0);
               loop<generation, scoped>(i, 0, value(vector::length), 1) {
                 var<const_infer>(active, mask<test, imask>(imask, value(i)));
                 result[out_idx] = select_expr(active, values[value(i)], cast<static>(base::in, 0));
