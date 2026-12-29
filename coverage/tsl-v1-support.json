@@ -1488,6 +1488,24 @@
         "source_contract_sha256": "4ddbf6fc58a243ef2c7faf8b5dfeea750bf997780bc5247387dc2a5299aadc43"
       },
       {
+        "identity": "compress_store[aligned=false,op=pack]#void:=(m,ptr,v)",
+        "name": "compress_store",
+        "signature": "void:=(m,ptr,v)",
+        "attributes": {
+          "aligned": "false",
+          "op": "pack"
+        },
+        "result_target": [],
+        "overload": null,
+        "checked_companion": true,
+        "semantic_categories": [
+          "operation",
+          "memory"
+        ],
+        "fixed_shape_only": false,
+        "source_contract_sha256": "e3eaf8bf1e56ec2af51fd96bfebbcb322960f84ecd159b2ac7c467beef455265"
+      },
+      {
         "identity": "compress_store[aligned=true,op=pack]#void:=(m,ptr,v)",
         "name": "compress_store",
         "signature": "void:=(m,ptr,v)",
@@ -1724,6 +1742,24 @@
         "semantic_categories": [],
         "fixed_shape_only": false,
         "source_contract_sha256": "31304580cedf7dc81351015605a895c6ca38b711ff3451ed872a6e0af522e21e"
+      },
+      {
+        "identity": "expand_load[aligned=false,op=expand]#v:=(m,cptr)",
+        "name": "expand_load",
+        "signature": "v:=(m,cptr)",
+        "attributes": {
+          "aligned": "false",
+          "op": "expand"
+        },
+        "result_target": [],
+        "overload": null,
+        "checked_companion": true,
+        "semantic_categories": [
+          "operation",
+          "memory"
+        ],
+        "fixed_shape_only": false,
+        "source_contract_sha256": "add8b38dbed08e1d331d3b110fa55a0598fc43b8966de730460d851e8be7a132"
       },
       {
         "identity": "expand_load[aligned=true,op=expand]#v:=(m,cptr)",
@@ -4115,6 +4151,7 @@
       "blend_add[mask=pass_through]#v:=(m,v,v,v)",
       "cast[cast=convert]#v:=v->base:ToBase",
       "compress[mask=zero,op=pack]#v:=(m,v)",
+      "compress_store[aligned=false,op=pack]#void:=(m,ptr,v)",
       "compress_store[aligned=true,op=pack]#void:=(m,ptr,v)",
       "concat#v:=(v,v)->extension:ToExtension",
       "conflict#v:=v",
@@ -4129,6 +4166,7 @@
       "equal#m:=(v,v)",
       "equal[mask=zero]#m:=(m,v,v)",
       "expand[mask=pass_through,op=expand]#v:=(m,v,v)",
+      "expand_load[aligned=false,op=expand]#v:=(m,cptr)",
       "expand_load[aligned=true,op=expand]#v:=(m,cptr)",
       "extract[cast=reinterpret]#v:=(v,sImm)->extension:ToExtension",
       "extract_imask#im:=(im,usize)->base:ToBase",
@@ -4277,7 +4315,7 @@
     "public_api_baseline": {
       "path": "coverage/tsl-v1-public-api.json",
       "schema_version": 4,
-      "sha256": "d193ea652a7b02a0fe7b3b7e582e3b4de015fe5179e8b1d7e66f6c8dc5523205",
+      "sha256": "0be5e81530bd5dfd672966a72723d944f0ed84ca7614433ca9552217a0dc5619",
       "exact_declaration_counts": {
         "cpp": 9643,
         "rust": 13151

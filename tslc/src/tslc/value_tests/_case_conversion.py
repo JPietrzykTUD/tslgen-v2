@@ -48,6 +48,7 @@ from tslc.value_tests.model import (
     ValueTestIndex,
     ValueTestInputs,
     ValueTestInvocation,
+    ValueTestMemory,
     ValueTestRepresentation,
     ValueTestTarget,
     ValueTestTargetImaskHarness,
@@ -643,9 +644,18 @@ def differential_fuzz_cases(
                         fuzz_seed=fuzz_seed(function_name),
                         fuzz_iterations=iterations,
                     ),
+                    memory=_store_destination(spec),
                 )
             )
     return emitted
+
+
+def _store_destination(spec: LoweredSpecialization) -> ValueTestMemory | None:
+    """Without the alignment promise, a store goes one lane behind an aligned address."""
+
+    if "ptr" not in spec.param_kinds or dict(spec.axis).get("aligned") != "false":
+        return None
+    return ValueTestMemory(buffer_offset=1)
 
 
 def _sum_order_is_open(spec: LoweredSpecialization) -> bool:
@@ -886,6 +896,7 @@ def differential_cases(
                         else None
                     ),
                 ),
+                memory=_store_destination(spec),
             )
         )
     return emitted

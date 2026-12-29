@@ -184,7 +184,7 @@ def test_fuzz_renderer_guards_memory_behind_a_store() -> None:
     # Both destinations are twice the vector length and compared as a whole.
     assert "int32_t hw_out[16];" in code and "int32_t ref_out[16];" in code
     assert "hw_out[i] = ref_out[i] = static_cast<int32_t>(0x5A);" in code
-    assert "tsl::compress_store<Hw>(hm0, hw_out, " in code
+    assert "tsl::compress_store<Hw>(hm0, hw_out + 0, " in code
     assert "hw_out, ref_out, 16)" in code
 
 
@@ -339,6 +339,13 @@ def test_compacted_stores_run_on_hardware_types(
             assert f"int fuzz_diff_{extension}_compress_store_ui8_aligned_true()" in values
             assert f"int test_diff_{extension}_compress_store_ui8_" in values
             assert f"fn test_diff_{extension}_compress_store_ui8_" in content["rust/tests/values.rs"]
+        # Without the alignment promise, the destination really is unaligned.
+        assert "compress_store<Hw, true>(hm0, hw_out + 0, " in values
+        assert "compress_store<Hw, false>(hm0, hw_out + 1, " in values
+        assert "compress_store<Hw, false>(hm0, hw_out + 0, " not in values
+    rust = content["rust/tests/values.rs"]
+    assert "compress_store::<Hw, false>(hm0, hw_out.0[1..].as_mut_ptr(), " in rust
+    assert "compress_store::<Hw, false>(hm0, hw_out.0[0..].as_mut_ptr(), " not in rust
 
 
 def test_fuzz_bounds_only_counts_with_a_range_precondition(

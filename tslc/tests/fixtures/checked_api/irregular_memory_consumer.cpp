@@ -158,7 +158,7 @@ int check_compacted() {
                   [](std::int32_t lane) { return lane != -7; })) {
     return 2;
   }
-  status = tsl::compress_store_checked<Vec>(
+  status = tsl::compress_store_checked<Vec, true>(
       mask, tsl::span<std::int32_t>{output, 2}, value);
   if (status != tsl::precondition_error::none || output[0] != 11 ||
       output[1] != 13 ||
@@ -168,14 +168,20 @@ int check_compacted() {
   }
 
   tsl::precondition_error error = tsl::precondition_error::none;
-  alignas(32) const std::int32_t packed[8] = {31, 33};
+  alignas(32) const std::int32_t packed[8] = {31, 33, 35};
   (void)tsl::expand_load_checked<Vec>(
       mask, tsl::span<std::int32_t const>{packed, 1}, error);
   if (error != tsl::precondition_error::insufficient_extent) {
     return 4;
   }
-  (void)tsl::expand_load_checked<Vec>(
+  (void)tsl::expand_load_checked<Vec, true>(
       mask, tsl::span<std::int32_t const>{packed + 1, 2}, error);
+  status = tsl::compress_store_checked<Vec>(
+      mask, tsl::span<std::int32_t>{output + 3, 2}, value);
+  if (status != tsl::precondition_error::none || output[2] != -7 ||
+      output[3] != 11 || output[4] != 13 || output[5] != -7) {
+    return 11;
+  }
   if (error != tsl::precondition_error::misaligned) {
     return 5;
   }
@@ -201,6 +207,12 @@ int check_compacted() {
   const auto zero = tsl::expand_load_checked<Vec>(
       inactive, tsl::span<std::int32_t const>{nullptr, 0}, error);
   if (error != tsl::precondition_error::none) {
+  const auto unaligned = tsl::to_array<Vec>(tsl::expand_load_checked<Vec>(
+      mask, tsl::span<std::int32_t const>{packed + 1, 2}, error));
+  if (error != tsl::precondition_error::none || unaligned[1] != 33 ||
+      unaligned[3] != 35) {
+    return 12;
+  }
     return 9;
   }
   const auto zero_lanes = tsl::to_array<Vec>(zero);

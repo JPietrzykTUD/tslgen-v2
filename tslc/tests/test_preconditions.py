@@ -575,7 +575,7 @@ def test_irregular_memory_families_declare_only_honest_checked_contracts(
         *catalog.primitives_named("compress_store", unmasked=False),
         *catalog.primitives_named("expand_load", unmasked=False),
     )
-    assert len(compacted) == 2
+    assert len(compacted) == 4
     assert {
         (
             primitive.memory.addressing,

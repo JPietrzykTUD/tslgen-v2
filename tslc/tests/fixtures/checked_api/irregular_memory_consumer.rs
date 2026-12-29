@@ -105,8 +105,10 @@ fn check_compacted() {
     assert_eq!(output.0, [-7; 8]);
     compress_store_checked::<Vec32, true>(mask, &mut output.0[0..2], value).unwrap();
     assert_eq!(output.0, [11, 13, -7, -7, -7, -7, -7, -7]);
+    compress_store_checked::<Vec32, false>(mask, &mut output.0[3..5], value).unwrap();
+    assert_eq!(output.0, [11, 13, -7, 11, 13, -7, -7, -7]);
 
-    let packed = AlignedI32([31, 33, 0, 0, 0, 0, 0, 0]);
+    let packed = AlignedI32([31, 33, 35, 0, 0, 0, 0, 0]);
     assert!(matches!(
         expand_load_checked::<Vec32, true>(mask, &packed.0[0..1]),
         Err(PreconditionError::InsufficientExtent)
@@ -117,6 +119,8 @@ fn check_compacted() {
     ));
     let expanded = expand_load_checked::<Vec32, true>(mask, &packed.0[0..2]).unwrap();
     assert_eq!(lanes32(expanded), [0, 31, 0, 33, 0, 0, 0, 0]);
+    let expanded = expand_load_checked::<Vec32, false>(mask, &packed.0[1..3]).unwrap();
+    assert_eq!(lanes32(expanded), [0, 33, 0, 35, 0, 0, 0, 0]);
 
     let inactive = mask_false::<Vec32>();
     compress_store_checked::<Vec32, true>(inactive, &mut output.0[1..1], value)

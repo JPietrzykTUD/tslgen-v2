@@ -99,9 +99,9 @@ extensions or LMULs, or stable Rust SVE/RVV.
 ## Stable callable universe
 
 - Scalar types: `si8`, `si16`, `si32`, `si64`, `ui8`, `ui16`, `ui32`, `ui64`, `f32`, `f64`.
-- Primitive callable families: 185.
+- Primitive callable families: 187.
 - Algorithm callable families: 44.
-- Accelerated-core callable families: 177.
+- Accelerated-core callable families: 179.
 - Portable utility callable families: 7.
 - Portable utility names: `allocate`, `allocate_aligned`, `custom_sequence`, `deallocate`, `memory_cp`, `sequence`, `to_ostream`.
 - Fixed-shape signature kinds: `lanes<s>`, `s[]`.
@@ -110,7 +110,7 @@ The exact callable-family records below are projected from
 `coverage/tsl-v1-public-api.json`; generated projects also carry their
 scope-exact backend declaration manifests.
 
-Public-API baseline SHA-256: `d193ea652a7b02a0fe7b3b7e582e3b4de015fe5179e8b1d7e66f6c8dc5523205`.
+Public-API baseline SHA-256: `0be5e81530bd5dfd672966a72723d944f0ed84ca7614433ca9552217a0dc5619`.
 
 ### Primitive callable families
 
@@ -146,6 +146,7 @@ Public-API baseline SHA-256: `d193ea652a7b02a0fe7b3b7e582e3b4de015fe5179e8b1d7e6
 | `blend_add[mask=pass_through]#v:=(m,v,v,v)` | no | no | not yet annotated |
 | `cast[cast=convert]#v:=v->base:ToBase` | no | no | operation, conversion |
 | `compress[mask=zero,op=pack]#v:=(m,v)` | no | no | not yet annotated |
+| `compress_store[aligned=false,op=pack]#void:=(m,ptr,v)` | yes | no | operation, memory |
 | `compress_store[aligned=true,op=pack]#void:=(m,ptr,v)` | yes | no | operation, memory |
 | `concat#v:=(v,v)->extension:ToExtension` | no | no | not yet annotated |
 | `conflict#v:=v` | no | no | not yet annotated |
@@ -162,6 +163,7 @@ Public-API baseline SHA-256: `d193ea652a7b02a0fe7b3b7e582e3b4de015fe5179e8b1d7e6
 | `equal#m:=(v,v)` | no | no | operation |
 | `equal[mask=zero]#m:=(m,v,v)` | no | no | operation |
 | `expand[mask=pass_through,op=expand]#v:=(m,v,v)` | no | no | not yet annotated |
+| `expand_load[aligned=false,op=expand]#v:=(m,cptr)` | yes | no | operation, memory |
 | `expand_load[aligned=true,op=expand]#v:=(m,cptr)` | yes | no | operation, memory |
 | `extract[cast=reinterpret]#v:=(v,sImm)->extension:ToExtension` | no | no | not yet annotated |
 | `extract_imask#im:=(im,usize)->base:ToBase` | no | no | not yet annotated |

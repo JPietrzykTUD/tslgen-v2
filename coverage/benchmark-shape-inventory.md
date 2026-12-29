@@ -56,7 +56,7 @@ applicable**.
 | `v:=(cptr,cptr,sImm)` | 1 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `v:=(cptr,vidx,sImm)` | 2 | 1 | 1 | 1 | 32 | 32 | benchmarked |
 | `v:=(lanes<s>)` | 1 | 0 | 0 | 0 | 0 | 0 | not applicable |
-| `v:=(m,cptr)` | 3 | 0 | 0 | 0 | 0 | 0 | not applicable |
+| `v:=(m,cptr)` | 4 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `v:=(m,cptr,v)` | 2 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `v:=(m,cptr,vidx,v,sImm)` | 1 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `v:=(m,v)` | 4 | 0 | 0 | 0 | 0 | 0 | not applicable |
@@ -82,7 +82,7 @@ applicable**.
 | `v:=s` | 1 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `v:=s[]` | 1 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `v:=v` | 11 | 2 | 24 | 28 | 496 | 496 | benchmarked |
-| `void:=(m,ptr,v)` | 3 | 0 | 0 | 0 | 0 | 0 | not applicable |
+| `void:=(m,ptr,v)` | 4 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `void:=(m,ptr,vidx,v,sImm)` | 1 | 1 | 1 | 1 | 40 | 0 | gap |
 | `void:=(ptr)` | 1 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `void:=(ptr,cptr,s,s)` | 1 | 0 | 0 | 0 | 0 | 0 | not applicable |
@@ -101,15 +101,15 @@ benchmark workload.
 |---|---:|---:|---:|---:|---|
 | masked primitive | 52 | 1 | 40 | 0 | gap |
 | representation-changing result | 16 | 0 | 0 | 0 | not applicable |
-| cross-lane semantics | 20 | 7 | 11155 | 364 | gap |
-| caller-unsafe implementation | 33 | 3 | 112 | 32 | gap |
+| cross-lane semantics | 22 | 7 | 11155 | 364 | gap |
+| caller-unsafe implementation | 35 | 3 | 112 | 32 | gap |
 | compile-time immediate operand | 21 | 6 | 5102 | 221 | gap |
 | lane-list operand | 1 | 0 | 0 | 0 | not applicable |
 | generic SIMD-type parameter | 11 | 5 | 1874 | 32 | gap |
-| boolean attribute axis | 23 | 0 | 0 | 0 | not applicable |
-| sized-vector implementation | 176 | 0 | 0 | 0 | not applicable |
-| scalable-vector implementation | 175 | 6 | 9483 | 517 | gap |
-| opt-in compiler header implementation | 181 | 5 | 11823 | 688 | gap |
+| boolean attribute axis | 25 | 0 | 0 | 0 | not applicable |
+| sized-vector implementation | 178 | 0 | 0 | 0 | not applicable |
+| scalable-vector implementation | 177 | 6 | 9483 | 517 | gap |
+| opt-in compiler header implementation | 183 | 5 | 11823 | 688 | gap |
 
 ## Audit issue counts
 

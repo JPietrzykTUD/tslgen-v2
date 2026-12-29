@@ -1510,6 +1510,52 @@
       "checked_coverage_reason": "source preconditions are available for backend check planning"
     },
     {
+      "id": "{\"attributes\":[[\"aligned\",\"false\"],[\"op\",\"expand\"]],\"name\":\"expand_load\",\"result_target\":[],\"signature\":\"v:=(m,cptr)\"}",
+      "name": "expand_load",
+      "signature": "v:=(m,cptr)",
+      "attributes": {
+        "aligned": "false",
+        "op": "expand"
+      },
+      "result_target": [],
+      "reasons": [
+        "intrinsic",
+        "raw_memory",
+        "raw_pointer"
+      ],
+      "implementation_count": 21,
+      "family": "selected_memory_contract",
+      "checked_source_status": "declared",
+      "preconditions": [
+        "compacted_memory_extent",
+        "selected_memory_alignment"
+      ],
+      "checked_coverage_reason": "source preconditions are available for backend check planning"
+    },
+    {
+      "id": "{\"attributes\":[[\"aligned\",\"false\"],[\"op\",\"pack\"]],\"name\":\"compress_store\",\"result_target\":[],\"signature\":\"void:=(m,ptr,v)\"}",
+      "name": "compress_store",
+      "signature": "void:=(m,ptr,v)",
+      "attributes": {
+        "aligned": "false",
+        "op": "pack"
+      },
+      "result_target": [],
+      "reasons": [
+        "intrinsic",
+        "raw_memory",
+        "raw_pointer"
+      ],
+      "implementation_count": 31,
+      "family": "selected_memory_contract",
+      "checked_source_status": "declared",
+      "preconditions": [
+        "compacted_memory_extent",
+        "selected_memory_alignment"
+      ],
+      "checked_coverage_reason": "source preconditions are available for backend check planning"
+    },
+    {
       "id": "{\"attributes\":[[\"aligned\",\"false\"],[\"packed\",\"false\"]],\"name\":\"load_mask_repr\",\"result_target\":[],\"signature\":\"m:=cptr\"}",
       "name": "load_mask_repr",
       "signature": "m:=cptr",

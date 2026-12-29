@@ -499,8 +499,9 @@ def _append_differential_arguments(
         lines.extend(_store_destinations(case, indent="  "))
     for kind in case.invocation.param_kinds:
         if kind == "ptr":
-            hw_args.append("hw_out")
-            ref_args.append("ref_out")
+            offset = case.memory.buffer_offset if case.memory is not None else 0
+            hw_args.append(f"hw_out + {offset}")
+            ref_args.append(f"ref_out + {offset}")
         elif kind == "v":
             hw_args.append(
                 f"tsl::{differential.from_array_name}<Hw>(hin{vector_index})"
@@ -538,7 +539,7 @@ def _append_differential_arguments(
 
 
 def _store_destinations(case: ValueTestCasePlan, *, indent: str) -> list[str]:
-    """Two equal destinations. The second half of each must survive the store."""
+    """Two equal destinations. Every lane that the store does not cover must survive."""
 
     base = case.base_spelling
     return [
@@ -749,8 +750,9 @@ def _differential_fuzz(case: ValueTestCasePlan) -> str:
             hw_args.append(f"s{position}")
             ref_args.append(f"s{position}")
         elif kind == "ptr":
-            hw_args.append("hw_out")
-            ref_args.append("ref_out")
+            offset = case.memory.buffer_offset if case.memory is not None else 0
+            hw_args.append(f"hw_out + {offset}")
+            ref_args.append(f"ref_out + {offset}")
         else:
             vector_index = vector_index_by_position[position]
             hw_args.append(

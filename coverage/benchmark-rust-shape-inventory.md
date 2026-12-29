@@ -55,7 +55,7 @@ manifest hashes, candidate IDs/body hashes, and policy mapping hashes live in
 | `v:=(cptr,cptr,sImm)` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `v:=(cptr,vidx,sImm)` | 2 | 1 | 1 | 1 | 32 | 0 | 0 | 0 | gap |
 | `v:=(lanes<s>)` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
-| `v:=(m,cptr)` | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
+| `v:=(m,cptr)` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `v:=(m,cptr,v)` | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `v:=(m,cptr,vidx,v,sImm)` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `v:=(m,v)` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
@@ -81,7 +81,7 @@ manifest hashes, candidate IDs/body hashes, and policy mapping hashes live in
 | `v:=s` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `v:=s[]` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `v:=v` | 11 | 2 | 24 | 28 | 496 | 18 | 0 | 18 | gap |
-| `void:=(m,ptr,v)` | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
+| `void:=(m,ptr,v)` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `void:=(m,ptr,vidx,v,sImm)` | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 0 | gap |
 | `void:=(ptr)` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `void:=(ptr,cptr,s,s)` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
@@ -96,14 +96,14 @@ manifest hashes, candidate IDs/body hashes, and policy mapping hashes live in
 |---|---:|---:|---:|---:|---|
 | masked primitive | 52 | 1 | 0 | 0 | gap |
 | representation-changing result | 16 | 0 | 0 | 0 | not applicable |
-| cross-lane semantics | 20 | 7 | 2431 | 16 | gap |
-| caller-unsafe implementation | 33 | 3 | 32 | 0 | gap |
+| cross-lane semantics | 22 | 7 | 2431 | 16 | gap |
+| caller-unsafe implementation | 35 | 3 | 32 | 0 | gap |
 | compile-time immediate operand | 21 | 6 | 752 | 6 | gap |
 | lane-list operand | 1 | 0 | 0 | 0 | not applicable |
 | generic SIMD-type parameter | 11 | 5 | 1650 | 0 | gap |
-| boolean attribute axis | 23 | 0 | 0 | 0 | not applicable |
-| sized-vector implementation | 176 | 0 | 0 | 0 | not applicable |
-| scalable-vector implementation | 175 | 6 | 781 | 12 | gap |
+| boolean attribute axis | 25 | 0 | 0 | 0 | not applicable |
+| sized-vector implementation | 178 | 0 | 0 | 0 | not applicable |
+| scalable-vector implementation | 177 | 6 | 781 | 12 | gap |
 | opt-in compiler header implementation | 0 | 0 | 0 | 0 | not applicable |
 
 ## Audit issue counts

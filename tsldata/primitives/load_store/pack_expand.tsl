@@ -1,4 +1,4 @@
-prim<void:=(m,ptr,v)>[aligned=true, op=pack] compress_store(m, ptr, a):
+prim<void:=(m,ptr,v)>[aligned=*, op=pack] compress_store(m, ptr, a):
   operation store
   operand_roles:
     control_mask m
@@ -13,7 +13,8 @@ prim<void:=(m,ptr,v)>[aligned=true, op=pack] compress_store(m, ptr, a):
   detailed_description """
     Packs mask-selected lanes from the source vector toward the beginning of the
     output memory region. Lanes whose mask bit is inactive are skipped and do
-    not reserve memory slots.
+    not reserve memory slots. The `aligned` attribute selects whether the pointer
+    is promised to satisfy the selected vector alignment.
     """
   semantics """
     input: mask m, pointer ptr, register a
@@ -435,7 +436,7 @@ prim<void:=(m,ptr,v)>[aligned=true, op=pack] compress_store(m, ptr, a):
             var<const_infer>(packed, intrin<vcompress, build[infix="vm", infix_sep="_"]>(a, m, value(vector::runtime_length)));
             intrin<vse64, build[infix="v", infix_sep="_"]>(ptr, packed, count);
           """
-prim<v:=(m,cptr)>[aligned=true, op=expand] expand_load(m, ptr):
+prim<v:=(m,cptr)>[aligned=*, op=expand] expand_load(m, ptr):
   operation load
   operand_roles:
     control_mask m
@@ -449,7 +450,8 @@ prim<v:=(m,cptr)>[aligned=true, op=expand] expand_load(m, ptr):
   detailed_description """
     Expands compact memory data into mask-selected lanes of a vector. Active
     lanes consume the next contiguous memory value, while inactive lanes become
-    zero.
+    zero. The `aligned` attribute selects whether the pointer is promised to
+    satisfy the selected vector alignment.
     """
   semantics """
     input: mask m, const pointer ptr

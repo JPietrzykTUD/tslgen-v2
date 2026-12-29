@@ -427,7 +427,7 @@ def _append_differential_arguments(
     mask_index = 0
     scalar_index = 0
     if "ptr" in case.invocation.param_kinds:
-        # Two equal destinations. The second half of each must survive the store.
+        # Two equal destinations. Every lane that the store does not cover must survive.
         canary = rust_literal("90", case.type_tag)
         buffer = f"[{case.base_spelling}; {2 * case.lanes}]"
         lines.extend(
@@ -440,8 +440,9 @@ def _append_differential_arguments(
         )
     for kind in case.invocation.param_kinds:
         if kind == "ptr":
-            hw_args.append("hw_out.0.as_mut_ptr()")
-            ref_args.append("ref_out.0.as_mut_ptr()")
+            offset = case.memory.buffer_offset if case.memory is not None else 0
+            hw_args.append(f"hw_out.0[{offset}..].as_mut_ptr()")
+            ref_args.append(f"ref_out.0[{offset}..].as_mut_ptr()")
         elif kind == "v":
             hw_args.append(f"{from_array}::<Hw>(&hin{vector_index})")
             ref_args.append(f"r{vector_index}")
