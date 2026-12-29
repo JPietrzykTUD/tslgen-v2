@@ -333,6 +333,11 @@ def _write_policy_crate(
         _CONSUMER_SOURCE,
         encoding="utf-8",
     )
+    with (crate / "Cargo.toml").open("a", encoding="utf-8") as manifest:
+        manifest.write(
+            '\n[[example]]\nname = "selection_probe"\n'
+            'path = "examples/selection_probe.rs"\n'
+        )
     return crate
 
 
@@ -340,10 +345,12 @@ def _rust_trait_function(
     assembly: str,
     trait_name: str,
 ) -> tuple[str, tuple[str, ...]]:
+    name = re.escape(trait_name)
+    # Rust 1.89 and current versions spell `<Simd<i8, Sse> as Trait>::apply` differently.
     symbol_match = re.search(
-        r"(?P<symbol>_ZN[^\s,\"]*Simd\$LT\$i8\$C\$[^\s,\"]*"
-        r"Sse\$GT\$\$u20\$as\$u20\$[^\s,\"]*"
-        rf"primitives\.\.{re.escape(trait_name)}\$GT\$5apply[^\s,\"]*)",
+        r"(?P<symbol>_ZN[\w$.]*Simd\$LT\$i8\$C\$[\w$.]*Sse\$GT\$\$u20\$as\$u20\$[\w$.]*"
+        rf"primitives\.\.{name}\$GT\$5apply[\w$.]*"
+        rf"|_RN\w*4Simda\w*3Sse\w*\d{name}5apply\w*)",
         assembly,
     )
     assert symbol_match is not None
@@ -355,11 +362,10 @@ def _rust_trait_function(
         label = f"{symbol}:"
         start = assembly.find(label)
         if start >= 0:
-            end = assembly.find(".Lfunc_end", start)
-            assert end >= 0
-            return assembly[start:end], tuple(aliases)
+            return _function_text(assembly, start), tuple(aliases)
         alias = re.search(
-            rf"(?m)^\s*\.set\s+{re.escape(symbol)},\s*(?P<target>\S+)\s*$",
+            rf"(?m)^\s*(?:\.set\s+{re.escape(symbol)},|{re.escape(symbol)}\s*=)"
+            r"\s*(?P<target>\S+)\s*$",
             assembly,
         )
         assert alias is not None, f"no body or alias for selected Rust symbol {symbol}"
@@ -368,10 +374,15 @@ def _rust_trait_function(
     raise AssertionError("cycle in generated Rust assembly aliases")
 
 
+def _function_text(assembly: str, start: int) -> str:
+    # Directives such as `.prefalign` name the end label before the function's code.
+    end = re.compile(r"^\.Lfunc_end\d+:", re.MULTILINE).search(assembly, start)
+    assert end is not None
+    return assembly[start : end.start()]
+
+
 def _ordinary_mul_function(assembly: str) -> str:
-    start = assembly.index("ordinary_mul:")
-    end = assembly.index(".Lfunc_end", start)
-    return assembly[start:end]
+    return _function_text(assembly, assembly.index("ordinary_mul:"))
 
 
 def _optimized_mul_function(
@@ -398,7 +409,7 @@ def _optimized_mul_function(
     )
     assert consumer_build.returncode == 0, consumer_build.stderr
     consumer_assembly_files = sorted(
-        (crate / "target" / "release" / "examples").glob("selection_probe-*.s"),
+        (crate / "target" / "release").rglob("selection_probe*.s"),
         key=lambda path: path.stat().st_mtime_ns,
         reverse=True,
     )
@@ -418,8 +429,12 @@ def _optimized_mul_function(
     )
     assert selected_trait in consumer_function
     assert unselected_trait not in consumer_function
-    assert "primitives..MulImpl$GT$5apply" not in consumer_function
-    assert not re.search(r"(?m)^\s*j[a-z]+\s", consumer_function)
+    assert not re.search(
+        r"primitives(?:\.\.|\w*\d)MulImpl(?:\$GT\$)?5apply", consumer_function
+    )
+    # The only jump may be the call of the selected function itself.
+    jumps = re.findall(r"(?m)^\s*j[a-z]+\s+(\S+)", consumer_function)
+    assert all(selected_trait in target for target in jumps)
 
     completed = _run(
         (
@@ -436,7 +451,7 @@ def _optimized_mul_function(
     )
     assert completed.returncode == 0, completed.stderr
     assembly_files = sorted(
-        (crate / "target" / "release" / "deps").glob("tsl-*.s"),
+        (crate / "target" / "release").rglob("tsl*.s"),
         key=lambda path: path.stat().st_size,
         reverse=True,
     )
@@ -501,12 +516,13 @@ def test_generated_rust_default_and_forced_selection_are_static_and_correct(
 
     functions: dict[str, tuple[str, tuple[str, ...], str]] = {}
     for candidate, crate in crates:
-        common = (
-            "--no-default-features",
-            "--features",
-            "value_tests",
+        environment = os.environ.copy()
+        environment["RUSTFLAGS"] = "--cfg tsl_value_tests"
+        values = _run(
+            ("cargo", "test", "--no-default-features", "--test", "values"),
+            cwd=crate,
+            environment=environment,
         )
-        values = _run(("cargo", "test", *common, "--test", "values"), cwd=crate)
         assert values.returncode == 0, values.stderr
         consumer = _run(
             (

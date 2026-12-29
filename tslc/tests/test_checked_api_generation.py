@@ -1948,7 +1948,7 @@ def test_optimized_rust_unchecked_division_has_no_zero_validation_path(
     )
     assert completed.returncode == 0, completed.stderr
     ir_files = sorted(
-        (target_dir / "release" / "deps").glob("division_rust_codegen-*.ll")
+        (target_dir / "release").rglob("division_rust_codegen*.ll")
     )
     assert ir_files
     ir = ir_files[0].read_text(encoding="utf-8")
@@ -2336,7 +2336,7 @@ def test_unchecked_rust_memory_codegen_has_no_extent_or_alignment_branch(
     )
     assert completed.returncode == 0, completed.stderr
     ir_files = sorted(
-        (target_dir / "release" / "deps").glob("memory_rust_codegen-*.ll")
+        (target_dir / "release").rglob("memory_rust_codegen*.ll")
     )
     assert ir_files
     ir = ir_files[0].read_text(encoding="utf-8")

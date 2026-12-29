@@ -720,6 +720,13 @@ def _rust_policy_environment(
     }
 
 
+def _function_text(assembly: str, start: int) -> str:
+    # Directives such as `.prefalign` name the end label before the function's code.
+    end = re.compile(r"^\.Lfunc_end\d+:", re.MULTILINE).search(assembly, start)
+    assert end is not None
+    return assembly[start : end.start()]
+
+
 def _assert_gnu_linux_hot_loop(
     crate: Path,
     common: tuple[str, ...],
@@ -741,7 +748,7 @@ def _assert_gnu_linux_hot_loop(
     )
     assert assembly.returncode == 0, assembly.stderr
     assembly_files = sorted(
-        (crate / "target" / "release" / "deps").glob("tsl-*.s"),
+        (crate / "target" / "release").rglob("tsl*.s"),
         key=lambda path: path.stat().st_mtime_ns,
         reverse=True,
     )
@@ -756,9 +763,7 @@ def _assert_gnu_linux_hot_loop(
             break
     else:
         pytest.fail("generated assembly does not contain the benchmark hot loop")
-    function = assembly_text[
-        marker.start() : assembly_text.index(".Lfunc_end", marker.start())
-    ]
+    function = _function_text(assembly_text, marker.start())
     candidate_branch = re.search(
         r"(?:test|cmp)[bwlq][^\n]*\n\s+j(?:e|ne)\s+(\.LBB\d+_\d+)",
         function,
@@ -791,7 +796,7 @@ def _assert_gnu_linux_immediate_hot_loop(
     )
     assert assembly.returncode == 0, assembly.stderr
     assembly_files = sorted(
-        (crate / "target" / "release" / "deps").glob("tsl-*.s"),
+        (crate / "target" / "release").rglob("tsl*.s"),
         key=lambda path: path.stat().st_mtime_ns,
         reverse=True,
     )
@@ -806,9 +811,7 @@ def _assert_gnu_linux_immediate_hot_loop(
             break
     else:
         pytest.fail("generated assembly does not contain the immediate hot loop")
-    function = assembly_text[
-        marker.start() : assembly_text.index(".Lfunc_end", marker.start())
-    ]
+    function = _function_text(assembly_text, marker.start())
     candidate_branch = re.search(
         r"(?:test|cmp)[bwlq][^\n]*\n\s+j(?:e|ne)\s+(\.LBB\d+_\d+)",
         function,
@@ -846,7 +849,7 @@ def _assert_gnu_linux_avx2_reduction_hot_loop(
     )
     assert assembly.returncode == 0, assembly.stderr
     assembly_files = sorted(
-        (crate / "target" / "release" / "deps").glob("tsl-*.s"),
+        (crate / "target" / "release").rglob("tsl*.s"),
         key=lambda path: path.stat().st_mtime_ns,
         reverse=True,
     )
@@ -862,12 +865,11 @@ def _assert_gnu_linux_avx2_reduction_hot_loop(
             break
     else:
         pytest.fail("generated assembly does not contain the AVX2 reduction hot loop")
-    hot_loop = assembly_text[
-        marker.start() : assembly_text.index(".Lfunc_end", marker.start())
-    ]
+    hot_loop = _function_text(assembly_text, marker.start())
     assert hot_loop.count("vpaddd") >= 6
-    assert "vpshufd\t$78" in hot_loop
-    assert "vpshufd\t$238" in hot_loop
+    # Both candidates move the upper half down. The compiler picks the constant, because the
+    # lanes above do not matter.
+    assert len(re.findall(r"vpshufd\t\$(?:78|238),", hot_loop)) >= 2
     assert not re.search(r"callq[^\n]*(?:Hadd|invoke_)", hot_loop)
 
 
