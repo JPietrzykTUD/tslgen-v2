@@ -37,5 +37,10 @@ The trial added the compile mode `rvv_vlen256_lmulf2` to the machine profile `rv
 
 - 64-bit types have no half register on RISC-V, so `fixed<2>` stays missing.
 - `rvv1024m1` still has no `fixed<16>`, and the variable-length `rvv` has no `fixed<N>` at all.
-- So `native` is no safe replacement for a missing `fixed<N>`. The user guide should say so and show the check of the
-  lane count.
+- So `native` is no safe replacement for a missing `fixed<N>`, but `generic<N>` is: it has exactly N lanes in every build.
+  With 16 lanes it gave the right result on `avx2`, `neon`, `rvv256m1`, `rvv1024m1` and on `rvv` with 128, 256 and 1,024
+  bits. It is plain code that the compiler has to turn into vector code. For one 16-byte comparison on `rvv256m1` that
+  was 22 to 36 instructions with GCC 15 and 141 with Clang 21, against 8 by hand. The time was not measured. The user
+  guide should say all this.
+- `to_integral` gives a mask and no number on RISC-V. Code that wants the 16 results as bits also needs that rc.4 change,
+  not only `fixed<16>`.
