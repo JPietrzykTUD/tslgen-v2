@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+from dataclasses import dataclass
+
 from tslc.backend.rust_api_arms import (
     RustCuratedMethodImplementationArm,
     RustCuratedMethodKind,
@@ -34,8 +37,9 @@ from tslc.backend.rust_facade_public_declarations import (
 )
 from tslc.compiler_assets import RenderAssets
 from tslc.render.rust_facade_common import (
+    UNCONDITIONAL_CFG,
+    FacadeItem,
     arm_selection_cfg as _arm_selection_cfg,
-    cfg_attribute as _cfg_attribute,
     lower_call_expression as _lower_call_expression,
     native_selection_cfg as _native_selection_cfg,
     selection_cfg as _selection_cfg,
@@ -43,97 +47,153 @@ from tslc.render.rust_facade_common import (
 from tslc.render.rust_facade_comprehensive import render_comprehensive_facade
 
 
-def rust_facade_module(plan: RustFacadePlan, assets: RenderAssets) -> str:
-    """Render opaque logical values without reopening lowered specializations."""
+@dataclass(frozen=True, slots=True)
+class RustFacadeSelectionModule:
+    """Facade implementations that one target selection shares."""
+
+    name: str
+    source: str
+
+
+@dataclass(frozen=True, slots=True)
+class RustFacadeSources:
+    module: str
+    selection_modules: tuple[RustFacadeSelectionModule, ...]
+
+
+def rust_facade_sources(
+    plan: RustFacadePlan, assets: RenderAssets
+) -> RustFacadeSources:
+    """Render opaque logical values without reopening lowered specializations.
+
+    A target selection is a condition of many kilobytes that thousands of items share, so each
+    selection gets one module that states it once.
+    """
 
     comprehensive = render_comprehensive_facade(plan)
-    return assets.fill(
+    items_by_hole = {
+        "representation_impls": _representation_impls(plan),
+        "facade_impls": _facade_impls(plan),
+        "conversion_pair_impls": _conversion_pair_impls(plan),
+        "comprehensive_private_impls": comprehensive.private_impls,
+        "element_impls": _element_impls(plan),
+        "curated_impls": _curated_impls(plan),
+        "operator_impls": _operator_impls(plan),
+        "bit_conversion_impls": _bit_conversion_impls(plan),
+    }
+    sources_by_cfg: dict[str, list[str]] = {}
+    for items in items_by_hole.values():
+        for item in items:
+            if item.cfg != UNCONDITIONAL_CFG:
+                sources_by_cfg.setdefault(item.cfg, []).append(item.source)
+    names_by_cfg = {
+        cfg: f"selection_{index:02d}" for index, cfg in enumerate(sources_by_cfg)
+    }
+    module = assets.fill(
         "rust_facade.rs.tmpl",
         **rust_facade_type_declaration_holes(),
         **rust_facade_core_declaration_holes(),
+        **{
+            hole: _unconditional_sources(items)
+            for hole, items in items_by_hole.items()
+        },
+        selection_modules="\n\n".join(
+            f"#[cfg({cfg})]\nmod {name};" for cfg, name in names_by_cfg.items()
+        ),
         comprehensive_private_traits=comprehensive.private_traits,
-        comprehensive_private_impls=comprehensive.private_impls,
         comprehensive_items=comprehensive.public_items,
-        representation_impls=_representation_impls(plan),
-        facade_impls=_facade_impls(plan),
-        conversion_pair_impls=_conversion_pair_impls(plan),
         conversion_methods=_conversion_methods(plan),
-        element_impls=_element_impls(plan),
         array_from_impls=_array_from_impls(plan),
-        curated_impls=_curated_impls(plan),
-        operator_impls=_operator_impls(plan),
-        bit_conversion_impls=_bit_conversion_impls(plan),
+    )
+    return RustFacadeSources(
+        module=module,
+        selection_modules=tuple(
+            RustFacadeSelectionModule(
+                name=names_by_cfg[cfg],
+                source=assets.fill(
+                    "rust_facade_selection.rs.tmpl", items="\n\n".join(sources)
+                ),
+            )
+            for cfg, sources in sources_by_cfg.items()
+        ),
     )
 
 
-def _representation_impls(plan: RustFacadePlan) -> str:
-    blocks = []
-    for shape in plan.shapes:
-        for representation in shape.representations:
-            descriptor = representation.vector_descriptor
-            blocks.append(
-                "\n".join(
-                    (
-                        _cfg_attribute(_selection_cfg(representation)),
-                        f"impl private::Representation<{shape.lanes}> "
-                        f"for {shape.base_spelling} {{",
-                        "    type Vector = "
-                        f"<{descriptor} as crate::tsl_core::SimdVector>::RegisterType;",
-                        "    type Mask = "
-                        f"<{descriptor} as crate::tsl_core::SimdVector>::MaskType;",
-                        "}",
-                    )
-                )
-            )
-    return "\n\n".join(blocks)
+def _unconditional_sources(items: Iterable[FacadeItem]) -> str:
+    return "\n\n".join(
+        item.source for item in items if item.cfg == UNCONDITIONAL_CFG
+    )
 
 
-def _element_impls(plan: RustFacadePlan) -> str:
-    blocks = []
-    for alias in plan.native_aliases:
-        for selection in alias.selections:
-            blocks.append(_element_impl(alias, selection))
-    return "\n\n".join(blocks)
+def _representation_impls(plan: RustFacadePlan) -> tuple[FacadeItem, ...]:
+    return tuple(
+        _representation_impl(shape, representation)
+        for shape in plan.shapes
+        for representation in shape.representations
+    )
+
+
+def _representation_impl(
+    shape: RustFacadeShape,
+    representation: RustFacadeRepresentation,
+) -> FacadeItem:
+    descriptor = representation.vector_descriptor
+    source = "\n".join(
+        (
+            f"impl private::Representation<{shape.lanes}> "
+            f"for {shape.base_spelling} {{",
+            "    type Vector = "
+            f"<{descriptor} as crate::tsl_core::SimdVector>::RegisterType;",
+            "    type Mask = "
+            f"<{descriptor} as crate::tsl_core::SimdVector>::MaskType;",
+            "}",
+        )
+    )
+    return FacadeItem(source, _selection_cfg(representation))
+
+
+def _element_impls(plan: RustFacadePlan) -> tuple[FacadeItem, ...]:
+    return tuple(
+        _element_impl(alias, selection)
+        for alias in plan.native_aliases
+        for selection in alias.selections
+    )
 
 
 def _element_impl(
     alias: RustNativeAlias,
     selection: RustNativeAliasSelection,
-) -> str:
+) -> FacadeItem:
     cfg = _native_selection_cfg(selection)
     vector = f"Simd<{alias.base_spelling}, {selection.lanes}>"
     mask = f"Mask<{alias.base_spelling}, {selection.lanes}>"
-    return "\n".join(
+    source = "\n".join(
         (
-            _cfg_attribute(cfg),
             f"impl private::SealedElement for {alias.base_spelling} {{}}",
-            _cfg_attribute(cfg),
             f"impl SimdElement for {alias.base_spelling} {{",
             f"    type NativeSimd = {vector};",
             f"    type NativeMask = {mask};",
             "}",
         )
     )
+    return FacadeItem(source, cfg)
 
 
-def _facade_impls(plan: RustFacadePlan) -> str:
-    return "\n\n".join(
-        _facade_impl(arm) for arm in plan.core_implementation_arms
-    )
+def _facade_impls(plan: RustFacadePlan) -> tuple[FacadeItem, ...]:
+    return tuple(_facade_impl(arm) for arm in plan.core_implementation_arms)
 
 
 def _facade_impl(
     arm: RustFacadeCoreImplementationArm,
-) -> str:
+) -> FacadeItem:
     shape = arm.shape
     calls = {item.role: item.call for item in arm.calls}
 
     def invoke(name: str) -> str:
         return _lower_call_expression(calls[name])
 
-    return "\n".join(
+    source = "\n".join(
         (
-            _cfg_attribute(_arm_selection_cfg(arm.selection)),
             f"impl private::FacadeOps<{shape.lanes}> for {shape.base_spelling} {{",
             "    #[inline]",
             "    fn vector_splat(value: Self) -> Self::Vector {",
@@ -249,6 +309,7 @@ def _facade_impl(
             "}",
         )
     )
+    return FacadeItem(source, _arm_selection_cfg(arm.selection))
 
 
 def _conversion_methods(plan: RustFacadePlan) -> str:
@@ -274,8 +335,8 @@ def _conversion_methods(plan: RustFacadePlan) -> str:
     )
 
 
-def _conversion_pair_impls(plan: RustFacadePlan) -> str:
-    return "\n\n".join(
+def _conversion_pair_impls(plan: RustFacadePlan) -> tuple[FacadeItem, ...]:
+    return tuple(
         _conversion_pair_impl(method, arm)
         for method in plan.curated_methods
         if method.kind is RustCuratedMethodKind.NUMERIC_CAST
@@ -286,24 +347,23 @@ def _conversion_pair_impls(plan: RustFacadePlan) -> str:
 def _conversion_pair_impl(
     method: RustCuratedMethod,
     arm: RustFacadeConversionImplementationArm,
-) -> str:
-    source = arm.source_shape
-    target = arm.target_shape
+) -> FacadeItem:
+    source_shape = arm.source_shape
+    target_shape = arm.target_shape
     call = _lower_call_expression(arm.call)
     if method.lower_call_unsafe:
         call = f"unsafe {{ {call} }}"
-    return "\n".join(
+    source = "\n".join(
         (
-            _cfg_attribute(_arm_selection_cfg(arm.selection)),
             (
-                f"impl private::ConvertTo<{target.base_spelling}, "
-                f"{source.lanes}> for {source.base_spelling} {{"
+                f"impl private::ConvertTo<{target_shape.base_spelling}, "
+                f"{source_shape.lanes}> for {source_shape.base_spelling} {{"
             ),
             "    #[inline]",
             (
                 "    fn convert(value: Self::Vector) -> "
-                f"<{target.base_spelling} as "
-                f"private::Representation<{source.lanes}>>::Vector {{"
+                f"<{target_shape.base_spelling} as "
+                f"private::Representation<{source_shape.lanes}>>::Vector {{"
             ),
             *(
                 (
@@ -318,35 +378,36 @@ def _conversion_pair_impl(
             "}",
         )
     )
+    return FacadeItem(source, _arm_selection_cfg(arm.selection))
 
 
-def _curated_impls(plan: RustFacadePlan) -> str:
-    blocks = [
-        _curated_method_impl(method, arm)
-        for method in plan.curated_methods
-        for arm in method.implementation_arms
-    ]
-    blocks.extend(
-        block
-        for implementation in plan.equality_implementations
-        for block in _equality_impls(implementation)
+def _curated_impls(plan: RustFacadePlan) -> tuple[FacadeItem, ...]:
+    return (
+        *(
+            _curated_method_impl(method, arm)
+            for method in plan.curated_methods
+            for arm in method.implementation_arms
+        ),
+        *(
+            FacadeItem(block)
+            for implementation in plan.equality_implementations
+            for block in _equality_impls(implementation)
+        ),
     )
-    return "\n\n".join(blocks)
 
 
 def _curated_method_impl(
     method: RustCuratedMethod,
     arm: RustCuratedMethodImplementationArm,
-) -> str:
+) -> FacadeItem:
     shape = arm.shape
     vector = f"Simd<{shape.base_spelling}, {shape.lanes}>"
     mask = f"Mask<{shape.base_spelling}, {shape.lanes}>"
     call = _lower_call_expression(arm.call)
     declaration = rust_curated_method_declaration(method, arm)
     if method.kind is RustCuratedMethodKind.SELECTION:
-        return "\n".join(
+        source = "\n".join(
             (
-                _cfg_attribute(_arm_selection_cfg(arm.selection)),
                 f"impl {mask} {{",
                 "    /// Selects `true_values` on active lanes.",
                 *(_indent(attribute, 4) for attribute in declaration.attributes),
@@ -358,9 +419,9 @@ def _curated_method_impl(
                 "}",
             )
         )
-    return "\n".join(
+        return FacadeItem(source, _arm_selection_cfg(arm.selection))
+    source = "\n".join(
         (
-            _cfg_attribute(_arm_selection_cfg(arm.selection)),
             f"impl {vector} {{",
             "    /// Compares corresponding lanes.",
             *(_indent(attribute, 4) for attribute in declaration.attributes),
@@ -372,6 +433,7 @@ def _curated_method_impl(
             "}",
         )
     )
+    return FacadeItem(source, _arm_selection_cfg(arm.selection))
 
 
 def _equality_impls(
@@ -398,22 +460,23 @@ def _equality_impls(
     )
 
 
-def _operator_impls(plan: RustFacadePlan) -> str:
-    blocks = [
-        block
-        for trait in plan.trait_implementations
-        if trait.generic_mask_implementation is not None
-        for block in _generic_mask_operator_blocks(
-            trait.generic_mask_implementation
-        )
-    ]
-    blocks.extend(
-        block
-        for trait in plan.trait_implementations
-        for implementation in trait.implementations
-        for block in _operator_implementation_blocks(implementation)
+def _operator_impls(plan: RustFacadePlan) -> tuple[FacadeItem, ...]:
+    return (
+        *(
+            FacadeItem(block)
+            for trait in plan.trait_implementations
+            if trait.generic_mask_implementation is not None
+            for block in _generic_mask_operator_blocks(
+                trait.generic_mask_implementation
+            )
+        ),
+        *(
+            item
+            for trait in plan.trait_implementations
+            for implementation in trait.implementations
+            for item in _operator_implementation_items(implementation)
+        ),
     )
-    return "\n\n".join(blocks)
 
 
 def _generic_mask_operator_blocks(
@@ -563,20 +626,20 @@ def _generic_mask_assignment_operator(
     )
 
 
-def _operator_implementation_blocks(
+def _operator_implementation_items(
     implementation: RustFacadeOperatorImplementation,
-) -> tuple[str, ...]:
+) -> tuple[FacadeItem, ...]:
     return (
         *(
             _canonical_operator_impl(implementation, arm)
             for arm in implementation.canonical_arms
         ),
         *(
-            _forwarding_operator_impl(implementation, arm)
+            FacadeItem(_forwarding_operator_impl(implementation, arm))
             for arm in implementation.forwarding_arms
         ),
         *(
-            _assignment_operator_impl(implementation, arm)
+            FacadeItem(_assignment_operator_impl(implementation, arm))
             for arm in implementation.assignment_arms
         ),
     )
@@ -585,7 +648,7 @@ def _operator_implementation_blocks(
 def _canonical_operator_impl(
     implementation: RustFacadeOperatorImplementation,
     arm: RustFacadeCanonicalOperatorArm,
-) -> str:
+) -> FacadeItem:
     value_type = _operator_value_type(implementation)
     trait_use = (
         implementation.trait_path
@@ -606,9 +669,8 @@ def _canonical_operator_impl(
             f"    fn {implementation.method_name}"
             f"(self, rhs: {implementation.rhs_type}) -> Self::Output {{"
         )
-    return "\n".join(
+    source = "\n".join(
         (
-            _cfg_attribute(_arm_selection_cfg(arm.selection)),
             f"impl {trait_use} for {value_type} {{",
             "    type Output = Self;",
             "",
@@ -622,6 +684,7 @@ def _canonical_operator_impl(
             "}",
         )
     )
+    return FacadeItem(source, _arm_selection_cfg(arm.selection))
 
 
 def _forwarding_operator_impl(
@@ -722,8 +785,8 @@ def _operator_value_type(
     return f"{owner}<{shape.base_spelling}, {shape.lanes}>"
 
 
-def _bit_conversion_impls(plan: RustFacadePlan) -> str:
-    return "\n\n".join(
+def _bit_conversion_impls(plan: RustFacadePlan) -> tuple[FacadeItem, ...]:
+    return tuple(
         _bit_method_impl(arm)
         for conversion in plan.bit_conversions
         for arm in conversion.implementation_arms
@@ -732,16 +795,15 @@ def _bit_conversion_impls(plan: RustFacadePlan) -> str:
 
 def _bit_method_impl(
     arm: RustFacadeBitConversionImplementationArm,
-) -> str:
+) -> FacadeItem:
     float_shape = arm.float_shape
     bits_shape = arm.bits_shape
     float_vector = f"Simd<{float_shape.base_spelling}, {float_shape.lanes}>"
     bits_vector = f"Simd<{bits_shape.base_spelling}, {bits_shape.lanes}>"
     to_bits = arm.direction is RustFacadeBitConversionDirection.TO_BITS
     declaration = rust_bit_conversion_declaration(arm)
-    return "\n".join(
+    source = "\n".join(
         (
-            _cfg_attribute(_arm_selection_cfg(arm.conversion.selection)),
             f"impl {float_vector} {{",
             "    /// Reinterprets the same-width lane bit patterns.",
             *(_indent(attribute, 4) for attribute in declaration.attributes),
@@ -757,6 +819,7 @@ def _bit_method_impl(
             "}",
         )
     )
+    return FacadeItem(source, _arm_selection_cfg(arm.conversion.selection))
 
 
 def _array_from_impls(plan: RustFacadePlan) -> str:
@@ -798,4 +861,8 @@ def _indent(text: str, spaces: int) -> str:
     return "\n".join(f"{prefix}{line}" if line else "" for line in text.splitlines())
 
 
-__all__ = ("rust_facade_module",)
+__all__ = (
+    "RustFacadeSelectionModule",
+    "RustFacadeSources",
+    "rust_facade_sources",
+)

@@ -766,6 +766,9 @@ candidate, comprehensive, curated, and surface planners under `backend/rust_api_
 Rust facade checked-condition translation remains in
 [backend/rust_facade_checked.py](src/tslc/backend/rust_facade_checked.py); the
 renderer receives those finalized backend facts and only formats public items.
+A target selection is a long `cfg` condition that thousands of facade items
+share, so `tsl_facade.rs` states each selection once, on a private module
+`tsl_facade/selection_NN.rs` that holds its items.
 Primitive-call lowering records callee identities, source-located typed
 precondition dispositions, and the necessary local Rust unsafe boundary.
 Catalog validation and transitive closure reject or retain unresolved proof
