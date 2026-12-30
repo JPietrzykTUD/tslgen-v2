@@ -141,6 +141,34 @@ prove allocation provenance, object lifetime, layout, capacity, overlap, or
 concurrency. The generated reference and checked-API census state each omission
 rather than offering a partial check under a reassuring name.
 
+## Lane counts in C++
+
+`tsl::dataparallel::simd_for_t<Policy, T>` selects the vector type. The policy
+decides how many lanes it has:
+
+| Policy | Lanes | Where it exists |
+| --- | --- | --- |
+| `native` | As many as the preferred register of the build | Every build |
+| `fixed<N>` | Exactly N, in one hardware register | Only where the build has such a register. `fixed<1>` is a scalar and always exists |
+| `generic<N>` | Exactly N, in an array | Every build. `N * sizeof(T)` must be a multiple of 16 |
+
+`native` is not a replacement for a missing `fixed<N>`. It may have more lanes,
+and then a load reads past the end of an N-element buffer. For example, the
+`rvv512m2` profile has no `fixed<16>` for bytes, and its `native` has 64 lanes.
+Fall back to `generic<N>` instead:
+
+```cpp
+namespace dp = tsl::dataparallel;
+
+template <std::size_t N, class T, class = void>
+struct exactly { using type = dp::simd_for_t<dp::generic<N>, T>; };
+
+template <std::size_t N, class T>
+struct exactly<N, T, std::void_t<dp::simd_for_t<dp::fixed<N>, T>>> {
+    using type = dp::simd_for_t<dp::fixed<N>, T>;
+};
+```
+
 ## Scalable shapes
 
 Runtime-scalable `sve` and `rvv` derive lane counts from the active vector type;
@@ -156,6 +184,19 @@ operations that require a distinct smaller or larger same-family register have
 no applicable type pair in that profile. Base-width
 integral-mask extraction/insertion remains available and rebuilds the native
 predicate through reviewed semantic fallback code.
+
+A build with a fixed SVE or RVV length needs a processor with exactly that
+vector length. On any other, the program gives wrong results or crashes, and
+nothing warns about it. A program that may meet another processor should check
+the length first. `svcntb()` and `__riscv_vlenb()` cannot do this, because
+the compiler may replace them by the length of the build. These instructions
+ask the processor:
+
+```cpp
+unsigned long bytes;
+__asm__ volatile("csrr %0, vlenb" : "=r"(bytes));  // RISC-V, 32 for the VLEN 256 profiles
+__asm__ volatile("rdvl %0, #1" : "=r"(bytes));     // SVE, 32 for sve256
+```
 
 The exact excluded callable identities and edge scalar types are generated in
 the [support contract](tsl-v1-support.md). QEMU multi-vector-length correctness

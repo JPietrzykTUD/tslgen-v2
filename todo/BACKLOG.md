@@ -7,7 +7,9 @@ The order was agreed on 29 December 2026. The rule behind it: what changes users
 
 ## Waits for a decision
 
-Nothing at the moment.
+| Item | Note |
+| --- | --- |
+| Should the library offer a function that checks the vector length? | The user guide now warns that a build with a fixed SVE or RISC-V length needs a processor with exactly that length, and shows how to ask the processor. The obvious way, `svcntb()` or `__riscv_vlenb()`, gives the length of the build and not of the processor. A check that runs by itself at program start would break programs that hold several builds and choose one at run time |
 
 ## Waits for a machine
 
@@ -25,8 +27,6 @@ Nothing at the moment.
 | Split the longest CI job (all Rust versions of the library together) | It takes 1 hour 41 minutes on our machine, 80 to 84 of the 120 allowed minutes on GitHub, and decides how long a full run takes; the other jobs run side by side. It also prints nothing until it ends, so a hang looks like progress: print a line per processor version |
 | Less memory for generating the documentation reference | A GitHub runner has 16 GB. The generator needs 10.6 GB for all 54 profile builds and `rustfmt` 10.2 GB for the combined Rust crate, where one file has 415 MB. Together they ran out of memory before rc.3, so formatting is now a step of its own. Split that file, or generate the two languages one after the other |
 | Smaller documentation package | In rc.3 it unpacks to 2.1 GB (rc.2: 1.0 GB). One page, the source view of the combined Rust crate, has 1.95 GB (rc.2: 0.85 GB), because that file is now really formatted: 16.4 million lines instead of 0.6 million. It is also on the website, where GitHub allows 1 GB in total. Leave the source view of this file out |
-| Say in the user guide that `native` is no safe replacement for a missing `fixed<N>`, and explain `generic<N>`, which has N lanes in every build | A user's fallback read 16 bytes past a 16-byte array on RISC-V with 256 bits |
-| Say clearly in the user guide that a build with a fixed vector length needs a processor with exactly that length, and consider a check at program start | On the RISC-V board, `rvv1024m1` on a 256-bit core gave wrong values and then crashed. The guide does not warn |
 
 ## rc.5
 
