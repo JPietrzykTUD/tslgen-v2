@@ -150,6 +150,7 @@ jobs:
               --security-opt seccomp=unconfined \
               -e TSLC_BACKENDS="${{ matrix.profile_shard.backend }}" \
               -e TSLC_PROFILES="${{ matrix.profile_shard.profiles }}" \
+              -e TSLC_VERIFY_PROFILES="${{ matrix.profile_shard.verify_profiles }}" \
               -e TSLC_CI_OUTPUT="./tslctmp/ci-values-${{ matrix.profile_shard.name }}" \
               -e TSLC_SUMMARY_FILE="./${summary_file}" \
               -e TSLC_SDE="/opt/intel-sde/sde64" \
@@ -162,6 +163,9 @@ jobs:
                 test_args=()
                 if [[ "${TSLC_BACKENDS}" == "cpp" ]]; then
                   test_args+=(--quality --fuzz)
+                fi
+                if [[ -n "${TSLC_VERIFY_PROFILES}" ]]; then
+                  test_args+=(--verify-profiles "${TSLC_VERIFY_PROFILES}")
                 fi
                 preserve_attestation_and_clean() {
                   attestation="${TSLC_CI_OUTPUT}/.tslctmp/verification/attestation.json"

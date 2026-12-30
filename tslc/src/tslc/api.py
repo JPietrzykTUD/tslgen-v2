@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 
 from tslc.backend.registry import registered_backend_ids
@@ -12,9 +12,14 @@ from tslc.output.verify import (
     BuildVerificationReport,
     BuildVerifierConfig,
     VerifyProject,
+    run_subprocess_build_command,
     verify_generated_project,
 )
-from tslc.output.verify_model import BackendToolchain
+from tslc.output.verify_model import (
+    BackendToolchain,
+    BuildCommand,
+    BuildCommandResult,
+)
 from tslc.output.writer import (
     ArtifactManifestRefreshReport,
     ArtifactWriteMode,
@@ -157,17 +162,25 @@ def verify_project(
     tool_paths: Mapping[str, str] | None = None,
     run_value_tests: bool = False,
     run_quality_checks: bool = False,
+    on_command: Callable[[BuildCommand], None] | None = None,
 ) -> BuildVerificationReport:
     """Build and optionally test an already-written generated project.
 
     ``verify`` is normally ``GenerationResult.rendered.verify`` from the same
     generation request. Missing optional toolchains or runners are reported in
     the returned verification report rather than hidden by this facade.
+    ``on_command`` is called with each build or test command before it starts.
     """
+
+    def run(command: BuildCommand) -> BuildCommandResult:
+        if on_command is not None:
+            on_command(command)
+        return run_subprocess_build_command(command)
 
     return verify_generated_project(
         Path(output_root),
         verify,
+        run,
         config=BuildVerifierConfig.create(
             toolchains=toolchains,
             runner_paths=runner_paths,

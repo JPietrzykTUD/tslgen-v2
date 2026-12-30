@@ -230,6 +230,11 @@ def _generation_parser(
         help="run strict generated-product warning, lint, and documentation checks",
     )
     parser.add_argument(
+        "--verify-profiles",
+        default=None,
+        help="build and test only these of the generated machine profiles, comma-separated",
+    )
+    parser.add_argument(
         "--test",
         action="store_true",
         help="build and run generated value tests (implies --verify)",
@@ -352,6 +357,9 @@ def _generation_command_settings(
         verify=args.verify or command == "build",
         run_value_tests=args.test or command == "test" or args.fuzz,
         run_quality_checks=args.quality,
+        verify_profiles=(
+            split_csv(args.verify_profiles) if args.verify_profiles is not None else None
+        ),
         fuzz=args.fuzz,
         coverage=args.coverage,
         value_test_warnings=args.value_test_warnings,

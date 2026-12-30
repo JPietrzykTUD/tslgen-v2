@@ -11,13 +11,13 @@ import tomllib
 
 import pytest
 
-_RUST_COEXISTENCE_NAME = "rust-release-coexistence"
 _RELEASE_POLICY_PATH = Path("supplementary/release/tsl-v1-policy.json")
 _RELEASE_POLICY = json.loads(_RELEASE_POLICY_PATH.read_text(encoding="utf-8"))
 _RUST_COEXISTENCE_PROFILES = tuple(
     _RELEASE_POLICY["backend_profiles"]["rust"]["profiles"]
 )
 _RUST_RELEASE_QUALITY_CHUNK_SIZE = 4
+_RUST_COEXISTENCE_CHUNK_SIZE = 5
 _ROOT_CONFIG = tomllib.loads(Path("tslc.toml").read_text(encoding="utf-8"))
 _REFERENCE_GENERATOR = (
     "bash .github/scripts/generate_release_reference_project.sh"
@@ -57,13 +57,20 @@ def test_generated_profile_shards_preserve_exhaustive_and_coexistence_lanes(
     coexistence_shards = [
         shard for shard in shards if shard.get("purpose") == "coexistence"
     ]
+    # Each shard generates the whole crate and tests its own part of the profiles.
     assert coexistence_shards == [
         {
             "backend": "rust",
-            "name": _RUST_COEXISTENCE_NAME,
+            "name": f"rust-release-coexistence-{number}",
             "profiles": ",".join(_RUST_COEXISTENCE_PROFILES),
+            "verify_profiles": ",".join(
+                _RUST_COEXISTENCE_PROFILES[start : start + _RUST_COEXISTENCE_CHUNK_SIZE]
+            ),
             "purpose": "coexistence",
         }
+        for number, start in enumerate(
+            range(0, len(_RUST_COEXISTENCE_PROFILES), _RUST_COEXISTENCE_CHUNK_SIZE)
+        )
     ]
     rust_release_quality_shards = [
         shard for shard in shards if shard.get("purpose") == "release-quality"
@@ -163,7 +170,7 @@ def test_generated_profile_shards_preserve_exhaustive_and_coexistence_lanes(
         profile
         for shard in shards
         if shard["backend"] == "rust"
-        for profile in shard["profiles"].split(",")
+        for profile in shard.get("verify_profiles", shard["profiles"]).split(",")
         if profile
     )
     rust_supported_profiles = [

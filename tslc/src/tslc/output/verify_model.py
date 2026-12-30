@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 import shlex
 from types import MappingProxyType
@@ -120,6 +120,32 @@ class VerifyBackend:
 class VerifyProject:
     backends: tuple[VerifyBackend, ...]
     input_digest: str | None = None
+
+    def for_profiles(self, profile_names: Iterable[str]) -> VerifyProject:
+        """The same generated project with only these of its profiles to build and test."""
+
+        wanted = frozenset(profile_names)
+        known = {
+            profile.profile_name
+            for backend in self.backends
+            for profile in backend.profiles
+        }
+        if unknown := sorted(wanted - known):
+            raise ValueError(f"profiles are not generated: {', '.join(unknown)}")
+        return replace(
+            self,
+            backends=tuple(
+                replace(
+                    backend,
+                    profiles=tuple(
+                        profile
+                        for profile in backend.profiles
+                        if profile.profile_name in wanted
+                    ),
+                )
+                for backend in self.backends
+            ),
+        )
 
 
 @dataclass(frozen=True, slots=True)

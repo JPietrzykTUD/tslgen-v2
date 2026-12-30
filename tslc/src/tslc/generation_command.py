@@ -10,21 +10,27 @@ from __future__ import annotations
 import shlex
 import sys
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from tslc.diagnostics import format_diagnostic, has_errors
-from tslc.output.verify_model import BackendToolchain, BuildVerificationReport
+from tslc.output.verify_model import (
+    BackendToolchain,
+    BuildCommand,
+    BuildVerificationReport,
+)
 from tslc.output.writer import ArtifactManifestRefreshReport, ArtifactWriteReport
 from tslc.pipeline import GenerationResult
 from tslc.project_render import (
     DEFAULT_PROJECT_RENDER_CONFIG,
     ProjectRenderConfig,
 )
+from tslc.render._common import slug
 
 if TYPE_CHECKING:
     from tslc.output.summary import ProfileValueTestSummary
+    from tslc.value_tests.model import ValueTestProjectPlan
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,6 +58,7 @@ class GenerationCommandSettings:
     runner_paths: Mapping[str, str]
     tool_paths: Mapping[str, str]
     render_config: ProjectRenderConfig = DEFAULT_PROJECT_RENDER_CONFIG
+    verify_profiles: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,7 +126,10 @@ def run_generation_command(
             return
         summary_written = True
         _write_summary_file(
-            settings.summary_file, result, verify_report, settings.run_value_tests
+            settings.summary_file,
+            _verified_test_plan(settings, result),
+            verify_report,
+            settings.run_value_tests,
         )
 
     for diagnostic in result.diagnostics:
@@ -182,14 +192,25 @@ def run_generation_command(
                     )
                 else:
                     print("building and running generated value tests")
+            verify_project = result.rendered.verify
+            if settings.verify_profiles is not None:
+                try:
+                    verify_project = verify_project.for_profiles(
+                        slug(name) for name in settings.verify_profiles
+                    )
+                except ValueError as error:
+                    print(f"[error] --verify-profiles: {error}", file=sys.stderr)
+                    write_summary_once()
+                    return 1
             verify_report = pipeline.verify(
                 settings.output_root,
-                result.rendered.verify,
+                verify_project,
                 toolchains=settings.toolchains,
                 runner_paths=settings.runner_paths,
                 tool_paths=settings.tool_paths,
                 run_value_tests=settings.run_value_tests,
                 run_quality_checks=settings.run_quality_checks,
+                on_command=_ProgressPrinter(),
             )
             for note in verify_report.skipped:
                 print(f"[verify-skip] {note}", file=sys.stderr)
@@ -203,7 +224,9 @@ def run_generation_command(
             if settings.run_value_tests:
                 _print_test_output(verify_report)
             incomplete_value_tests = (
-                _incomplete_value_test_profiles(result, verify_report)
+                _incomplete_value_test_profiles(
+                    _verified_test_plan(settings, result), verify_report
+                )
                 if settings.run_value_tests
                 else ()
             )
@@ -230,6 +253,23 @@ def run_generation_command(
 
     write_summary_once()
     return 0
+
+
+@dataclass(slots=True)
+class _ProgressPrinter:
+    """Say what a long run works on, once for each step of a profile.
+
+    A run can take an hour, so silence must not look the same as a hang. CI shows these lines
+    while the full output goes to a log file.
+    """
+
+    current: tuple[str, str, str] | None = field(default=None, init=False)
+
+    def __call__(self, command: BuildCommand) -> None:
+        step = (command.backend_id, command.profile_name, command.step)
+        if step != self.current:
+            self.current = step
+            print(f"[progress] {' '.join(step)}", flush=True)
 
 
 def _configured_runner_labels(runner_paths: Mapping[str, str]) -> list[str]:
@@ -261,13 +301,31 @@ def _print_captured_stream(label: str, text: str) -> None:
         print(stripped)
 
 
+def _verified_test_plan(
+    settings: GenerationCommandSettings, result: GenerationResult
+) -> ValueTestProjectPlan | None:
+    """The planned value tests of the profiles that this run builds and tests."""
+
+    test_plan: ValueTestProjectPlan | None = getattr(
+        result.rendered, "value_tests", None
+    )
+    if test_plan is None or settings.verify_profiles is None:
+        return test_plan
+    verified = {slug(name) for name in settings.verify_profiles}
+    return replace(
+        test_plan,
+        profiles=tuple(
+            profile
+            for profile in test_plan.profiles
+            if slug(profile.profile_name) in verified
+        ),
+    )
+
+
 def _incomplete_value_test_profiles(
-    result: GenerationResult,
+    test_plan: ValueTestProjectPlan | None,
     verify_report: BuildVerificationReport,
 ) -> tuple["ProfileValueTestSummary", ...]:
-    if result.rendered is None:
-        return ()
-    test_plan = getattr(result.rendered, "value_tests", None)
     if test_plan is None:
         return ()
     from tslc.output.summary import value_test_profile_summaries
@@ -285,7 +343,7 @@ def _incomplete_value_test_profiles(
 
 def _write_summary_file(
     summary_file: str | None,
-    result: GenerationResult,
+    test_plan: ValueTestProjectPlan | None,
     verify_report: BuildVerificationReport | None,
     run_value_tests: bool,
 ) -> None:
@@ -296,7 +354,6 @@ def _write_summary_file(
         render_value_test_markdown_summary,
     )
 
-    test_plan = result.rendered.value_tests if result.rendered is not None else None
     append_markdown_summary(
         summary_file,
         render_value_test_markdown_summary(

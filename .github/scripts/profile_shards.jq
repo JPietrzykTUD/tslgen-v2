@@ -9,6 +9,7 @@ def rust_profile_chunk_size: 1;
 # Cargo keeps a separate target tree per selected profile. Four quality profiles
 # leave bounded headroom on a GitHub-hosted runner while retaining useful shards.
 def rust_release_quality_chunk_size: 4;
+def rust_coexistence_chunk_size: 5;
 
 def chunks($n):
   . as $items
@@ -59,14 +60,22 @@ def rust_release_profiles($release_policy):
     else $rust.profiles
     end;
 
-def rust_coexistence_shard($release_policy):
+# Every shard generates one crate with all release profiles and tests some of them.
+def rust_coexistence_shards($release_policy):
   rust_release_profiles($release_policy) as $profiles
+  | named_profile_shards(
+      "rust";
+      "release-coexistence";
+      $profiles;
+      rust_coexistence_chunk_size
+    )
   | {
-    backend: "rust",
-    name: "rust-release-coexistence",
-    profiles: ($profiles | join(",")),
-    purpose: "coexistence"
-  };
+      backend,
+      name,
+      profiles: ($profiles | join(",")),
+      verify_profiles: .profiles,
+      purpose: "coexistence"
+    };
 
 def rust_release_quality_shards($release_policy):
   named_profile_shards(
@@ -89,6 +98,6 @@ def rust_release_quality_shards($release_policy):
         | backend_profile_shards($family + "-" + ($gate | gsub("_"; "-")); .)
       )
   ),
-  rust_coexistence_shard($release_policy[0]),
+  rust_coexistence_shards($release_policy[0]),
   rust_release_quality_shards($release_policy[0])
 ]

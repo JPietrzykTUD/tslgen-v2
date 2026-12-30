@@ -76,6 +76,30 @@ def test_image_download_is_repeated_until_it_works_or_gives_up(tmp_path: Path) -
     assert len(calls.read_text(encoding="utf-8").splitlines()) == 4
 
 
+def test_logged_commands_show_only_their_progress_lines(tmp_path: Path) -> None:
+    log = tmp_path / "run.log"
+    completed = subprocess.run(
+        [
+            "bash",
+            ".github/scripts/run_with_log.sh",
+            str(log),
+            "bash",
+            "-c",
+            "echo '[progress] cpp avx2 build'; echo details; echo problem >&2; exit 3",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert completed.returncode == 3
+    assert "[progress] cpp avx2 build\n" in completed.stdout
+    assert "details" not in completed.stdout
+    written = log.read_text(encoding="utf-8")
+    assert "[progress] cpp avx2 build\ndetails\nproblem\n" in written
+    assert "Exit code: 3" in written
+
+
 def test_generated_package_runs_reference_and_bundle_work_in_parallel() -> None:
     workflow = _workflow("generated-package.yml")
     reference_job = workflow.split(
