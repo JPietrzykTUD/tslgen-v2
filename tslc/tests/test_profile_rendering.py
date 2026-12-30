@@ -42,6 +42,7 @@ from tslc.compiler_assets import RenderAssets
 from tslc.lower.lowerer import LoweredImplementationVariant, LoweredSpecialization
 from tslc.render._common import slug
 from tslc.render.cpp_project import cpp_artifacts
+from tslc.select.selector import Selector
 
 
 def _roots(result) -> set[str]:
@@ -1542,9 +1543,7 @@ def test_fixed_rvv_profiles_follow_the_register_group(catalog, machine_profiles)
         assert extension.inherits == "rvv"
         assert extension.vector_bits_kind == "fixed"
         assert extension.vector_bits == 256 * lmul
-        assert machine_profiles[extension.name].compile_modes == frozenset(
-            {f"rvv_vlen256_lmul{lmul}"}
-        )
+        assert f"rvv_vlen256_lmul{lmul}" in machine_profiles[extension.name].compile_modes
     assert lmul1.direct_vector_register_type("cpp", "si32") == (
         "vint32m1_t __attribute__((riscv_rvv_vector_bits(256)))"
     )
@@ -1572,7 +1571,6 @@ def test_fixed_rvv_profiles_follow_the_register_group(catalog, machine_profiles)
         "vint32m1_t __attribute__((riscv_rvv_vector_bits(1024)))"
     )
     assert vlen1024.compose_suffix_by_type["si32"] == "i32m1"
-    assert machine_profiles["rvv1024m1"].compile_modes == frozenset({"rvv_vlen1024_lmul1"})
 
     for name, vlen in (("rvv128mf2", 256), ("rvv512mf2", 1024)):
         half = catalog.extensions[name]
@@ -1589,6 +1587,26 @@ def test_fixed_rvv_profiles_follow_the_register_group(catalog, machine_profiles)
             tag for tag in ("si32", "si64", "ui64", "f64")
             if catalog.extension_offers_type(half, tag)
         ] == ["si32"]
+
+
+@pytest.mark.parametrize(
+    ("full", "half"), [("rvv256m1", "rvv128mf2"), ("rvv1024m1", "rvv512mf2")]
+)
+def test_single_register_rvv_profiles_offer_half_a_register(
+    catalog, machine_profiles, full: str, half: str
+) -> None:
+    emitted = Selector().emitted_extensions(catalog, machine_profiles[full], backend_id="cpp")
+    assert [name for name in emitted if catalog.extensions[name].family == "rvv"] == sorted(
+        [full, half]
+    )
+    # `native` takes the highest order and must stay at full width.
+    assert (
+        catalog.extensions[half].metadata.native_sort_order
+        < catalog.extensions[full].metadata.native_sort_order
+    )
+    # The half-register profile keeps its single width.
+    alone = Selector().emitted_extensions(catalog, machine_profiles[half], backend_id="cpp")
+    assert full not in alone
 
 
 

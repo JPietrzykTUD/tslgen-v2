@@ -345,6 +345,12 @@ prim<im:=(imt,im,usize)> insert_imask(orig, data, position):
     - {tags [sve_fixed, base_replace], extension "sve128", type "ui64", to_type "ui32", case {inputs [15, 0, 1], expected 9}}
     - {tags [sve_fixed, base_replace], extension "sve256", type "ui64", to_type "ui32", case {inputs [255, 0, 2], expected 195}}
     - {tags [sve_fixed, base_replace], extension "sve512", type "ui64", to_type "ui32", case {inputs [65535, 0, 4], expected 61455}}
+    - {tags [rvv_fixed, extension_replace], extension "rvv128mf2", type "ui32", to_extension "rvv256m1", case {inputs [255, 0, 2], expected 195}}
+    - {tags [rvv_fixed, extension_insert], extension "rvv128mf2", type "ui32", to_extension "rvv256m1", case {inputs [0, 11, 4], expected 176}}
+    - {tags [rvv_fixed, extension_clipped], extension "rvv128mf2", type "ui32", to_extension "rvv256m1", case {inputs [0, 15, 6], expected 192}}
+    - {tags [rvv_fixed, extension_outside], extension "rvv128mf2", type "ui32", to_extension "rvv256m1", case {inputs [165, 15, 8], expected 165}}
+    - {tags [rvv_fixed, extension_insert], extension "rvv128mf2", type "ui8", to_extension "rvv256m1", case {inputs [4294967295, 42435, 9], expected 4283140095}}
+    - {tags [rvv_fixed, extension_insert], extension "rvv512mf2", type "f32", to_extension "rvv1024m1", case {inputs [0, 42435, 16], expected 2781020160}}
   impls:
     [clang_v128, clang_v256, clang_v512, clang_v128_bool, clang_v256_bool, clang_v512_bool, avx512, avx2_vl, sse_vl, avx2, sse, neon, wasm128]:
       qword:
@@ -540,6 +546,37 @@ prim<im:=(imt,im,usize)> insert_imask(orig, data, position):
                     value(vector::length), value(generic::length(OutVec))
                   ));
                 """
+    rvv:
+      arith:
+        requires [v]
+        ToExtension:
+          where:
+            family same_as
+            width larger_than
+            safety:
+              internal_unsafe true
+              caller_unsafe false
+              reasons [intrinsic]
+            implementation:
+              tsil """
+                  let<type>(OutVec, vector::as_extension(ToExtension));
+                  var<const_infer>(target_lanes, value(generic::length(OutVec)));
+                  if (position >= target_lanes) {
+                    complete(orig);
+                  }
+                  var<infer>(end, position + value(vector::length));
+                  if (end > target_lanes) {
+                    end = target_lanes;
+                  }
+                  complete(call<primitive=unequal_zero[OutVec]>(
+                    intrin<vslideup, build[infix="vx", infix_sep="_", suffix=intrin::suffix(OutVec), post=tu]>(
+                      call<primitive=to_vector[OutVec]>(orig),
+                      call<primitive=resize_up_undef[Vec, OutVec]>(call<primitive=to_vector[Vec]>(data)),
+                      position,
+                      end
+                    )
+                  ));
+                """
 
 prim<im:=(im,usize)> extract_imask(data, position):
   brief_description "Extracts a smaller target mask from a larger source mask."
@@ -565,6 +602,12 @@ prim<im:=(im,usize)> extract_imask(data, position):
     - {tags [sve_fixed, base], extension "sve128", type "ui32", to_type "ui64", case {inputs [12, 2], expected 3}}
     - {tags [sve_fixed, base], extension "sve256", type "ui32", to_type "ui64", case {inputs [176, 4], expected 11}}
     - {tags [sve_fixed, base], extension "sve512", type "ui32", to_type "ui64", case {inputs [2816, 8], expected 11}}
+    - {tags [rvv_fixed, extension_high], extension "rvv256m1", type "ui32", to_extension "rvv128mf2", case {inputs [176, 4], expected 11}}
+    - {tags [rvv_fixed, extension_low], extension "rvv256m1", type "ui32", to_extension "rvv128mf2", case {inputs [171, 0], expected 11}}
+    - {tags [rvv_fixed, extension_clipped], extension "rvv256m1", type "ui32", to_extension "rvv128mf2", case {inputs [192, 6], expected 3}}
+    - {tags [rvv_fixed, extension_outside], extension "rvv256m1", type "ui32", to_extension "rvv128mf2", case {inputs [255, 8], expected 0}}
+    - {tags [rvv_fixed, extension_middle], extension "rvv256m1", type "ui8", to_extension "rvv128mf2", case {inputs [3735928559, 9], expected 22239}}
+    - {tags [rvv_fixed, extension_high], extension "rvv1024m1", type "f32", to_extension "rvv512mf2", case {inputs [3735928559, 16], expected 57005}}
   impls:
     [clang_v128, clang_v256, clang_v512, clang_v128_bool, clang_v256_bool, clang_v512_bool, avx512, avx2_vl, sse_vl, avx2, sse, neon, wasm128]:
       ?i8:
@@ -755,6 +798,25 @@ prim<im:=(im,usize)> extract_imask(data, position):
                     cast<static>(ui64, data), position,
                     value(vector::length), value(generic::length(OutVec))
                   ));
+                """
+    rvv:
+      arith:
+        requires [v]
+        ToExtension:
+          where:
+            family same_as
+            width smaller_than
+            safety:
+              internal_unsafe true
+              caller_unsafe false
+              reasons [intrinsic]
+            implementation:
+              tsil """
+                  let<type>(OutVec, vector::as_extension(ToExtension));
+                  var<const_infer>(window, intrin<vslidedown, build[infix="vx", infix_sep="_"]>(
+                    call<primitive=to_vector[Vec]>(data), position, value(generic::length(OutVec))
+                  ));
+                  complete(call<primitive=unequal_zero[OutVec]>(call<primitive=resize_down[Vec, OutVec]>(window)));
                 """
 
 prim<m:=(m,m)> mask_interleave_lo(mask_a, mask_b):

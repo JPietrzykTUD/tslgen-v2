@@ -108,7 +108,7 @@ benchmark workload.
 | generic SIMD-type parameter | 11 | 5 | 1874 | 32 | gap |
 | boolean attribute axis | 25 | 0 | 0 | 0 | not applicable |
 | sized-vector implementation | 178 | 0 | 0 | 0 | not applicable |
-| scalable-vector implementation | 177 | 6 | 9483 | 517 | gap |
+| scalable-vector implementation | 184 | 6 | 9483 | 517 | gap |
 | opt-in compiler header implementation | 183 | 5 | 11823 | 688 | gap |
 
 ## Audit issue counts

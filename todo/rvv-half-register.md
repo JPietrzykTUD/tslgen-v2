@@ -1,44 +1,42 @@
 # A 128-bit register in the 256-bit RISC-V build
 
-Status: tried and decided on 29 December 2026, for rc.4. It includes the eight functions and the 1,024-bit build.
+Status: done on 30 December 2026, for rc.4, also for the 512-bit register in the 1,024-bit build.
 
 ## The gap
 
-`rvv256m1` offers one register width, so `fixed<16>` does not exist for 8-bit values. AVX2 has it through SSE, and
+`rvv256m1` offered one register width, so `fixed<16>` did not exist for 8-bit values. AVX2 has it through SSE, and
 `sve`, `sve128`, `sve256` and `sve512` have it through NEON. A user's tag table asked for `fixed<16>`, fell back to
 `native` (32 lanes) and read 16 bytes past its array.
 
-The hardware can do it: half a register (LMUL 1/2) has 128 bits. TSL already has that register as `rvv128mf2`, but only
-as a build of its own.
+The hardware can do it: half a register (LMUL 1/2) has 128 bits. TSL already had that register as `rvv128mf2`, but
+only as a build of its own.
 
-## What the trial showed
+## What changed
 
-The trial added the compile mode `rvv_vlen256_lmulf2` to the machine profile `rvv256m1`. The selector needs no change.
+- `rvv256m1` also activates `rvv128mf2`, and `rvv1024m1` also activates `rvv512mf2`, through a second compile mode.
+- `native` goes to the highest `native_sort_order`. The half registers now sort below the full ones, so `native` stays
+  at 256 and 1,024 bits.
+- Eight functions move data between the two widths and got bodies: `concat`, `extract`, `extract_imask`, `insert`,
+  `insert_imask`, `resize_down`, `resize_up_undef`, `resize_up_zero`. They use slides and register-group casts, so
+  there is no detour through memory. For that, `intrin::suffix` accepts a vector and names that vector's register.
+- A width change is only offered if the target register has the lane type. Half a register has no 64-bit lanes.
+- Clang's own 128- and 512-bit vectors use the half register in these builds, as they use SSE and NEON elsewhere.
 
-- **The order must change too.** `native` goes to the highest `native_sort_order`. `rvv128mf2` has 800 and `rvv256m1`
-  has 760, so `native` silently became the half register for all 8- to 32-bit types. With 755 for `rvv128mf2`, `native`
-  stays at 256 bits.
-- **One line in `tsl_test_rvv.hpp`.** The test helper for `rvv128mf2` is switched on by its own profile only.
-- After that, value tests for 11 functions passed for both widths (GCC, emulator), and all functions were generated
-  without a skip. `fixed<16>` gave the right result for 16 bytes at the very end of a page, where `native` crashed.
+## Checks
 
-## Open work
-
-- Eight functions move data between two widths of one family: `concat`, `extract`, `extract_imask`, `insert`,
-  `insert_imask`, `resize_down`, `resize_up_undef`, `resize_up_zero`. The release policy excuses them for RISC-V because
-  a build has one width (`TSL-V1-FIXED-RVV-NO-COMPATIBLE-WIDTH`). That reason would no longer be true for this build, so
-  they need bodies.
-- Full value tests for both widths with GCC and Clang, then on the RISC-V board.
-- Tests, records and the release policy for the larger build.
-- The same for 1,024 bits: `rvv512mf2` in `rvv1024m1`. The builds with register groups (`rvv512m2`, `rvv1024m4`) can
-  follow when somebody needs them.
+- All value tests of both builds with random inputs: GCC 15 and Clang 22, in the emulator. For Clang, the mask number
+  in two tests of `rvv1024m1` was shortened by hand (see the backlog). `rvv256m1` with GCC also ran on a RISC-V board
+  with 256-bit registers.
+- The eight functions against a plain reference, for all lane types, all mask positions and very large ones: GCC and
+  Clang at `-O0`, `-O2` and `-O3` in the emulator, and on the board at `-O2`.
 
 The user's program [tsl-rc3-fixed16.cpp](tsl-rc3-fixed16.cpp) prints the widths of a build and compares 16 bytes at the
-end of a page. After this change it must list 16 for `uint8` on `rvv256m1`. Run with `native`, it still has to crash.
+end of a page. It now lists 16 for `uint8` on `rvv256m1`. Run with `native`, it still crashes, as it has to.
 
 ## What stays open
 
 - 64-bit types have no half register on RISC-V, so `fixed<2>` stays missing.
+- The builds with register groups (`rvv512m2`, `rvv1024m4`) still have one width. They can follow when somebody needs them.
 - `rvv1024m1` still has no `fixed<16>`, and the variable-length `rvv` has no `fixed<N>` at all.
 - So `native` is no safe replacement for a missing `fixed<N>`, but `generic<N>` is: it has exactly N lanes in every build.
   With 16 lanes it gave the right result on `avx2`, `neon`, `rvv256m1`, `rvv1024m1` and on `rvv` with 128, 256 and 1,024

@@ -29,6 +29,10 @@ prim<v:=(v,sImm)>[cast=reinterpret] extract(data, index):
     - {tags [sve_fixed, low], extension "sve256", type "si32", to_extension "neon", case {inputs [[1, 2, 3, 4, 5, 6, 7, 8], 0], expected [1, 2, 3, 4]}}
     - {tags [sve_fixed, high], extension "sve256", type "si32", to_extension "neon", case {inputs [[1, 2, 3, 4, 5, 6, 7, 8], 1], expected [5, 6, 7, 8]}}
     - {tags [sve_fixed, high], extension "sve512", type "f64", to_extension "neon", case {inputs [[1.0, 2.0, 3.0, 4.0, -1.0, -2.0, -3.0, -4.0], 3], expected [-3.0, -4.0]}}
+    - {tags [rvv_fixed, low], extension "rvv256m1", type "si32", to_extension "rvv128mf2", case {inputs [[1, 2, 3, 4, 5, 6, 7, 8], 0], expected [1, 2, 3, 4]}}
+    - {tags [rvv_fixed, high], extension "rvv256m1", type "f32", to_extension "rvv128mf2", case {inputs [[1.5, -2.5, 3.5, -4.5, 5.5, -6.5, 7.5, -8.5], 1], expected [5.5, -6.5, 7.5, -8.5]}}
+    - {tags [rvv_fixed, high], extension "rvv256m1", type "ui8", to_extension "rvv128mf2", case {inputs [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], 1], expected [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]}}
+    - {tags [rvv_fixed, high], extension "rvv1024m1", type "si32", to_extension "rvv512mf2", case {inputs [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31], 1], expected [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]}}
   impls:
     avx2:
       ?i?:
@@ -171,6 +175,26 @@ prim<v:=(v,sImm)>[cast=reinterpret] extract(data, index):
               tsil """
                   complete(intrin<_mm512_extractf64x2_pd>(data, index));
                 """
+    rvv:
+      arith:
+        requires [v]
+        ToExtension:
+          where:
+            family same_as
+            width smaller_than
+            safety:
+              internal_unsafe true
+              caller_unsafe false
+              reasons [intrinsic]
+            implementation:
+              tsil """
+                  let<type>(OutVec, vector::as_extension(ToExtension));
+                  var<const_infer>(lanes, value(generic::length(OutVec)));
+                  var<const_infer>(chunk, intrin<vslidedown, build[infix="vx", infix_sep="_"]>(
+                    data, cast<static>(scalar::size, index) * lanes, lanes
+                  ));
+                  complete(call<primitive=resize_down[Vec, OutVec]>(chunk));
+                """
     [clang_v128, clang_v256, clang_v512, clang_v128_bool, clang_v256_bool, clang_v512_bool]:
       arith:
         requires []
@@ -309,6 +333,10 @@ prim<v:=(vt,v,sImm)>[cast=reinterpret] insert(orig, data, index):
     - {tags [clang, low], extension "clang_v128", type "si32", to_extension "clang_v256", case {inputs [[100, 200, 300, 400, 500, 600, 700, 800], [1, 2, 3, 4], 0], expected [1, 2, 3, 4, 500, 600, 700, 800]}}
     - {tags [clang, middle], extension "clang_v128", type "f64", to_extension "clang_v512", case {inputs [[10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0], [1.0, 2.0], 2], expected [10.0, 20.0, 30.0, 40.0, 1.0, 2.0, 70.0, 80.0]}}
     - {tags [clang, high], extension "clang_v256", type "f64", to_extension "clang_v512", case {inputs [[10.0, 20.0, 30.0, 40.0, -10.0, -20.0, -30.0, -40.0], [1.0, 2.0, 3.0, 4.0], 1], expected [10.0, 20.0, 30.0, 40.0, 1.0, 2.0, 3.0, 4.0]}}
+    - {tags [rvv_fixed, low], extension "rvv128mf2", type "si32", to_extension "rvv256m1", case {inputs [[100, 200, 300, 400, 500, 600, 700, 800], [1, 2, 3, 4], 0], expected [1, 2, 3, 4, 500, 600, 700, 800]}}
+    - {tags [rvv_fixed, high], extension "rvv128mf2", type "f32", to_extension "rvv256m1", case {inputs [[1.5, -2.5, 3.5, -4.5, 5.5, -6.5, 7.5, -8.5], [10.0, 20.0, 30.0, 40.0], 1], expected [1.5, -2.5, 3.5, -4.5, 10.0, 20.0, 30.0, 40.0]}}
+    - {tags [rvv_fixed, low], extension "rvv128mf2", type "ui8", to_extension "rvv256m1", case {inputs [[100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 0], expected [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131]}}
+    - {tags [rvv_fixed, high], extension "rvv512mf2", type "si32", to_extension "rvv1024m1", case {inputs [[100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 1], expected [100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]}}
   impls:
     sse:
       ?i?:
@@ -436,6 +464,28 @@ prim<v:=(vt,v,sImm)>[cast=reinterpret] insert(orig, data, index):
                   }
                   complete(call<primitive=from_array[OutVec]>(result));
                 """
+    rvv:
+      arith:
+        requires [v]
+        ToExtension:
+          where:
+            family same_as
+            width larger_than
+            safety:
+              internal_unsafe true
+              caller_unsafe false
+              reasons [intrinsic]
+            implementation:
+              tsil """
+                  let<type>(OutVec, vector::as_extension(ToExtension));
+                  var<const_infer>(start, cast<static>(scalar::size, index) * value(vector::length));
+                  complete(intrin<vslideup, build[infix="vx", infix_sep="_", suffix=intrin::suffix(OutVec), post=tu]>(
+                    orig,
+                    call<primitive=resize_up_undef[Vec, OutVec]>(data),
+                    start,
+                    start + value(vector::length)
+                  ));
+                """
     [clang_v128, clang_v256, clang_v512, clang_v128_bool, clang_v256_bool, clang_v512_bool]:
       arith:
         requires []
@@ -523,6 +573,9 @@ prim<v:=v> resize_down(data):
     - {tags [low, x86], extension "avx2", type "si32", to_extension "sse", case {inputs [[1, 2, 3, 4, 5, 6, 7, 8]], expected [1, 2, 3, 4]}}
     - {tags [low, x86], extension "avx512", type "f64", to_extension "avx2", case {inputs [[1.0, 2.0, 3.0, 4.0, -1.0, -2.0, -3.0, -4.0]], expected [1.0, 2.0, 3.0, 4.0]}}
     - {tags [low, clang], extension "clang_v512", type "si32", to_extension "clang_v128", case {inputs [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]], expected [1, 2, 3, 4]}}
+    - {tags [low, rvv], extension "rvv256m1", type "si32", to_extension "rvv128mf2", case {inputs [[1, 2, 3, 4, 5, 6, 7, 8]], expected [1, 2, 3, 4]}}
+    - {tags [low, rvv], extension "rvv256m1", type "ui8", to_extension "rvv128mf2", case {inputs [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]], expected [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]}}
+    - {tags [low, rvv], extension "rvv1024m1", type "f32", to_extension "rvv512mf2", case {inputs [[0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0, 20.0, 21.0, 22.0, 23.0, 24.0, 25.0, 26.0, 27.0, 28.0, 29.0, 30.0, 31.0]], expected [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0]}}
   impls:
     avx2:
       ?i?:
@@ -607,6 +660,22 @@ prim<v:=v> resize_down(data):
               reasons [intrinsic]
             implementation:
               tsil "complete(intrin<_mm512_castpd512_pd128>(data));"
+    rvv:
+      arith:
+        requires [v]
+        ToExtension:
+          where:
+            family same_as
+            width smaller_than
+            safety:
+              internal_unsafe true
+              caller_unsafe false
+              reasons [intrinsic]
+            implementation:
+              tsil """
+                  let<type>(OutVec, vector::as_extension(ToExtension));
+                  complete(intrin<vlmul_trunc, build[infix="v", infix_sep="_", post=intrin::suffix(OutVec)]>(data));
+                """
     [clang_v128, clang_v256, clang_v512, clang_v128_bool, clang_v256_bool, clang_v512_bool]:
       arith:
         requires []
@@ -650,6 +719,9 @@ prim<v:=v>[value=undef] resize_up_undef(data):
     - {tags [undef, x86], extension "sse", type "si32", to_extension "avx2", case {inputs [[1, 2, 3, 4]], expected [1, 2, 3, 4]}}
     - {tags [undef, x86], extension "avx2", type "f64", to_extension "avx512", case {inputs [[1.0, 2.0, 3.0, 4.0]], expected [1.0, 2.0, 3.0, 4.0]}}
     - {tags [undef, clang], extension "clang_v128", type "si32", to_extension "clang_v512", case {inputs [[1, 2, 3, 4]], expected [1, 2, 3, 4]}}
+    - {tags [undef, rvv], extension "rvv128mf2", type "si32", to_extension "rvv256m1", case {inputs [[1, 2, 3, 4]], expected [1, 2, 3, 4]}}
+    - {tags [undef, rvv], extension "rvv128mf2", type "ui8", to_extension "rvv256m1", case {inputs [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]], expected [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]}}
+    - {tags [undef, rvv], extension "rvv512mf2", type "f32", to_extension "rvv1024m1", case {inputs [[0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0]], expected [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0]}}
   impls:
     sse:
       ?i?:
@@ -737,6 +809,22 @@ prim<v:=v>[value=undef] resize_up_undef(data):
               reasons [intrinsic]
             implementation:
               tsil "complete(intrin<_mm512_castpd256_pd512>(data));"
+    rvv:
+      arith:
+        requires [v]
+        ToExtension:
+          where:
+            family same_as
+            width larger_than
+            safety:
+              internal_unsafe true
+              caller_unsafe false
+              reasons [intrinsic]
+            implementation:
+              tsil """
+                  let<type>(OutVec, vector::as_extension(ToExtension));
+                  complete(intrin<vlmul_ext, build[infix="v", infix_sep="_", post=intrin::suffix(OutVec)]>(data));
+                """
     [clang_v128, clang_v256, clang_v512, clang_v128_bool, clang_v256_bool, clang_v512_bool]:
       arith:
         requires []
@@ -779,6 +867,9 @@ prim<v:=v>[value=zero] resize_up_zero(data):
     - {tags [zero, x86], extension "sse", type "si32", to_extension "avx2", case {inputs [[1, 2, 3, 4]], expected [1, 2, 3, 4, 0, 0, 0, 0]}}
     - {tags [zero, x86], extension "avx2", type "f64", to_extension "avx512", case {inputs [[1.0, 2.0, 3.0, 4.0]], expected [1.0, 2.0, 3.0, 4.0, 0.0, 0.0, 0.0, 0.0]}}
     - {tags [zero, clang], extension "clang_v128", type "si32", to_extension "clang_v512", case {inputs [[1, 2, 3, 4]], expected [1, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}}
+    - {tags [zero, rvv], extension "rvv128mf2", type "si32", to_extension "rvv256m1", case {inputs [[1, 2, 3, 4]], expected [1, 2, 3, 4, 0, 0, 0, 0]}}
+    - {tags [zero, rvv], extension "rvv128mf2", type "ui8", to_extension "rvv256m1", case {inputs [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]], expected [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}}
+    - {tags [zero, rvv], extension "rvv512mf2", type "f32", to_extension "rvv1024m1", case {inputs [[1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0]], expected [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}}
   impls:
     sse:
       ?i?:
@@ -866,6 +957,26 @@ prim<v:=v>[value=zero] resize_up_zero(data):
               reasons [intrinsic]
             implementation:
               tsil "complete(intrin<_mm512_zextpd256_pd512>(data));"
+    rvv:
+      arith:
+        requires [v]
+        ToExtension:
+          where:
+            family same_as
+            width larger_than
+            safety:
+              internal_unsafe true
+              caller_unsafe false
+              reasons [intrinsic]
+            implementation:
+              tsil """
+                  let<type>(OutVec, vector::as_extension(ToExtension));
+                  complete(intrin<vmv_v_v, build[suffix=intrin::suffix(OutVec), post=tu]>(
+                    call<primitive=set_zero[OutVec]>(),
+                    call<primitive=resize_up_undef[Vec, OutVec]>(data),
+                    value(vector::length)
+                  ));
+                """
     [clang_v128, clang_v256, clang_v512, clang_v128_bool, clang_v256_bool, clang_v512_bool]:
       arith:
         requires []
@@ -907,6 +1018,9 @@ prim<v:=(v,v)> concat(low, high):
     - {tags [concat, x86], extension "sse", type "si32", to_extension "avx2", case {inputs [[1, 2, 3, 4], [5, 6, 7, 8]], expected [1, 2, 3, 4, 5, 6, 7, 8]}}
     - {tags [concat, x86], extension "avx2", type "f64", to_extension "avx512", case {inputs [[1.0, 2.0, 3.0, 4.0], [-1.0, -2.0, -3.0, -4.0]], expected [1.0, 2.0, 3.0, 4.0, -1.0, -2.0, -3.0, -4.0]}}
     - {tags [concat, clang], extension "clang_v128", type "si32", to_extension "clang_v256", case {inputs [[1, 2, 3, 4], [5, 6, 7, 8]], expected [1, 2, 3, 4, 5, 6, 7, 8]}}
+    - {tags [concat, rvv], extension "rvv128mf2", type "si32", to_extension "rvv256m1", case {inputs [[1, 2, 3, 4], [5, 6, 7, 8]], expected [1, 2, 3, 4, 5, 6, 7, 8]}}
+    - {tags [concat, rvv], extension "rvv128mf2", type "ui8", to_extension "rvv256m1", case {inputs [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]], expected [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]}}
+    - {tags [concat, rvv], extension "rvv512mf2", type "f32", to_extension "rvv1024m1", case {inputs [[0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0], [16.0, 17.0, 18.0, 19.0, 20.0, 21.0, 22.0, 23.0, 24.0, 25.0, 26.0, 27.0, 28.0, 29.0, 30.0, 31.0]], expected [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0, 20.0, 21.0, 22.0, 23.0, 24.0, 25.0, 26.0, 27.0, 28.0, 29.0, 30.0, 31.0]}}
   impls:
     sse:
       arith:
@@ -936,6 +1050,23 @@ prim<v:=(v,v)> concat(low, high):
               tsl """
                   let<type>(OutVec, vector::as_extension(ToExtension));
                   var<infer>(result, call<primitive=resize_up_undef[Vec, OutVec]>(low));
+                  complete(call<primitive=insert[Vec, OutVec, 1]>(result, high));
+                """
+    rvv:
+      arith:
+        requires [v]
+        ToExtension:
+          where:
+            family same_as
+            width twice_as_wide
+            safety:
+              internal_unsafe false
+              caller_unsafe false
+              reasons []
+            implementation:
+              tsil """
+                  let<type>(OutVec, vector::as_extension(ToExtension));
+                  var<const_infer>(result, call<primitive=resize_up_undef[Vec, OutVec]>(low));
                   complete(call<primitive=insert[Vec, OutVec, 1]>(result, high));
                 """
     [clang_v128, clang_v256, clang_v512, clang_v128_bool, clang_v256_bool, clang_v512_bool]:

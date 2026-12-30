@@ -257,13 +257,13 @@ namespace tsl {
           : rvv_mask_bits_adapter<::tsl::simd<Base, ::tsl::rvv1024m1>> {};
 #endif
 
-#if defined(TSL_PROFILE_RVV128MF2)
+#if defined(TSL_PROFILE_RVV128MF2) || defined(TSL_PROFILE_RVV256M1)
       template <class Base>
       struct mask_bits_adapter<::tsl::simd<Base, ::tsl::rvv128mf2>>
           : rvv_mask_bits_adapter<::tsl::simd<Base, ::tsl::rvv128mf2>> {};
 #endif
 
-#if defined(TSL_PROFILE_RVV512MF2)
+#if defined(TSL_PROFILE_RVV512MF2) || defined(TSL_PROFILE_RVV1024M1)
       template <class Base>
       struct mask_bits_adapter<::tsl::simd<Base, ::tsl::rvv512mf2>>
           : rvv_mask_bits_adapter<::tsl::simd<Base, ::tsl::rvv512mf2>> {};

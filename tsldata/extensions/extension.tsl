@@ -675,9 +675,10 @@ extension sve512:
 # Fixed-length RVV variants for one hardware VLEN, like the fixed SVE ones: types
 # carry riscv_rvv_vector_bits, so a binary needs exactly that VLEN. LMUL > 1
 # widens the register group, LMUL 1/2 halves it and has no 64-bit lanes (RVV
-# needs SEW <= LMUL * ELEN); suffix and mask tables follow the multiplier. Masks
-# stay scalable: clang 22 at -O1+ miscompiles fixed-length vbool16/vbool32
-# values returned from a function.
+# needs SEW <= LMUL * ELEN); suffix and mask tables follow the multiplier. The
+# LMUL 1 profiles emit the half register as well, so it sorts below the full one
+# and `native` stays at full width. Masks stay scalable: clang 22 at -O1+
+# miscompiles fixed-length vbool16/vbool32 values returned from a function.
 extension rvv256m1:
   extension_name "rvv256m1"
   inherits "rvv"
@@ -972,7 +973,7 @@ extension rvv128mf2:
   extension_name "rvv128mf2"
   inherits "rvv"
   vector_bits 128
-  native_sort_order 800
+  native_sort_order 755
   active_when:
     target_features ["v"]
     compile_modes ["rvv_vlen256_lmulf2"]
@@ -1045,7 +1046,7 @@ extension rvv512mf2:
   extension_name "rvv512mf2"
   inherits "rvv"
   vector_bits 512
-  native_sort_order 810
+  native_sort_order 785
   active_when:
     target_features ["v"]
     compile_modes ["rvv_vlen1024_lmulf2"]
