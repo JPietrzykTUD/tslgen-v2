@@ -3,6 +3,7 @@ from __future__ import annotations
 import ast
 from dataclasses import replace
 from pathlib import Path
+import re
 from typing import Any
 
 import pytest
@@ -4918,3 +4919,26 @@ def test_checked_shift_cases_put_one_invalid_count_where_every_target_reads_it(
         counts = [int(count) for count in case.inputs.vectors[1]]
         assert counts.pop(invalid_lane) in invalid
         assert all(0 <= count < widths[case.type_tag] for count in counts)
+
+
+def test_mask_literals_of_wide_registers_stay_within_64_bits(
+    data_root: Path, machine_profiles_path: Path
+) -> None:
+    result = generate_project(
+        [data_root],
+        machine_profiles_path=machine_profiles_path,
+        primitives=["set_mask_lane"],
+        profiles=["rvv1024m1"],
+        type_tags=("ui8",),
+        backends=["cpp"],
+        test_harness=True,
+        value_test_fuzz=True,
+    )
+    tests = next(
+        artifact.content
+        for artifact in result.artifacts.artifacts
+        if artifact.logical_path == "cpp/tests/values_rvv1024m1.cpp"
+    )
+
+    assert "mask_from_bits<Hw>(18446744073709551615ull, 64, 128)" in tests
+    assert all(int(literal) < 2**64 for literal in re.findall(r"\b(\d+)ull\b", tests))

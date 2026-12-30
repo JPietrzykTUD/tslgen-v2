@@ -18,6 +18,9 @@ from tslc.catalog.scalar_types import scalar_bit_width
 # produce correlated random streams.
 SEED_MIX_64 = 0x9E3779B97F4A7C15
 
+# An authored mask is one integer literal, so a wider register repeats its bits.
+MASK_LITERAL_LANES = 64
+
 
 def whole_lanes(vector_bits: int, type_tag: str) -> int | None:
     """Complete scalar lanes a fixed-width register holds for one type, or None.
@@ -60,6 +63,7 @@ def tiling_preserves_lane_semantics(primitive: Primitive | None) -> bool:
 
 
 __all__ = (
+    "MASK_LITERAL_LANES",
     "SEED_MIX_64",
     "runtime_tile_index",
     "tile",

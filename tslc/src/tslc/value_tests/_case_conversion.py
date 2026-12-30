@@ -37,7 +37,11 @@ from tslc.value_tests.case_helpers import (
     valid_generic_lanes as _valid_generic_lanes,
     vector_inputs as _vector_inputs,
 )
-from tslc.value_tests.lane_math import SEED_MIX_64, whole_lanes as _whole_lanes
+from tslc.value_tests.lane_math import (
+    MASK_LITERAL_LANES,
+    SEED_MIX_64,
+    whole_lanes as _whole_lanes,
+)
 from tslc.value_tests.literals import mask_bits_value
 from tslc.value_tests.model import (
     HarnessPrimitiveNames,
@@ -723,7 +727,8 @@ def hardware_checked_bases(
                         (values * repeats)[:lanes] for values in base.inputs.vectors
                     ),
                     masks=tuple(
-                        _repeat_mask(mask, base.lanes, lanes) for mask in base.inputs.masks
+                        _repeat_mask(mask, base.lanes, min(lanes, MASK_LITERAL_LANES))
+                        for mask in base.inputs.masks
                     ),
                 ),
                 differential=ValueTestDifferential(
