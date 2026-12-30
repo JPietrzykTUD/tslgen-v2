@@ -119,8 +119,9 @@ class LoweringEnv:
     # callee name -> count of overload-dispatch generic params (one per varying argument
     # position), so a Rust call site can spell the inferred `_` turbofish args.
     primitive_arg_generics: Mapping[str, int] = field(default_factory=dict)
-    # callee name -> whether the generated public Rust wrapper is caller-unsafe. Calls to such
-    # primitives need a local unsafe block unless the whole body already renders inside one.
+    # emitted callee name -> whether the generated public Rust wrapper is caller-unsafe. An
+    # `_imm` or masked form can differ from its runtime sibling. Calls to such primitives need
+    # a local unsafe block unless the whole body already renders inside one.
     primitive_caller_unsafe: Mapping[str, bool] = field(default_factory=dict)
     # callee name -> parameter positions rendered as read-only references by the Rust backend.
     # The positions are derived from typed signature kinds such as `s[]` and `lanes<s>`.

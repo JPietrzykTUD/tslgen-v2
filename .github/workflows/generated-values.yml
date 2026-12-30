@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 90
     needs:
       - scope
-    if: needs.scope.outputs.generated_profiles == 'true' || needs.scope.outputs.clang_overlay == 'true' || needs.scope.outputs.benchmarks == 'true'
+    if: needs.scope.outputs.generated_profiles == 'true' || needs.scope.outputs.clang_overlay == 'true' || needs.scope.outputs.benchmarks == 'true' || needs.scope.outputs.api_contracts == 'true'
     concurrency:
       group: tslc-ci-image-${{ needs.scope.outputs.ci_image }}
       cancel-in-progress: false
@@ -159,9 +159,9 @@ jobs:
               -- \
               bash -lc '
                 set -e
-                quality_args=()
+                test_args=()
                 if [[ "${TSLC_BACKENDS}" == "cpp" ]]; then
-                  quality_args+=(--quality)
+                  test_args+=(--quality --fuzz)
                 fi
                 preserve_attestation_and_clean() {
                   attestation="${TSLC_CI_OUTPUT}/.tslctmp/verification/attestation.json"
@@ -176,7 +176,7 @@ jobs:
                   --backends "${TSLC_BACKENDS}" \
                   --profiles "${TSLC_PROFILES}" \
                   --output-root "${TSLC_CI_OUTPUT}" \
-                  "${quality_args[@]}"
+                  "${test_args[@]}"
               '
 
       - name: Append generated value-test summary
@@ -376,6 +376,48 @@ jobs:
                 --output-root "./tslctmp/clang-${{ matrix.profile_group.name }}"
             '
 
+  generated-gcc13-quality:
+    name: Generated GCC 13 warnings
+    # Ubuntu 24.04 provides g++-13; the CI image carries only the current GCC.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    needs:
+      - scope
+    if: needs.scope.outputs.generated_profiles == 'true'
+
+    env:
+      CMAKE_GENERATOR: Ninja
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            tslc/pyproject.toml
+
+      - name: Install compiler dependencies
+        run: |
+          g++-13 --version
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install --no-deps -e ./tslc
+
+      - name: Compile representative x86 profiles with GCC 13
+        run: |
+          ./dev.sh build \
+            --backends cpp \
+            --profiles sse2,avx2,skylake,icelake_rockerlake,sapphire_emerald_granite_rapids,zen5 \
+            --compiler cpp=g++-13 \
+            --quality \
+            --no-format \
+            --output-root ./tslctmp/gcc13
+
   generated-rust-release-quality:
     name: Generated Rust quality (${{ matrix.toolchain.label }}, ${{ matrix.profile_shard.name }})
     runs-on: ubuntu-latest
@@ -563,6 +605,71 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  generated-api-contracts:
+    name: Generated API contracts (sanitizers, codegen, dispatch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs:
+      - scope
+      - ci-image
+    if: needs.scope.outputs.api_contracts == 'true'
+
+    env:
+      TSLC_CI_IMAGE: ${{ needs.scope.outputs.ci_image }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull CI image
+        run: |
+          bash .github/scripts/run_with_log.sh \
+            "tslctmp/ci-logs/generated-api-contracts/docker-pull.log" \
+            docker pull "${TSLC_CI_IMAGE}"
+
+      - name: Build and execute the API contract tests
+        run: |
+          # Plain asserts and short tracebacks: printing a whole generation result for a
+          # failed assert needs more memory than the runner has.
+          bash .github/scripts/run_with_log.sh \
+            "tslctmp/ci-logs/generated-api-contracts/tests.log" \
+            bash supplementary/ci/run_tslc_ci_container.sh \
+              -- \
+              bash -lc '
+                set -e
+                trap "rm -rf tslctmp/pytest" EXIT
+                PYTHONPATH=tslc/src python -m pytest -q \
+                  --run-generated-builds \
+                  -m generated_build \
+                  --assert=plain \
+                  --tb=short \
+                  tslc/tests/test_checked_api_generation.py \
+                  tslc/tests/test_algorithm_checked_api.py \
+                  tslc/tests/test_benchmark_reducer_parity.py \
+                  tslc/tests/test_checked_api_abi.py \
+                  tslc/tests/test_rust_dispatch.py \
+                  tslc/tests/test_rust_policy_json_asset.py \
+                  tslc/tests/test_rust_policy_selection.py \
+                  tslc/tests/test_rust_release_selection.py \
+                  tslc/tests/test_wrapping_arithmetic.py
+              '
+
+      - name: Upload generated API contract logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ci-logs-generated-api-contracts
+          path: tslctmp/ci-logs/generated-api-contracts
+          if-no-files-found: ignore
+          retention-days: 14
+
   required-generated:
     name: Required generated CI
     runs-on: ubuntu-latest
@@ -572,10 +679,12 @@ jobs:
       - profile-shards
       - generated-clang-overlay
       - generated-clang-quality
+      - generated-gcc13-quality
       - generated-msvc-quality
       - generated-rust-release-quality
       - generated-scalable-showcase
       - generated-benchmarks
+      - generated-api-contracts
       - generated-value-tests
     if: always()
     steps:
@@ -585,12 +694,14 @@ jobs:
         run: |
           bash .github/scripts/require_ci_results.sh \
             scope true "${{ needs.scope.result }}" \
-            ci-image "${{ needs.scope.outputs.generated_profiles == 'true' || needs.scope.outputs.clang_overlay == 'true' || needs.scope.outputs.benchmarks == 'true' }}" "${{ needs['ci-image'].result }}" \
+            ci-image "${{ needs.scope.outputs.generated_profiles == 'true' || needs.scope.outputs.clang_overlay == 'true' || needs.scope.outputs.benchmarks == 'true' || needs.scope.outputs.api_contracts == 'true' }}" "${{ needs['ci-image'].result }}" \
             profile-shards "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['profile-shards'].result }}" \
             generated-value-tests "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['generated-value-tests'].result }}" \
             generated-clang-quality "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['generated-clang-quality'].result }}" \
+            generated-gcc13-quality "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['generated-gcc13-quality'].result }}" \
             generated-msvc-quality "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['generated-msvc-quality'].result }}" \
             generated-rust-release-quality "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['generated-rust-release-quality'].result }}" \
             generated-scalable-showcase "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['generated-scalable-showcase'].result }}" \
             generated-clang-overlay "${{ needs.scope.outputs.clang_overlay }}" "${{ needs['generated-clang-overlay'].result }}" \
-            generated-benchmarks "${{ needs.scope.outputs.benchmarks }}" "${{ needs['generated-benchmarks'].result }}"
+            generated-benchmarks "${{ needs.scope.outputs.benchmarks }}" "${{ needs['generated-benchmarks'].result }}" \
+            generated-api-contracts "${{ needs.scope.outputs.api_contracts }}" "${{ needs['generated-api-contracts'].result }}"

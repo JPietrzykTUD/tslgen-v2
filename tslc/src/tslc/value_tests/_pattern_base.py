@@ -8,6 +8,8 @@ from typing import Protocol
 from tslc.catalog.model import Catalog, Primitive, TestCase
 from tslc.catalog.signatures import parse_signature
 from tslc.lower.lowerer import LoweredSpecialization
+from tslc.value_tests._case_conversion import differential_cases, differential_fuzz_cases
+from tslc.value_tests._case_conversion_fuzz import conversion_fuzz_cases
 from tslc.value_tests.model import (
     HarnessPrimitiveNames,
     ValueTestBackendSupport,
@@ -27,13 +29,15 @@ class ValueTestCaseContext:
 
 
 @dataclass(frozen=True, slots=True)
-class ValueTestFuzzContext:
+class ValueTestPrimitiveContext:
+    """Facts for cases that need no authored test."""
+
     backend: ValueTestBackendSupport
     emitted_name: str
     specs: tuple[LoweredSpecialization, ...]
     catalog: Catalog
     harness: HarnessPrimitiveNames
-    iterations: int
+    fuzz_iterations: int
     primitive: Primitive
 
 
@@ -60,6 +64,19 @@ class PointerLayoutCasePlanBuilder(Protocol):
         ...
 
 
+class HardwareCaseBuilder(Protocol):
+    def __call__(
+        self,
+        name: str,
+        specs: tuple[LoweredSpecialization, ...],
+        catalog: Catalog,
+        harness: HarnessPrimitiveNames,
+        backend_id: str,
+        primitive: Primitive,
+    ) -> list[ValueTestCasePlan]:
+        ...
+
+
 class ValueTestPattern(Protocol):
     """A typed test-shape planner."""
 
@@ -81,7 +98,13 @@ class ValueTestPattern(Protocol):
         """An actionable reason when this pattern matched but planned nothing."""
         ...
 
-    def fuzz_cases(self, context: ValueTestFuzzContext) -> tuple[ValueTestCasePlan, ...]:
+    def hardware_cases(
+        self, context: ValueTestPrimitiveContext
+    ) -> tuple[ValueTestCasePlan, ...]:
+        """Synthetic fixed-input cases that fill each hardware type."""
+        ...
+
+    def fuzz_cases(self, context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
         """Synthetic random-input cases independent of authored tests."""
         ...
 
@@ -108,9 +131,92 @@ class _BasePattern:
         del context
         return None
 
-    def fuzz_cases(self, context: ValueTestFuzzContext) -> tuple[ValueTestCasePlan, ...]:
+    def hardware_cases(
+        self, context: ValueTestPrimitiveContext
+    ) -> tuple[ValueTestCasePlan, ...]:
         del context
         return ()
+
+    def fuzz_cases(self, context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
+        del context
+        return ()
+
+
+def fixed_input_hardware_cases(
+    context: ValueTestPrimitiveContext,
+    build_cases: HardwareCaseBuilder,
+    specs: tuple[LoweredSpecialization, ...] | None = None,
+) -> tuple[ValueTestCasePlan, ...]:
+    """Run one planner of synthetic fixed-input cases, if the backend renders them."""
+
+    if not context.backend.supports_differential:
+        return ()
+    return tuple(
+        build_cases(
+            context.emitted_name,
+            context.specs if specs is None else specs,
+            context.catalog,
+            context.harness,
+            context.backend.backend_id,
+            context.primitive,
+        )
+    )
+
+
+def hardware_differential_cases(
+    context: ValueTestCaseContext,
+    specs: tuple[LoweredSpecialization, ...] | None = None,
+) -> tuple[ValueTestCasePlan, ...]:
+    """Run one authored case on each matching hardware extension, not only on ``generic``."""
+
+    if not (context.backend.supports_differential and context.harness.round_trip_ready):
+        return ()
+    return tuple(
+        differential_cases(
+            context.emitted_name,
+            context.index,
+            context.case,
+            context.specs if specs is None else specs,
+            context.catalog,
+            context.harness,
+            context.backend.backend_id,
+        )
+    )
+
+
+def hardware_fuzz_cases(context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
+    """Random-input differential cases; independent of authored tests, so even an untested
+    primitive gets a runtime hardware-vs-generic sweep."""
+
+    if not (context.backend.supports_differential and context.harness.round_trip_ready):
+        return ()
+    return tuple(
+        differential_fuzz_cases(
+            context.emitted_name,
+            context.specs,
+            context.catalog,
+            context.harness,
+            context.backend.backend_id,
+            primitive=context.primitive,
+            iterations=context.fuzz_iterations,
+        )
+    )
+
+
+def hardware_conversion_fuzz_cases(
+    context: ValueTestPrimitiveContext,
+) -> tuple[ValueTestCasePlan, ...]:
+    if not (context.backend.supports_differential and context.harness.round_trip_ready):
+        return ()
+    return tuple(
+        conversion_fuzz_cases(
+            context.emitted_name,
+            context.specs,
+            context.catalog,
+            context.harness,
+            context.fuzz_iterations,
+        )
+    )
 
 
 def unplanned_case_reason(
@@ -125,10 +231,15 @@ def unplanned_case_reason(
 
 __all__ = (
     "CasePlanBuilder",
+    "HardwareCaseBuilder",
     "PointerLayoutCasePlanBuilder",
     "ValueTestCaseContext",
-    "ValueTestFuzzContext",
+    "ValueTestPrimitiveContext",
     "ValueTestPattern",
     "_BasePattern",
+    "fixed_input_hardware_cases",
+    "hardware_conversion_fuzz_cases",
+    "hardware_differential_cases",
+    "hardware_fuzz_cases",
     "unplanned_case_reason",
 )

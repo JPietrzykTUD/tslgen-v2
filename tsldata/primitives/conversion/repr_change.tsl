@@ -2654,7 +2654,7 @@ prim<v:=(v,sImm)>[cast=convert, direction=down] convert_down(data, index):
                     );
                   }
                   var<const_infer>(within_range, call<primitive=equal[Vec]>(
-                    call<primitive=shift_right[Vec, false]>(nonnegative, 16),
+                    call<primitive=shift_right[Vec, false], discharge[shift_count_in_range]>(nonnegative, 16),
                     zero
                   ));
                   var<const_infer>(limit, call<primitive=set1[Vec]>(cast<static>(base::in, 65535)));
@@ -2697,7 +2697,7 @@ prim<v:=(v,sImm)>[cast=convert, direction=down] convert_down(data, index):
                     clamped = data;
                   } else {
                     var<const_infer>(within_range, call<primitive=equal[Vec]>(
-                      call<primitive=shift_right[Vec, false]>(data, 15),
+                      call<primitive=shift_right[Vec, false], discharge[shift_count_in_range]>(data, 15),
                       zero
                     ));
                     var<const_infer>(limit, call<primitive=set1[Vec]>(cast<static>(base::in, 32767)));

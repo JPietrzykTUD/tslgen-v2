@@ -36,6 +36,7 @@ prim<v:=(v,sImm)> shift_left(data, shift):
     - {tags [imm, basic], type "si8", case {inputs [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], 1], expected [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32]}}
     - {tags [imm, edge], type "si8", case {inputs [[0, -1, -128, 127, 1, -2, 2, 126, 0, -1, -128, 127, 1, -2, 2, 126], 6], expected [0, -64, 0, -64, 64, -128, -128, -128, 0, -64, 0, -64, 64, -128, -128, -128]}}
     - {tags [imm, large_count, rvv], extension "rvv", type "si8", case {inputs [[-1, 1, -128, 127, -1, 1, -128, 127, -1, 1, -128, 127, -1, 1, -128, 127], 8], expected [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}}
+    - {tags [imm, large_count, wasm], extension "wasm128", type "si8", case {inputs [[-1, 1, -128, 127, -1, 1, -128, 127, -1, 1, -128, 127, -1, 1, -128, 127], 8], expected [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}}
     - {tags [imm, basic], type "ui16", case {inputs [[1, 2, 3, 4, 5, 6, 7, 8], 1], expected [2, 4, 6, 8, 10, 12, 14, 16]}}
     - {tags [imm, edge], type "ui16", case {inputs [[0, 1, 65535, 65534, 2, 3, 4, 5], 14], expected [0, 16384, 49152, 32768, 32768, 49152, 0, 16384]}}
     - {tags [imm, basic], type "si16", case {inputs [[1, 2, 3, 4, 5, 6, 7, 8], 1], expected [2, 4, 6, 8, 10, 12, 14, 16]}}
@@ -377,12 +378,15 @@ prim<v:=(v,sImm)> shift_left(data, shift):
           reasons []
         implementation:
           tsil """
-              complete(
-                call<primitive=shift_left>(
-                  data,
-                  cast<static>(base::in, shift)
-                )
-              );
+              switch<compile>(cast<static>(ui64, shift) >= value(type::size_bits(base::in))) {
+                true => { complete(call<primitive=set_zero[Vec]>()); }
+                _ => {
+                  complete(call<primitive=shift_left[Vec], discharge[shift_count_in_range]>(
+                    data,
+                    cast<static>(base::in, shift)
+                  ));
+                }
+              }
             """
     sve:
       ?i?:
@@ -640,6 +644,7 @@ prim<v:=(v,s)> shift_left(data, shift):
   operand_roles:
     count shift
     primary data
+  preconditions [shift_count_in_range]
   overload:
     axis count_distribution
     value uniform
@@ -647,17 +652,15 @@ prim<v:=(v,s)> shift_left(data, shift):
   brief_description "Shifts each vector lane left by the scalar shift count."
   detailed_description """
     Shifts each lane left by the runtime scalar count `shift`. The same count is
-    applied to every lane. Vacated low-order bits are filled with zero. If the
-    shift count is greater than or equal to the lane bit width, the result lane
-    is zero.
+    applied to every lane. Vacated low-order bits are filled with zero. The
+    count in a valid call is nonnegative and smaller than the lane bit width.
+    `shift_left_wrapping` accepts every count.
     """
   semantics """
     input: register data, scalar shift
+    precondition: 0 <= shift < lane_bit_width
     for each lane i:
-      if shift < lane_bit_width:
-        result[i] = data[i] << shift
-      else:
-        result[i] = 0
+      result[i] = data[i] << shift
     return result
     """
   benchmarks:
@@ -699,9 +702,6 @@ prim<v:=(v,s)> shift_left(data, shift):
           # UB in C++ (and the vector path already does this), so the scalar path must too. Covers
           # signed, unsigned, and (bit-pattern) float alike.
           tsil """
-              if (cast<static>(ui64, shift) >= value(type::size_bits(base::in))) {
-                complete(call<primitive=set_zero[Vec]>());
-              }
               let<type>(UBase, base::unsigned_of(base::in));
               var<const_infer>(ua, call<primitive=reinterpret[Vec, Vec<UBase>]>(data));
               var<const_infer>(ures, cast<static>(UBase, ua << cast<static>(UBase, shift)));
@@ -717,9 +717,6 @@ prim<v:=(v,s)> shift_left(data, shift):
           reasons []
         implementation:
           tsil """
-              if (cast<static>(ui64, shift) >= value(type::size_bits(base::in))) {
-                complete(call<primitive=set_zero[Vec]>());
-              }
               let<type>(UBase, base::unsigned_of(base::in));
               let<type>(UVec, vector::as_base(UBase));
               var<const_infer>(ua, call<primitive=reinterpret[Vec, UVec]>(data));
@@ -739,7 +736,7 @@ prim<v:=(v,s)> shift_left(data, shift):
           tsil """
               var<init_register>(result);
               loop<backend, unroll>(i, 0, value(vector::length), 1)  {
-                result[i] = call<primitive=@self[vector::as_extension(scalar)]>(data[i], shift);
+                result[i] = call<primitive=@self[vector::as_extension(scalar)], discharge[shift_count_in_range]>(data[i], shift);
               }
               complete(result);
             """
@@ -770,9 +767,6 @@ prim<v:=(v,s)> shift_left(data, shift):
         implementation:
           tsil """
               let<type>(CountVec, vector::as(sse, si64));
-              if (cast<static>(ui64, shift) >= value(type::size_bits(base::in))) {
-                complete(call<primitive=set_zero[Vec]>());
-              }
               var<const_infer>(count, call<primitive=set1[CountVec]>(cast<static>(si64, shift)));
               var<const_infer>(shifted, intrin<sll, build[suffix=epi16]>(data, count));
               var<const_infer>(lane_mask, call<primitive=set1[Vec]>(
@@ -791,7 +785,7 @@ prim<v:=(v,s)> shift_left(data, shift):
               let<type>(UBase, base::unsigned_of(base::in));
               let<type>(UVec, vector::as_base(UBase));
               var<const_infer>(bits, call<primitive=reinterpret[Vec, UVec]>(data));
-              var<const_infer>(shifted, call<primitive=@self[UVec]>(
+              var<const_infer>(shifted, call<primitive=@self[UVec], discharge[shift_count_in_range]>(
                 bits,
                 cast<static>(UBase, shift)
               ));
@@ -810,10 +804,10 @@ prim<v:=(v,s)> shift_left(data, shift):
               var<const_infer>(q1, call<primitive=extract[Vec, sse, 1]>(data));
               var<const_infer>(q2, call<primitive=extract[Vec, sse, 2]>(data));
               var<const_infer>(q3, call<primitive=extract[Vec, sse, 3]>(data));
-              var<const_infer>(r0, call<primitive=@self[QuarterVec]>(q0, shift));
-              var<const_infer>(r1, call<primitive=@self[QuarterVec]>(q1, shift));
-              var<const_infer>(r2, call<primitive=@self[QuarterVec]>(q2, shift));
-              var<const_infer>(r3, call<primitive=@self[QuarterVec]>(q3, shift));
+              var<const_infer>(r0, call<primitive=@self[QuarterVec], discharge[shift_count_in_range]>(q0, shift));
+              var<const_infer>(r1, call<primitive=@self[QuarterVec], discharge[shift_count_in_range]>(q1, shift));
+              var<const_infer>(r2, call<primitive=@self[QuarterVec], discharge[shift_count_in_range]>(q2, shift));
+              var<const_infer>(r3, call<primitive=@self[QuarterVec], discharge[shift_count_in_range]>(q3, shift));
               var<infer>(result, call<primitive=insert[QuarterVec, Vec, 0]>(
                 call<primitive=set_zero[Vec]>(), r0
               ));
@@ -834,7 +828,7 @@ prim<v:=(v,s)> shift_left(data, shift):
               var<const_infer>(generic_data, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(data)));
               complete(
                 call<primitive=from_array[Vec]>(
-                  call<primitive=@self[GenericVec]>(
+                  call<primitive=@self[GenericVec], discharge[shift_count_in_range]>(
                     generic_data,
                     shift
                   )
@@ -867,8 +861,8 @@ prim<v:=(v,s)> shift_left(data, shift):
               let<type>(HalfVec, vector::as_extension(sse));
               var<const_infer>(lo, call<primitive=extract[Vec, sse, 0]>(data));
               var<const_infer>(hi, call<primitive=extract[Vec, sse, 1]>(data));
-              var<const_infer>(lo_shifted, call<primitive=@self[HalfVec]>(lo, shift));
-              var<const_infer>(hi_shifted, call<primitive=@self[HalfVec]>(hi, shift));
+              var<const_infer>(lo_shifted, call<primitive=@self[HalfVec], discharge[shift_count_in_range]>(lo, shift));
+              var<const_infer>(hi_shifted, call<primitive=@self[HalfVec], discharge[shift_count_in_range]>(hi, shift));
               var<infer>(result, call<primitive=insert[HalfVec, Vec, 0]>(
                 call<primitive=set_zero[Vec]>(), lo_shifted
               ));
@@ -886,7 +880,7 @@ prim<v:=(v,s)> shift_left(data, shift):
               let<type>(UBase, base::unsigned_of(base::in));
               let<type>(UVec, vector::as_base(UBase));
               var<const_infer>(bits, call<primitive=reinterpret[Vec, UVec]>(data));
-              var<const_infer>(shifted, call<primitive=@self[UVec]>(
+              var<const_infer>(shifted, call<primitive=@self[UVec], discharge[shift_count_in_range]>(
                 bits,
                 cast<static>(UBase, shift)
               ));
@@ -904,7 +898,7 @@ prim<v:=(v,s)> shift_left(data, shift):
               var<const_infer>(generic_data, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(data)));
               complete(
                 call<primitive=from_array[Vec]>(
-                call<primitive=@self[GenericVec]>(
+                call<primitive=@self[GenericVec], discharge[shift_count_in_range]>(
                     generic_data,
                     shift
                   )
@@ -935,9 +929,6 @@ prim<v:=(v,s)> shift_left(data, shift):
         implementation:
           tsil """
               let<type>(CountVec, vector::as(sse, si64));
-              if (cast<static>(ui64, shift) >= value(type::size_bits(base::in))) {
-                complete(call<primitive=set_zero[Vec]>());
-              }
               var<const_infer>(count, call<primitive=set1[CountVec]>(cast<static>(si64, shift)));
               var<const_infer>(shifted, intrin<sll, build[suffix=epi16]>(data, count));
               var<const_infer>(lane_mask, call<primitive=set1[Vec]>(
@@ -956,7 +947,7 @@ prim<v:=(v,s)> shift_left(data, shift):
               let<type>(UBase, base::unsigned_of(base::in));
               let<type>(UVec, vector::as_base(UBase));
               var<const_infer>(bits, call<primitive=reinterpret[Vec, UVec]>(data));
-              var<const_infer>(shifted, call<primitive=@self[UVec]>(
+              var<const_infer>(shifted, call<primitive=@self[UVec], discharge[shift_count_in_range]>(
                 bits,
                 cast<static>(UBase, shift)
               ));
@@ -974,7 +965,7 @@ prim<v:=(v,s)> shift_left(data, shift):
                 let<type>(ScalarVec, vector::as_extension(scalar));
                 var<infer>(result, call<primitive=set_zero[Vec]>());
                 loop<generation, scoped>(i, 0, value(vector::length), 1) {
-                  var<const_infer>(lane, call<primitive=@self[ScalarVec]>(
+                  var<const_infer>(lane, call<primitive=@self[ScalarVec], discharge[shift_count_in_range]>(
                     call<primitive=extract_value[Vec, i]>(data), shift
                   ));
                   result = call<primitive=insert_value[Vec, i]>(result, lane);
@@ -983,7 +974,7 @@ prim<v:=(v,s)> shift_left(data, shift):
               } else<generation> {
                 let<type>(GenericVec, vector::as_extension(generic));
                 var<const_infer>(generic_data, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(data)));
-                complete(call<primitive=from_array[Vec]>(call<primitive=@self[GenericVec]>(generic_data, shift)));
+                complete(call<primitive=from_array[Vec]>(call<primitive=@self[GenericVec], discharge[shift_count_in_range]>(generic_data, shift)));
               }
             """
       arith:
@@ -998,7 +989,7 @@ prim<v:=(v,s)> shift_left(data, shift):
               var<const_infer>(generic_data, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(data)));
               complete(
                 call<primitive=from_array[Vec]>(
-                  call<primitive=@self[GenericVec]>(
+                  call<primitive=@self[GenericVec], discharge[shift_count_in_range]>(
                     generic_data,
                     shift
                   )
@@ -1035,7 +1026,7 @@ prim<v:=(v,s)> shift_left(data, shift):
               let<type>(UBase, base::unsigned_of(base::in));
               let<type>(UVec, vector::as_base(UBase));
               var<const_infer>(bits, call<primitive=reinterpret[Vec, UVec]>(data));
-              var<const_infer>(shifted, call<primitive=@self[UVec]>(
+              var<const_infer>(shifted, call<primitive=@self[UVec], discharge[shift_count_in_range]>(
                 bits,
                 cast<static>(UBase, shift)
               ));
@@ -1071,7 +1062,7 @@ prim<v:=(v,s)> shift_left(data, shift):
               var<const_infer>(generic_data, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(data)));
               complete(
                 call<primitive=from_array[Vec]>(
-                  call<primitive=@self[GenericVec]>(
+                  call<primitive=@self[GenericVec], discharge[shift_count_in_range]>(
                     generic_data,
                     shift
                   )
@@ -1117,9 +1108,6 @@ prim<v:=(v,s)> shift_left(data, shift):
           reasons [intrinsic]
         implementation:
           tsil """
-              if (cast<static>(ui64, shift) >= value(type::size_bits(base::in))) {
-                complete(call<primitive=set_zero[Vec]>());
-              }
               complete(intrin<vsll, build[infix="vx", infix_sep="_"]>(
                 data,
                 cast<static>(ui64, shift),
@@ -1137,7 +1125,7 @@ prim<v:=(v,s)> shift_left(data, shift):
               let<type>(UBase, base::unsigned_of(base::in));
               let<type>(UVec, vector::as_base(UBase));
               var<const_infer>(bits, call<primitive=reinterpret[Vec, UVec]>(data));
-              var<const_infer>(shifted, call<primitive=@self[UVec]>(
+              var<const_infer>(shifted, call<primitive=@self[UVec], discharge[shift_count_in_range]>(
                 bits,
                 cast<static>(UBase, shift)
               ));
@@ -1148,22 +1136,22 @@ prim<v:=(v,v)> shift_left(data, shift):
   operand_roles:
     count shift
     primary data
+  preconditions [shift_count_in_range]
   overload:
     axis count_distribution
     value per_lane
   brief_description "Shifts each vector lane left by the corresponding lane in the shift vector."
   detailed_description """
     Shifts each lane left by the corresponding lane count from `shift`. Vacated
-    low-order bits are filled with zero. If a lane's shift count is greater than
-    or equal to the lane bit width, that result lane is zero.
+    low-order bits are filled with zero. Every count lane in a valid call is
+    nonnegative and smaller than the lane bit width. `shift_left_wrapping`
+    accepts every count.
     """
   semantics """
     input: register data, register shift
+    precondition: for each lane i, 0 <= shift[i] < lane_bit_width
     for each lane i:
-      if shift[i] < lane_bit_width:
-        result[i] = data[i] << shift[i]
-      else:
-        result[i] = 0
+      result[i] = data[i] << shift[i]
     return result
     """
   benchmarks:
@@ -1173,9 +1161,9 @@ prim<v:=(v,v)> shift_left(data, shift):
   tests:
     - {tags [vector, basic], type "ui32", case {inputs [[1, 2, 3, 4, 5, 6, 7, 8], [0, 1, 2, 3, 4, 5, 6, 7]], expected [1, 4, 12, 32, 80, 192, 448, 1024]}}
     - {tags [vector, edge], type "ui32", case {inputs [[1, 2, 3, 4, 0, 1, 2, 3], [31, 30, 29, 28, 0, 1, 2, 3]], expected [2147483648, 2147483648, 1610612736, 1073741824, 0, 2, 8, 24]}}
-    - {tags [vector, byte], type "ui8", case {inputs [[1, 2, 3, 4, 5, 6, 7, 8, 128, 255, 1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 4, 5, 6, 7, 1, 1, 8, 9, 3, 4, 5, 6]], expected [1, 4, 12, 32, 80, 192, 192, 0, 0, 254, 0, 0, 24, 64, 160, 128]}}
-    - {tags [vector, byte, avx2], extension "avx2", type "ui8", case {inputs [[1, 2, 3, 4, 5, 6, 7, 8, 128, 255, 1, 2, 3, 4, 5, 6, 1, 2, 3, 4, 5, 6, 7, 8, 128, 255, 1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 4, 5, 6, 7, 1, 1, 8, 9, 3, 4, 5, 6, 0, 1, 2, 3, 4, 5, 6, 7, 1, 1, 8, 9, 3, 4, 5, 6]], expected [1, 4, 12, 32, 80, 192, 192, 0, 0, 254, 0, 0, 24, 64, 160, 128, 1, 4, 12, 32, 80, 192, 192, 0, 0, 254, 0, 0, 24, 64, 160, 128]}}
-    - {tags [vector, byte, signed], type "si8", case {inputs [[-1, -2, -128, 127, 1, -1, 2, -2, -1, -2, -128, 127, 1, -1, 2, -2], [0, 1, 2, 3, 7, 1, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1]], expected [-1, -4, 0, -8, -128, -2, -128, 0, 0, 0, 0, -32, 16, -8, 8, -4]}}
+    - {tags [vector, byte], type "ui8", case {inputs [[1, 2, 3, 4, 5, 6, 7, 8, 128, 255, 1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 4, 5, 6, 7, 1, 1, 7, 7, 3, 4, 5, 6]], expected [1, 4, 12, 32, 80, 192, 192, 0, 0, 254, 128, 0, 24, 64, 160, 128]}}
+    - {tags [vector, byte, avx2], extension "avx2", type "ui8", case {inputs [[1, 2, 3, 4, 5, 6, 7, 8, 128, 255, 1, 2, 3, 4, 5, 6, 1, 2, 3, 4, 5, 6, 7, 8, 128, 255, 1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 4, 5, 6, 7, 1, 1, 7, 7, 3, 4, 5, 6, 0, 1, 2, 3, 4, 5, 6, 7, 1, 1, 7, 7, 3, 4, 5, 6]], expected [1, 4, 12, 32, 80, 192, 192, 0, 0, 254, 128, 0, 24, 64, 160, 128, 1, 4, 12, 32, 80, 192, 192, 0, 0, 254, 128, 0, 24, 64, 160, 128]}}
+    - {tags [vector, byte, signed], type "si8", case {inputs [[-1, -2, -128, 127, 1, -1, 2, -2, -1, -2, -128, 127, 1, -1, 2, -2], [0, 1, 2, 3, 7, 1, 6, 7, 7, 7, 6, 5, 4, 3, 2, 1]], expected [-1, -4, 0, -8, -128, -2, -128, 0, -128, 0, 0, -32, 16, -8, 8, -4]}}
     - {tags [vector], type "si16", case {inputs [[-1, 1, -2, 2, -3, 3, -4, 4], [0, 1, 2, 3, 4, 5, 6, 7]], expected [-1, 2, -8, 16, -48, 96, -256, 512]}}
     - {tags [vector], type "ui16", case {inputs [[1, 2, 3, 4, 5, 6, 7, 8], [0, 1, 2, 3, 4, 5, 6, 7]], expected [1, 4, 12, 32, 80, 192, 448, 1024]}}
     - {tags [vector], type "si32", case {inputs [[-1, 1, -2, 2], [0, 1, 2, 3]], expected [-1, 2, -8, 16]}}
@@ -1199,9 +1187,6 @@ prim<v:=(v,v)> shift_left(data, shift):
           # UB in C++ (and the vector path already does this), so the scalar path must too. Covers
           # signed, unsigned, and (bit-pattern) float alike.
           tsil """
-              if (cast<static>(ui64, shift) >= value(type::size_bits(base::in))) {
-                complete(call<primitive=set_zero[Vec]>());
-              }
               let<type>(UBase, base::unsigned_of(base::in));
               var<const_infer>(ua, call<primitive=reinterpret[Vec, Vec<UBase>]>(data));
               var<const_infer>(ures, cast<static>(UBase, ua << cast<static>(UBase, shift)));
@@ -1221,17 +1206,8 @@ prim<v:=(v,v)> shift_left(data, shift):
               let<type>(UVec, vector::as_base(UBase));
               var<const_infer>(bits, call<primitive=reinterpret[Vec, UVec]>(data));
               var<const_infer>(counts, call<primitive=cast[Vec, UBase]>(shift));
-              var<const_infer>(limit, call<primitive=set1[UVec]>(
-                cast<static>(UBase, value(type::size_bits(base::in)))
-              ));
-              var<const_infer>(max_count, call<primitive=set1[UVec]>(
-                cast<static>(UBase, value(type::size_bits(base::in)) - 1)
-              ));
-              var<const_infer>(valid, counts < limit);
-              var<const_infer>(safe_counts, call<primitive=min[UVec]>(counts, max_count));
-              var<const_infer>(shifted, bits << safe_counts);
-              var<const_infer>(result_bits, valid ? shifted : call<primitive=set_zero[UVec]>());
-              complete(call<primitive=reinterpret[UVec, Vec]>(result_bits));
+              var<const_infer>(shifted, bits << counts);
+              complete(call<primitive=reinterpret[UVec, Vec]>(shifted));
             """
     [generic, oneapi_fpga]:
       arith:
@@ -1246,7 +1222,7 @@ prim<v:=(v,v)> shift_left(data, shift):
           tsil """
               var<init_register>(result);
               loop<backend, unroll>(i, 0, value(vector::length), 1)  {
-                result[i] = call<primitive=@self[vector::as_extension(scalar)]>(data[i], shift[i]);
+                result[i] = call<primitive=@self[vector::as_extension(scalar)], discharge[shift_count_in_range]>(data[i], shift[i]);
               }
               complete(result);
             """
@@ -1409,7 +1385,7 @@ prim<v:=(v,v)> shift_left(data, shift):
               let<type>(UVec, vector::as_base(UBase));
               var<const_infer>(bits, call<primitive=reinterpret[Vec, UVec]>(data));
               var<const_infer>(counts, call<primitive=cast[Vec, UBase]>(shift));
-              var<const_infer>(shifted, call<primitive=@self[UVec]>(bits, counts));
+              var<const_infer>(shifted, call<primitive=@self[UVec], discharge[shift_count_in_range]>(bits, counts));
               complete(call<primitive=reinterpret[UVec, Vec]>(shifted));
             """
       ?i?:
@@ -1429,10 +1405,10 @@ prim<v:=(v,v)> shift_left(data, shift):
               var<const_infer>(s1, call<primitive=extract[Vec, sse, 1]>(shift));
               var<const_infer>(s2, call<primitive=extract[Vec, sse, 2]>(shift));
               var<const_infer>(s3, call<primitive=extract[Vec, sse, 3]>(shift));
-              var<const_infer>(r0, call<primitive=@self[QuarterVec]>(d0, s0));
-              var<const_infer>(r1, call<primitive=@self[QuarterVec]>(d1, s1));
-              var<const_infer>(r2, call<primitive=@self[QuarterVec]>(d2, s2));
-              var<const_infer>(r3, call<primitive=@self[QuarterVec]>(d3, s3));
+              var<const_infer>(r0, call<primitive=@self[QuarterVec], discharge[shift_count_in_range]>(d0, s0));
+              var<const_infer>(r1, call<primitive=@self[QuarterVec], discharge[shift_count_in_range]>(d1, s1));
+              var<const_infer>(r2, call<primitive=@self[QuarterVec], discharge[shift_count_in_range]>(d2, s2));
+              var<const_infer>(r3, call<primitive=@self[QuarterVec], discharge[shift_count_in_range]>(d3, s3));
               var<infer>(result, call<primitive=insert[QuarterVec, Vec, 0]>(
                 call<primitive=set_zero[Vec]>(), r0
               ));
@@ -1448,7 +1424,7 @@ prim<v:=(v,v)> shift_left(data, shift):
               var<const_infer>(generic_data, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(data)));
               var<const_infer>(generic_shift, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(shift)));
               complete(call<primitive=from_array[Vec]>(
-                call<primitive=@self[GenericVec]>(generic_data, generic_shift)
+                call<primitive=@self[GenericVec], discharge[shift_count_in_range]>(generic_data, generic_shift)
               ));
             """
       arith:
@@ -1464,7 +1440,7 @@ prim<v:=(v,v)> shift_left(data, shift):
               var<const_infer>(generic_shift, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(shift)));
               complete(
                 call<primitive=from_array[Vec]>(
-                  call<primitive=@self[GenericVec]>(
+                  call<primitive=@self[GenericVec], discharge[shift_count_in_range]>(
                     generic_data,
                     generic_shift
                   )
@@ -1495,7 +1471,7 @@ prim<v:=(v,v)> shift_left(data, shift):
               let<type>(UVec, vector::as_base(UBase));
               var<const_infer>(bits, call<primitive=reinterpret[Vec, UVec]>(data));
               var<const_infer>(counts, call<primitive=cast[Vec, UBase]>(shift));
-              var<const_infer>(shifted, call<primitive=@self[UVec]>(bits, counts));
+              var<const_infer>(shifted, call<primitive=@self[UVec], discharge[shift_count_in_range]>(bits, counts));
               complete(call<primitive=reinterpret[UVec, Vec]>(shifted));
             """
       ?i?:
@@ -1507,11 +1483,11 @@ prim<v:=(v,v)> shift_left(data, shift):
         implementation:
           tsil """
               let<type>(HalfVec, vector::as(sse, base::in));
-              var<const_infer>(low, call<primitive=@self[HalfVec]>(
+              var<const_infer>(low, call<primitive=@self[HalfVec], discharge[shift_count_in_range]>(
                 call<primitive=extract[Vec, sse, 0]>(data),
                 call<primitive=extract[Vec, sse, 0]>(shift)
               ));
-              var<const_infer>(high, call<primitive=@self[HalfVec]>(
+              var<const_infer>(high, call<primitive=@self[HalfVec], discharge[shift_count_in_range]>(
                 call<primitive=extract[Vec, sse, 1]>(data),
                 call<primitive=extract[Vec, sse, 1]>(shift)
               ));
@@ -1527,7 +1503,7 @@ prim<v:=(v,v)> shift_left(data, shift):
               var<const_infer>(generic_data, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(data)));
               var<const_infer>(generic_shift, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(shift)));
               complete(call<primitive=from_array[Vec]>(
-                call<primitive=@self[GenericVec]>(generic_data, generic_shift)
+                call<primitive=@self[GenericVec], discharge[shift_count_in_range]>(generic_data, generic_shift)
               ));
             """
       arith:
@@ -1543,7 +1519,7 @@ prim<v:=(v,v)> shift_left(data, shift):
               var<const_infer>(generic_shift, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(shift)));
               complete(
                 call<primitive=from_array[Vec]>(
-                call<primitive=@self[GenericVec]>(
+                call<primitive=@self[GenericVec], discharge[shift_count_in_range]>(
                     generic_data,
                     generic_shift
                   )
@@ -1581,7 +1557,7 @@ prim<v:=(v,v)> shift_left(data, shift):
               let<type>(UVec, vector::as_base(UBase));
               var<const_infer>(bits, call<primitive=reinterpret[Vec, UVec]>(data));
               var<const_infer>(counts, call<primitive=cast[Vec, UBase]>(shift));
-              var<const_infer>(shifted, call<primitive=@self[UVec]>(bits, counts));
+              var<const_infer>(shifted, call<primitive=@self[UVec], discharge[shift_count_in_range]>(bits, counts));
               complete(call<primitive=reinterpret[UVec, Vec]>(shifted));
             """
       arith:
@@ -1597,7 +1573,7 @@ prim<v:=(v,v)> shift_left(data, shift):
               let<type>(ScalarVec, vector::as_extension(scalar));
               var<infer>(result, call<primitive=set_zero[Vec]>());
               loop<generation, scoped>(i, 0, value(vector::length), 1) {
-                var<const_infer>(lane, call<primitive=@self[ScalarVec]>(
+                var<const_infer>(lane, call<primitive=@self[ScalarVec], discharge[shift_count_in_range]>(
                   call<primitive=extract_value[Vec, i]>(data),
                   call<primitive=extract_value[Vec, i]>(shift)
                 ));
@@ -1612,7 +1588,7 @@ prim<v:=(v,v)> shift_left(data, shift):
               var<const_infer>(generic_data, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(data)));
               var<const_infer>(generic_shift, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(shift)));
               complete(call<primitive=from_array[Vec]>(
-                call<primitive=@self[GenericVec]>(generic_data, generic_shift)
+                call<primitive=@self[GenericVec], discharge[shift_count_in_range]>(generic_data, generic_shift)
               ));
             """
     neon:
@@ -1650,7 +1626,7 @@ prim<v:=(v,v)> shift_left(data, shift):
               let<type>(UVec, vector::as_base(UBase));
               var<const_infer>(bits, call<primitive=reinterpret[Vec, UVec]>(data));
               var<const_infer>(counts, call<primitive=cast[Vec, UBase]>(shift));
-              var<const_infer>(shifted, call<primitive=@self[UVec]>(bits, counts));
+              var<const_infer>(shifted, call<primitive=@self[UVec], discharge[shift_count_in_range]>(bits, counts));
               complete(call<primitive=reinterpret[UVec, Vec]>(shifted));
             """
     wasm128:
@@ -1667,7 +1643,7 @@ prim<v:=(v,v)> shift_left(data, shift):
               loop<generation, scoped>(i, 0, value(vector::length), 1) {
                 var<const_infer>(lane_data, call<primitive=extract_value[Vec, i]>(data));
                 var<const_infer>(lane_shift, call<primitive=extract_value[Vec, i]>(shift));
-                var<const_infer>(shifted, call<primitive=@self[ScalarVec]>(lane_data, lane_shift));
+                var<const_infer>(shifted, call<primitive=@self[ScalarVec], discharge[shift_count_in_range]>(lane_data, lane_shift));
                 result = call<primitive=insert_value[Vec, i]>(result, shifted);
               }
               complete(result);
@@ -1679,7 +1655,7 @@ prim<v:=(v,v)> shift_left(data, shift):
               var<const_infer>(generic_data, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(data)));
               var<const_infer>(generic_shift, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(shift)));
               complete(call<primitive=from_array[Vec]>(
-                call<primitive=@self[GenericVec]>(generic_data, generic_shift)
+                call<primitive=@self[GenericVec], discharge[shift_count_in_range]>(generic_data, generic_shift)
               ));
             """
       f?:
@@ -1695,7 +1671,7 @@ prim<v:=(v,v)> shift_left(data, shift):
               loop<generation, scoped>(i, 0, value(vector::length), 1) {
                 var<const_infer>(lane_data, call<primitive=extract_value[Vec, i]>(data));
                 var<const_infer>(lane_shift, call<primitive=extract_value[Vec, i]>(shift));
-                var<const_infer>(shifted, call<primitive=@self[ScalarVec]>(lane_data, lane_shift));
+                var<const_infer>(shifted, call<primitive=@self[ScalarVec], discharge[shift_count_in_range]>(lane_data, lane_shift));
                 result = call<primitive=insert_value[Vec, i]>(result, shifted);
               }
               complete(result);
@@ -1707,7 +1683,7 @@ prim<v:=(v,v)> shift_left(data, shift):
               var<const_infer>(generic_data, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(data)));
               var<const_infer>(generic_shift, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(shift)));
               complete(call<primitive=from_array[Vec]>(
-                call<primitive=@self[GenericVec]>(generic_data, generic_shift)
+                call<primitive=@self[GenericVec], discharge[shift_count_in_range]>(generic_data, generic_shift)
               ));
             """
     sve:
@@ -1751,21 +1727,10 @@ prim<v:=(v,v)> shift_left(data, shift):
               let<type>(UBase, base::unsigned_of(base::in));
               let<type>(UVec, vector::as_base(UBase));
               var<const_infer>(counts, call<primitive=reinterpret[Vec, UVec]>(shift));
-              var<const_infer>(valid, call<primitive=less_than[UVec]>(
-                counts,
-                call<primitive=set1[UVec]>(
-                  cast<static>(UBase, value(type::size_bits(base::in)))
-                )
-              ));
-              var<const_infer>(shifted, intrin<vsll, build[infix="vv", infix_sep="_"]>(
+              complete(intrin<vsll, build[infix="vv", infix_sep="_"]>(
                 data,
                 counts,
                 value(vector::runtime_length)
-              ));
-              complete(call<primitive=select[Vec]>(
-                valid,
-                shifted,
-                call<primitive=set_zero[Vec]>()
               ));
             """
       f?:
@@ -1780,7 +1745,7 @@ prim<v:=(v,v)> shift_left(data, shift):
               let<type>(UVec, vector::as_base(UBase));
               var<const_infer>(bits, call<primitive=reinterpret[Vec, UVec]>(data));
               var<const_infer>(counts, call<primitive=cast[Vec, UBase]>(shift));
-              var<const_infer>(shifted, call<primitive=@self[UVec]>(bits, counts));
+              var<const_infer>(shifted, call<primitive=@self[UVec], discharge[shift_count_in_range]>(bits, counts));
               complete(call<primitive=reinterpret[UVec, Vec]>(shifted));
             """
 prim<v:=(v,sImm)> shift_right(data, shift):
@@ -2427,12 +2392,28 @@ prim<v:=(v,sImm)> shift_right(data, shift):
           reasons []
         implementation:
           tsil """
-              complete(
-                call<primitive=shift_right[Vec, PreserveSign]>(
-                  data,
-                  cast<static>(base::in, shift)
-                )
-              );
+              switch<compile>(cast<static>(ui64, shift) >= value(type::size_bits(base::in))) {
+                true => {
+                  if<generation>(value(type::is_signed(base::in))) {
+                    if<compile>(PreserveSign) {
+                      complete(call<primitive=shift_right[Vec, true], discharge[shift_count_in_range]>(
+                        data,
+                        cast<static>(base::in, value(type::size_bits(base::in)) - 1)
+                      ));
+                    } else<compile> {
+                      complete(call<primitive=set_zero[Vec]>());
+                    }
+                  } else<generation> {
+                    complete(call<primitive=set_zero[Vec]>());
+                  }
+                }
+                _ => {
+                  complete(call<primitive=shift_right[Vec, PreserveSign], discharge[shift_count_in_range]>(
+                    data,
+                    cast<static>(base::in, shift)
+                  ));
+                }
+              }
             """
         variants:
           generic_fallback:
@@ -2648,7 +2629,7 @@ prim<v:=(v,s)> shift_left_wrapping(data, shift):
               UBase,
               value(type::size_bits(base::in))
             ));
-            complete(call<primitive=shift_left[Vec]>(
+            complete(call<primitive=shift_left[Vec], discharge[shift_count_in_range]>(
               data,
               cast<static>(base::in, effective)
             ));
@@ -2727,7 +2708,7 @@ prim<v:=(v,v)> shift_left_wrapping(data, shift):
             var<const_infer>(effective, call<primitive=reinterpret[UVec, Vec]>(
               effective_bits
             ));
-            complete(call<primitive=shift_left[Vec]>(data, effective));
+            complete(call<primitive=shift_left[Vec], discharge[shift_count_in_range]>(data, effective));
           """
 
 prim<v:=(v,s)> shift_right_wrapping(data, shift):
@@ -2804,7 +2785,7 @@ prim<v:=(v,s)> shift_right_wrapping(data, shift):
               UBase,
               value(type::size_bits(base::in))
             ));
-            complete(call<primitive=shift_right[Vec, true]>(
+            complete(call<primitive=shift_right[Vec, true], discharge[shift_count_in_range]>(
               data,
               cast<static>(base::in, effective)
             ));
@@ -2886,13 +2867,14 @@ prim<v:=(v,v)> shift_right_wrapping(data, shift):
             var<const_infer>(effective, call<primitive=reinterpret[UVec, Vec]>(
               effective_bits
             ));
-            complete(call<primitive=shift_right[Vec, true]>(data, effective));
+            complete(call<primitive=shift_right[Vec, true], discharge[shift_count_in_range]>(data, effective));
           """
 prim<v:=(v,s)> shift_right(data, shift):
   operation shift_right
   operand_roles:
     count shift
     primary data
+  preconditions [shift_count_in_range]
   overload:
     axis count_distribution
     value uniform
@@ -2902,19 +2884,17 @@ prim<v:=(v,s)> shift_right(data, shift):
     Shifts each lane right by the runtime scalar count `shift`. The same count is
     applied to every lane. `PreserveSign` controls whether right shifts preserve
     the sign bit or fill with zeros where the selected implementation supports
-    that distinction. Large shift counts follow the source-selected
-    `PreserveSign`, lane type, and backend policy.
+    that distinction. The count in a valid call is nonnegative and smaller than
+    the lane bit width. `shift_right_wrapping` accepts every count.
     """
   semantics """
     input: register data, scalar shift, bool PreserveSign
+    precondition: 0 <= shift < lane_bit_width
     for each lane i:
-      if shift < lane_bit_width:
-        if PreserveSign:
-          result[i] = sign_preserving_right_shift(data[i], shift)
-        else:
-          result[i] = zero_filling_right_shift(data[i], shift)
+      if PreserveSign:
+        result[i] = sign_preserving_right_shift(data[i], shift)
       else:
-        result[i] = large_right_shift_value(data[i], PreserveSign)
+        result[i] = zero_filling_right_shift(data[i], shift)
     return result
     """
   benchmarks:
@@ -2934,8 +2914,8 @@ prim<v:=(v,s)> shift_right(data, shift):
     - {tags [edge], type "ui8", case {inputs [[0, 1, 255, 254, 2, 3, 4, 5, 0, 1, 255, 254, 2, 3, 4, 5], 6], expected [0, 0, 3, 3, 0, 0, 0, 0, 0, 0, 3, 3, 0, 0, 0, 0]}}
     - {tags [basic], type "si8", case {inputs [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], 1], expected [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8]}}
     - {tags [edge], type "si8", case {inputs [[0, -1, -128, 127, 1, -2, 2, 126, 0, -1, -128, 127, 1, -2, 2, 126], 6], expected [0, -1, -2, 1, 0, -1, 0, 1, 0, -1, -2, 1, 0, -1, 0, 1]}}
-    - {tags [large_count], type "si8", case {inputs [[0, -1, -128, 127, 1, -2, 2, 126, 0, -1, -128, 127, 1, -2, 2, 126], 8], expected [0, -1, -1, 0, 0, -1, 0, 0, 0, -1, -1, 0, 0, -1, 0, 0]}}
-    - {tags [large_count], type "ui8", case {inputs [[0, 1, 255, 254, 2, 3, 4, 5, 0, 1, 255, 254, 2, 3, 4, 5], 8], expected [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}}
+    - {tags [edge, last_count], type "si8", case {inputs [[0, -1, -128, 127, 1, -2, 2, 126, 0, -1, -128, 127, 1, -2, 2, 126], 7], expected [0, -1, -1, 0, 0, -1, 0, 0, 0, -1, -1, 0, 0, -1, 0, 0]}}
+    - {tags [edge, last_count], type "ui8", case {inputs [[0, 1, 255, 254, 2, 3, 4, 5, 0, 1, 255, 254, 2, 3, 4, 5], 7], expected [0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0]}}
     - {tags [basic], type "ui16", case {inputs [[1, 2, 3, 4, 5, 6, 7, 8], 1], expected [0, 1, 1, 2, 2, 3, 3, 4]}}
     - {tags [edge], type "ui16", case {inputs [[0, 1, 65535, 65534, 2, 3, 4, 5], 14], expected [0, 0, 3, 3, 0, 0, 0, 0]}}
     - {tags [basic], type "si16", case {inputs [[1, 2, 3, 4, 5, 6, 7, 8], 1], expected [0, 1, 1, 2, 2, 3, 3, 4]}}
@@ -2944,7 +2924,7 @@ prim<v:=(v,s)> shift_right(data, shift):
     - {tags [edge], type "ui64", case {inputs [[0, 1], 62], expected [0, 0]}}
     - {tags [basic], type "si64", case {inputs [[1, 2], 1], expected [0, 1]}}
     - {tags [edge], type "si64", case {inputs [[0, -1], 62], expected [0, -1]}}
-    - {tags [large_count], type "si64", case {inputs [[-9223372036854775808, 9223372036854775807], 64], expected [-1, 0]}}
+    - {tags [edge, last_count], type "si64", case {inputs [[-9223372036854775808, 9223372036854775807], 63], expected [-1, 0]}}
     - {tags [basic, neon], extension "neon", type "f32", case {inputs [[2.80259693e-45, 2.80259693e-45, 2.80259693e-45, 2.80259693e-45], 1], expected [1.40129846e-45, 1.40129846e-45, 1.40129846e-45, 1.40129846e-45]}}
     - {tags [basic, neon], extension "neon", type "f64", case {inputs [[1e-323, 1e-323], 1], expected [5e-324, 5e-324]}}
     - {tags [preserve_sign], type "f32", case {inputs [[-0.0, -0.0, -0.0, -0.0], 1], expected [-2.0, -2.0, -2.0, -2.0]}}
@@ -2959,16 +2939,6 @@ prim<v:=(v,s)> shift_right(data, shift):
           reasons []
         implementation:
           tsil """
-              if (cast<static>(ui64, shift) >= value(type::size_bits(base::in))) {
-                if<generation>(value(type::is_signed(base::in))) {
-                  if<compile>(PreserveSign) {
-                    if (data < 0) {
-                      complete(cast<static>(base::in, -1));
-                    }
-                  }
-                }
-                complete(cast<static>(base::in, 0));
-              }
               if<generation>(value(type::is_signed(base::in))) {
                 if<compile>(!PreserveSign) {
                   let<type>(UnsignedT, base::unsigned_of(base::in));
@@ -2993,7 +2963,7 @@ prim<v:=(v,s)> shift_right(data, shift):
                 let<type>(UBase, base::unsigned_of(base::in));
                 let<type>(UVec, vector::as_base(UBase));
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, UVec]>(data));
-                var<const_infer>(shifted, call<primitive=@self[UVec, false]>(
+                var<const_infer>(shifted, call<primitive=@self[UVec, false], discharge[shift_count_in_range]>(
                   bits, cast<static>(UBase, shift)
                 ));
                 complete(call<primitive=reinterpret[UVec, Vec]>(shifted));
@@ -3001,7 +2971,7 @@ prim<v:=(v,s)> shift_right(data, shift):
                 let<type>(SBase, base::signed_of(base::in));
                 let<type>(SVec, vector::as_base(SBase));
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, SVec]>(data));
-                var<const_infer>(shifted, call<primitive=@self[SVec, true]>(
+                var<const_infer>(shifted, call<primitive=@self[SVec, true], discharge[shift_count_in_range]>(
                   bits, cast<static>(SBase, shift)
                 ));
                 complete(call<primitive=reinterpret[SVec, Vec]>(shifted));
@@ -3065,7 +3035,7 @@ prim<v:=(v,s)> shift_right(data, shift):
           tsil """
               var<init_register>(result);
               loop<backend, unroll>(i, 0, value(vector::length), 1)  {
-                result[i] = call<primitive=@self[vector::as_extension(scalar), PreserveSign]>(data[i], shift);
+                result[i] = call<primitive=@self[vector::as_extension(scalar), PreserveSign], discharge[shift_count_in_range]>(data[i], shift);
               }
               complete(result);
             """
@@ -3171,24 +3141,6 @@ prim<v:=(v,s)> shift_right(data, shift):
               let<type>(UBase, base::unsigned_of(base::in));
               let<type>(UVec, vector::as_base(UBase));
               let<type>(CountVec, vector::as(sse, si64));
-              if<generation>(value(type::is_signed(base::in))) {
-                var<const_infer>(sign_mask, call<primitive=to_vector[Vec]>(
-                  call<primitive=greater_than[Vec]>(
-                    call<primitive=set_zero[Vec]>(), data
-                  )
-                ));
-              }
-              if (cast<static>(ui64, shift) >= 8) {
-                if<generation>(value(type::is_signed(base::in))) {
-                  if<compile>(PreserveSign) {
-                    complete(sign_mask);
-                  } else<compile> {
-                    complete(call<primitive=set_zero[Vec]>());
-                  }
-                } else<generation> {
-                  complete(call<primitive=set_zero[Vec]>());
-                }
-              }
               var<const_infer>(udata, call<primitive=reinterpret[Vec, UVec]>(data));
               var<const_infer>(count, call<primitive=set1[CountVec]>(cast<static>(si64, shift)));
               var<const_infer>(shifted_words, intrin<_mm512_srl_epi16>(udata, count));
@@ -3198,6 +3150,11 @@ prim<v:=(v,s)> shift_right(data, shift):
               var<const_infer>(logical, call<primitive=binary_and[UVec]>(shifted_words, lane_mask));
               if<generation>(value(type::is_signed(base::in))) {
                 if<compile>(PreserveSign) {
+                  var<const_infer>(sign_mask, call<primitive=to_vector[Vec]>(
+                    call<primitive=greater_than[Vec]>(
+                      call<primitive=set_zero[Vec]>(), data
+                    )
+                  ));
                   var<const_infer>(sign_bits, call<primitive=reinterpret[Vec, UVec]>(sign_mask));
                   var<const_infer>(fill_mask, call<primitive=set1[UVec]>(
                     cast<static>(UBase, 255 << (8 - cast<static>(ui32, shift)))
@@ -3225,7 +3182,7 @@ prim<v:=(v,s)> shift_right(data, shift):
                 let<type>(BitBase, base::unsigned_of(base::in));
                 let<type>(BitVec, vector::as_base(BitBase));
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, BitVec]>(data));
-                var<const_infer>(shifted, call<primitive=@self[BitVec, false]>(
+                var<const_infer>(shifted, call<primitive=@self[BitVec, false], discharge[shift_count_in_range]>(
                   bits,
                   cast<static>(BitBase, shift)
                 ));
@@ -3234,7 +3191,7 @@ prim<v:=(v,s)> shift_right(data, shift):
                 let<type>(BitBase, base::signed_of(base::in));
                 let<type>(BitVec, vector::as_base(BitBase));
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, BitVec]>(data));
-                var<const_infer>(shifted, call<primitive=@self[BitVec, true]>(
+                var<const_infer>(shifted, call<primitive=@self[BitVec, true], discharge[shift_count_in_range]>(
                   bits,
                   cast<static>(BitBase, shift)
                 ));
@@ -3254,10 +3211,10 @@ prim<v:=(v,s)> shift_right(data, shift):
               var<const_infer>(q1, call<primitive=extract[Vec, sse, 1]>(data));
               var<const_infer>(q2, call<primitive=extract[Vec, sse, 2]>(data));
               var<const_infer>(q3, call<primitive=extract[Vec, sse, 3]>(data));
-              var<const_infer>(r0, call<primitive=@self[QuarterVec, PreserveSign]>(q0, shift));
-              var<const_infer>(r1, call<primitive=@self[QuarterVec, PreserveSign]>(q1, shift));
-              var<const_infer>(r2, call<primitive=@self[QuarterVec, PreserveSign]>(q2, shift));
-              var<const_infer>(r3, call<primitive=@self[QuarterVec, PreserveSign]>(q3, shift));
+              var<const_infer>(r0, call<primitive=@self[QuarterVec, PreserveSign], discharge[shift_count_in_range]>(q0, shift));
+              var<const_infer>(r1, call<primitive=@self[QuarterVec, PreserveSign], discharge[shift_count_in_range]>(q1, shift));
+              var<const_infer>(r2, call<primitive=@self[QuarterVec, PreserveSign], discharge[shift_count_in_range]>(q2, shift));
+              var<const_infer>(r3, call<primitive=@self[QuarterVec, PreserveSign], discharge[shift_count_in_range]>(q3, shift));
               var<infer>(result, call<primitive=insert[QuarterVec, Vec, 0]>(
                 call<primitive=set_zero[Vec]>(), r0
               ));
@@ -3278,7 +3235,7 @@ prim<v:=(v,s)> shift_right(data, shift):
               var<const_infer>(generic_data, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(data)));
               complete(
                 call<primitive=from_array[Vec]>(
-                  call<primitive=@self[GenericVec, PreserveSign]>(
+                  call<primitive=@self[GenericVec, PreserveSign], discharge[shift_count_in_range]>(
                     generic_data,
                     shift
                   )
@@ -3370,20 +3327,13 @@ prim<v:=(v,s)> shift_right(data, shift):
         implementation:
           tsil """
               let<type>(CountVec, vector::as(sse, si64));
-              var<const_infer>(sign_dwords, intrin<_mm256_srai_epi32>(data, 31));
-              var<const_infer>(signs, intrin<_mm256_shuffle_epi32>(sign_dwords, 245));
-              if (cast<static>(ui64, shift) >= 64) {
-                if<compile>(PreserveSign) {
-                  complete(signs);
-                } else<compile> {
-                  complete(call<primitive=set_zero[Vec]>());
-                }
-              }
               var<const_infer>(count, call<primitive=set1[CountVec]>(cast<static>(si64, shift)));
               var<const_infer>(logical, intrin<_mm256_srl_epi64>(data, count));
               if<compile>(!PreserveSign) {
                 complete(logical);
               } else<compile> {
+                var<const_infer>(sign_dwords, intrin<_mm256_srai_epi32>(data, 31));
+                var<const_infer>(signs, intrin<_mm256_shuffle_epi32>(sign_dwords, 245));
                 var<const_infer>(fill_count, call<primitive=set1[CountVec]>(
                   cast<static>(si64, 64 - cast<static>(ui32, shift))
                 ));
@@ -3402,24 +3352,6 @@ prim<v:=(v,s)> shift_right(data, shift):
               let<type>(UBase, base::unsigned_of(base::in));
               let<type>(UVec, vector::as_base(UBase));
               let<type>(CountVec, vector::as(sse, si64));
-              if<generation>(value(type::is_signed(base::in))) {
-                var<const_infer>(sign_mask, call<primitive=to_vector[Vec]>(
-                  call<primitive=greater_than[Vec]>(
-                    call<primitive=set_zero[Vec]>(), data
-                  )
-                ));
-              }
-              if (cast<static>(ui64, shift) >= 8) {
-                if<generation>(value(type::is_signed(base::in))) {
-                  if<compile>(PreserveSign) {
-                    complete(sign_mask);
-                  } else<compile> {
-                    complete(call<primitive=set_zero[Vec]>());
-                  }
-                } else<generation> {
-                  complete(call<primitive=set_zero[Vec]>());
-                }
-              }
               var<const_infer>(udata, call<primitive=reinterpret[Vec, UVec]>(data));
               var<const_infer>(count, call<primitive=set1[CountVec]>(cast<static>(si64, shift)));
               var<const_infer>(shifted_words, intrin<_mm256_srl_epi16>(udata, count));
@@ -3429,6 +3361,11 @@ prim<v:=(v,s)> shift_right(data, shift):
               var<const_infer>(logical, call<primitive=binary_and[UVec]>(shifted_words, lane_mask));
               if<generation>(value(type::is_signed(base::in))) {
                 if<compile>(PreserveSign) {
+                  var<const_infer>(sign_mask, call<primitive=to_vector[Vec]>(
+                    call<primitive=greater_than[Vec]>(
+                      call<primitive=set_zero[Vec]>(), data
+                    )
+                  ));
                   var<const_infer>(sign_bits, call<primitive=reinterpret[Vec, UVec]>(sign_mask));
                   var<const_infer>(fill_mask, call<primitive=set1[UVec]>(
                     cast<static>(UBase, 255 << (8 - cast<static>(ui32, shift)))
@@ -3456,7 +3393,7 @@ prim<v:=(v,s)> shift_right(data, shift):
                 let<type>(BitBase, base::unsigned_of(base::in));
                 let<type>(BitVec, vector::as_base(BitBase));
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, BitVec]>(data));
-                var<const_infer>(shifted, call<primitive=@self[BitVec, false]>(
+                var<const_infer>(shifted, call<primitive=@self[BitVec, false], discharge[shift_count_in_range]>(
                   bits, cast<static>(BitBase, shift)
                 ));
                 complete(call<primitive=reinterpret[BitVec, Vec]>(shifted));
@@ -3464,7 +3401,7 @@ prim<v:=(v,s)> shift_right(data, shift):
                 let<type>(BitBase, base::signed_of(base::in));
                 let<type>(BitVec, vector::as_base(BitBase));
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, BitVec]>(data));
-                var<const_infer>(shifted, call<primitive=@self[BitVec, true]>(
+                var<const_infer>(shifted, call<primitive=@self[BitVec, true], discharge[shift_count_in_range]>(
                   bits, cast<static>(BitBase, shift)
                 ));
                 complete(call<primitive=reinterpret[BitVec, Vec]>(shifted));
@@ -3481,8 +3418,8 @@ prim<v:=(v,s)> shift_right(data, shift):
               let<type>(HalfVec, vector::as_extension(sse));
               var<const_infer>(lo, call<primitive=extract[Vec, sse, 0]>(data));
               var<const_infer>(hi, call<primitive=extract[Vec, sse, 1]>(data));
-              var<const_infer>(lo_shifted, call<primitive=@self[HalfVec, PreserveSign]>(lo, shift));
-              var<const_infer>(hi_shifted, call<primitive=@self[HalfVec, PreserveSign]>(hi, shift));
+              var<const_infer>(lo_shifted, call<primitive=@self[HalfVec, PreserveSign], discharge[shift_count_in_range]>(lo, shift));
+              var<const_infer>(hi_shifted, call<primitive=@self[HalfVec, PreserveSign], discharge[shift_count_in_range]>(hi, shift));
               var<infer>(result, call<primitive=insert[HalfVec, Vec, 0]>(
                 call<primitive=set_zero[Vec]>(), lo_shifted
               ));
@@ -3574,20 +3511,13 @@ prim<v:=(v,s)> shift_right(data, shift):
         implementation:
           tsil """
               let<type>(CountVec, vector::as(sse, si64));
-              var<const_infer>(sign_dwords, intrin<_mm_srai_epi32>(data, 31));
-              var<const_infer>(signs, intrin<_mm_shuffle_epi32>(sign_dwords, 245));
-              if (cast<static>(ui64, shift) >= 64) {
-                if<compile>(PreserveSign) {
-                  complete(signs);
-                } else<compile> {
-                  complete(call<primitive=set_zero[Vec]>());
-                }
-              }
               var<const_infer>(count, call<primitive=set1[CountVec]>(cast<static>(si64, shift)));
               var<const_infer>(logical, intrin<_mm_srl_epi64>(data, count));
               if<compile>(!PreserveSign) {
                 complete(logical);
               } else<compile> {
+                var<const_infer>(sign_dwords, intrin<_mm_srai_epi32>(data, 31));
+                var<const_infer>(signs, intrin<_mm_shuffle_epi32>(sign_dwords, 245));
                 var<const_infer>(fill_count, call<primitive=set1[CountVec]>(
                   cast<static>(si64, 64 - cast<static>(ui32, shift))
                 ));
@@ -3606,24 +3536,6 @@ prim<v:=(v,s)> shift_right(data, shift):
               let<type>(UBase, base::unsigned_of(base::in));
               let<type>(UVec, vector::as_base(UBase));
               let<type>(CountVec, vector::as(sse, si64));
-              if<generation>(value(type::is_signed(base::in))) {
-                var<const_infer>(sign_mask, call<primitive=to_vector[Vec]>(
-                  call<primitive=greater_than[Vec]>(
-                    call<primitive=set_zero[Vec]>(), data
-                  )
-                ));
-              }
-              if (cast<static>(ui64, shift) >= 8) {
-                if<generation>(value(type::is_signed(base::in))) {
-                  if<compile>(PreserveSign) {
-                    complete(sign_mask);
-                  } else<compile> {
-                    complete(call<primitive=set_zero[Vec]>());
-                  }
-                } else<generation> {
-                  complete(call<primitive=set_zero[Vec]>());
-                }
-              }
               var<const_infer>(udata, call<primitive=reinterpret[Vec, UVec]>(data));
               var<const_infer>(count, call<primitive=set1[CountVec]>(cast<static>(si64, shift)));
               var<const_infer>(shifted_words, intrin<_mm_srl_epi16>(udata, count));
@@ -3633,6 +3545,11 @@ prim<v:=(v,s)> shift_right(data, shift):
               var<const_infer>(logical, call<primitive=binary_and[UVec]>(shifted_words, lane_mask));
               if<generation>(value(type::is_signed(base::in))) {
                 if<compile>(PreserveSign) {
+                  var<const_infer>(sign_mask, call<primitive=to_vector[Vec]>(
+                    call<primitive=greater_than[Vec]>(
+                      call<primitive=set_zero[Vec]>(), data
+                    )
+                  ));
                   var<const_infer>(sign_bits, call<primitive=reinterpret[Vec, UVec]>(sign_mask));
                   var<const_infer>(fill_mask, call<primitive=set1[UVec]>(
                     cast<static>(UBase, 255 << (8 - cast<static>(ui32, shift)))
@@ -3660,7 +3577,7 @@ prim<v:=(v,s)> shift_right(data, shift):
                 let<type>(BitBase, base::unsigned_of(base::in));
                 let<type>(BitVec, vector::as_base(BitBase));
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, BitVec]>(data));
-                var<const_infer>(shifted, call<primitive=@self[BitVec, false]>(
+                var<const_infer>(shifted, call<primitive=@self[BitVec, false], discharge[shift_count_in_range]>(
                   bits, cast<static>(BitBase, shift)
                 ));
                 complete(call<primitive=reinterpret[BitVec, Vec]>(shifted));
@@ -3668,7 +3585,7 @@ prim<v:=(v,s)> shift_right(data, shift):
                 let<type>(BitBase, base::signed_of(base::in));
                 let<type>(BitVec, vector::as_base(BitBase));
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, BitVec]>(data));
-                var<const_infer>(shifted, call<primitive=@self[BitVec, true]>(
+                var<const_infer>(shifted, call<primitive=@self[BitVec, true], discharge[shift_count_in_range]>(
                   bits, cast<static>(BitBase, shift)
                 ));
                 complete(call<primitive=reinterpret[BitVec, Vec]>(shifted));
@@ -3686,7 +3603,7 @@ prim<v:=(v,s)> shift_right(data, shift):
                 let<type>(ScalarVec, vector::as_extension(scalar));
                 var<infer>(result, call<primitive=set_zero[Vec]>());
                 loop<generation, scoped>(i, 0, value(vector::length), 1) {
-                  var<const_infer>(lane, call<primitive=@self[ScalarVec, PreserveSign]>(
+                  var<const_infer>(lane, call<primitive=@self[ScalarVec, PreserveSign], discharge[shift_count_in_range]>(
                     call<primitive=extract_value[Vec, i]>(data), shift
                   ));
                   result = call<primitive=insert_value[Vec, i]>(result, lane);
@@ -3695,7 +3612,7 @@ prim<v:=(v,s)> shift_right(data, shift):
               } else<generation> {
                 let<type>(GenericVec, vector::as_extension(generic));
                 var<const_infer>(generic_data, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(data)));
-                complete(call<primitive=from_array[Vec]>(call<primitive=@self[GenericVec, PreserveSign]>(generic_data, shift)));
+                complete(call<primitive=from_array[Vec]>(call<primitive=@self[GenericVec, PreserveSign], discharge[shift_count_in_range]>(generic_data, shift)));
               }
             """
       arith:
@@ -3710,7 +3627,7 @@ prim<v:=(v,s)> shift_right(data, shift):
               var<const_infer>(generic_data, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(data)));
               complete(
                 call<primitive=from_array[Vec]>(
-                  call<primitive=@self[GenericVec, PreserveSign]>(
+                  call<primitive=@self[GenericVec, PreserveSign], discharge[shift_count_in_range]>(
                     generic_data,
                     shift
                   )
@@ -3762,7 +3679,7 @@ prim<v:=(v,s)> shift_right(data, shift):
                 let<type>(BitBase, base::unsigned_of(base::in));
                 let<type>(BitVec, vector::as_base(BitBase));
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, BitVec]>(data));
-                var<const_infer>(shifted, call<primitive=@self[BitVec, false]>(
+                var<const_infer>(shifted, call<primitive=@self[BitVec, false], discharge[shift_count_in_range]>(
                   bits,
                   cast<static>(BitBase, shift)
                 ));
@@ -3771,7 +3688,7 @@ prim<v:=(v,s)> shift_right(data, shift):
                 let<type>(BitBase, base::signed_of(base::in));
                 let<type>(BitVec, vector::as_base(BitBase));
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, BitVec]>(data));
-                var<const_infer>(shifted, call<primitive=@self[BitVec, true]>(
+                var<const_infer>(shifted, call<primitive=@self[BitVec, true], discharge[shift_count_in_range]>(
                   bits,
                   cast<static>(BitBase, shift)
                 ));
@@ -3888,7 +3805,7 @@ prim<v:=(v,s)> shift_right(data, shift):
               var<const_infer>(generic_data, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(data)));
               complete(
                 call<primitive=from_array[Vec]>(
-                  call<primitive=@self[GenericVec, PreserveSign]>(
+                  call<primitive=@self[GenericVec, PreserveSign], discharge[shift_count_in_range]>(
                     generic_data,
                     shift
                   )
@@ -3956,21 +3873,6 @@ prim<v:=(v,s)> shift_right(data, shift):
           reasons [intrinsic]
         implementation:
           tsil """
-              if (cast<static>(ui64, shift) >= value(type::size_bits(base::in))) {
-                if<generation>(value(type::is_signed(base::in))) {
-                  if<compile>(PreserveSign) {
-                    complete(intrin<vsra, build[infix="vx", infix_sep="_"]>(
-                      data,
-                      value(type::size_bits(base::in)) - 1,
-                      value(vector::runtime_length)
-                    ));
-                  } else<compile> {
-                    complete(call<primitive=set_zero[Vec]>());
-                  }
-                } else<generation> {
-                  complete(call<primitive=set_zero[Vec]>());
-                }
-              }
               if<generation>(value(type::is_signed(base::in))) {
                 if<compile>(PreserveSign) {
                   complete(intrin<vsra, build[infix="vx", infix_sep="_"]>(
@@ -4008,7 +3910,7 @@ prim<v:=(v,s)> shift_right(data, shift):
                 let<type>(BitBase, base::unsigned_of(base::in));
                 let<type>(BitVec, vector::as_base(BitBase));
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, BitVec]>(data));
-                var<const_infer>(shifted, call<primitive=@self[BitVec, false]>(
+                var<const_infer>(shifted, call<primitive=@self[BitVec, false], discharge[shift_count_in_range]>(
                   bits, cast<static>(BitBase, shift)
                 ));
                 complete(call<primitive=reinterpret[BitVec, Vec]>(shifted));
@@ -4016,7 +3918,7 @@ prim<v:=(v,s)> shift_right(data, shift):
                 let<type>(BitBase, base::signed_of(base::in));
                 let<type>(BitVec, vector::as_base(BitBase));
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, BitVec]>(data));
-                var<const_infer>(shifted, call<primitive=@self[BitVec, true]>(
+                var<const_infer>(shifted, call<primitive=@self[BitVec, true], discharge[shift_count_in_range]>(
                   bits, cast<static>(BitBase, shift)
                 ));
                 complete(call<primitive=reinterpret[BitVec, Vec]>(shifted));
@@ -4027,6 +3929,7 @@ prim<v:=(v,v)> shift_right(data, shift):
   operand_roles:
     count shift
     primary data
+  preconditions [shift_count_in_range]
   overload:
     axis count_distribution
     value per_lane
@@ -4035,19 +3938,17 @@ prim<v:=(v,v)> shift_right(data, shift):
     Shifts each lane right by the corresponding lane count from `shift`.
     `PreserveSign` controls whether right shifts preserve the sign bit or fill
     with zeros where the selected implementation supports that distinction.
-    Large shift counts follow the source-selected `PreserveSign`, lane type, and
-    backend policy.
+    Every count lane in a valid call is nonnegative and smaller than the lane
+    bit width. `shift_right_wrapping` accepts every count.
     """
   semantics """
     input: register data, register shift, bool PreserveSign
+    precondition: for each lane i, 0 <= shift[i] < lane_bit_width
     for each lane i:
-      if shift[i] < lane_bit_width:
-        if PreserveSign:
-          result[i] = sign_preserving_right_shift(data[i], shift[i])
-        else:
-          result[i] = zero_filling_right_shift(data[i], shift[i])
+      if PreserveSign:
+        result[i] = sign_preserving_right_shift(data[i], shift[i])
       else:
-        result[i] = large_right_shift_value(data[i], PreserveSign)
+        result[i] = zero_filling_right_shift(data[i], shift[i])
     return result
     """
   benchmarks:
@@ -4061,17 +3962,17 @@ prim<v:=(v,v)> shift_right(data, shift):
   tests:
     - {tags [vector, basic], type "ui32", case {inputs [[1, 2, 4, 8, 16, 32, 64, 128], [0, 1, 2, 3, 4, 5, 6, 7]], expected [1, 1, 1, 1, 1, 1, 1, 1]}}
     - {tags [vector, edge], type "ui32", case {inputs [[2147483648, 2147483647, 1073741824, 536870912, 0, 1, 2, 3], [31, 30, 29, 28, 0, 1, 2, 3]], expected [1, 1, 2, 2, 0, 0, 0, 0]}}
-    - {tags [vector, byte], type "ui8", case {inputs [[255, 254, 128, 127, 16, 8, 4, 2, 255, 254, 128, 127, 16, 8, 4, 2], [0, 1, 2, 3, 4, 5, 7, 8, 8, 7, 6, 5, 4, 3, 2, 1]], expected [255, 127, 32, 15, 1, 0, 0, 0, 0, 1, 2, 3, 1, 1, 1, 1]}}
-    - {tags [vector, byte, signed], type "si8", case {inputs [[-1, -2, -128, 127, 16, -8, 4, -2, -1, -2, -128, 127, 16, -8, 4, -2], [0, 1, 2, 3, 4, 5, 7, 8, 8, 7, 6, 5, 4, 3, 2, 1]], expected [-1, -1, -32, 15, 1, -1, 0, -1, -1, -1, -2, 3, 1, -1, 1, -1]}}
-    - {tags [vector, byte, signed, avx2], extension "avx2", type "si8", case {inputs [[-1, -2, -128, 127, 16, -8, 4, -2, -1, -2, -128, 127, 16, -8, 4, -2, -1, -2, -128, 127, 16, -8, 4, -2, -1, -2, -128, 127, 16, -8, 4, -2], [0, 1, 2, 3, 4, 5, 7, 8, 8, 7, 6, 5, 4, 3, 2, 1, 0, 1, 2, 3, 4, 5, 7, 8, 8, 7, 6, 5, 4, 3, 2, 1]], expected [-1, -1, -32, 15, 1, -1, 0, -1, -1, -1, -2, 3, 1, -1, 1, -1, -1, -1, -32, 15, 1, -1, 0, -1, -1, -1, -2, 3, 1, -1, 1, -1]}}
+    - {tags [vector, byte], type "ui8", case {inputs [[255, 254, 128, 127, 16, 8, 4, 2, 255, 254, 128, 127, 16, 8, 4, 2], [0, 1, 2, 3, 4, 5, 7, 7, 7, 7, 6, 5, 4, 3, 2, 1]], expected [255, 127, 32, 15, 1, 0, 0, 0, 1, 1, 2, 3, 1, 1, 1, 1]}}
+    - {tags [vector, byte, signed], type "si8", case {inputs [[-1, -2, -128, 127, 16, -8, 4, -2, -1, -2, -128, 127, 16, -8, 4, -2], [0, 1, 2, 3, 4, 5, 7, 7, 7, 7, 6, 5, 4, 3, 2, 1]], expected [-1, -1, -32, 15, 1, -1, 0, -1, -1, -1, -2, 3, 1, -1, 1, -1]}}
+    - {tags [vector, byte, signed, avx2], extension "avx2", type "si8", case {inputs [[-1, -2, -128, 127, 16, -8, 4, -2, -1, -2, -128, 127, 16, -8, 4, -2, -1, -2, -128, 127, 16, -8, 4, -2, -1, -2, -128, 127, 16, -8, 4, -2], [0, 1, 2, 3, 4, 5, 7, 7, 7, 7, 6, 5, 4, 3, 2, 1, 0, 1, 2, 3, 4, 5, 7, 7, 7, 7, 6, 5, 4, 3, 2, 1]], expected [-1, -1, -32, 15, 1, -1, 0, -1, -1, -1, -2, 3, 1, -1, 1, -1, -1, -1, -32, 15, 1, -1, 0, -1, -1, -1, -2, 3, 1, -1, 1, -1]}}
     - {tags [vector, signed], type "si16", case {inputs [[-1, -2, -32768, 32767, 1, -4, 8, -16], [0, 1, 14, 14, 1, 2, 3, 4]], expected [-1, -1, -2, 1, 0, -1, 1, -1]}}
     - {tags [vector], type "si32", case {inputs [[-1, -8, 8, 2147483647], [0, 2, 3, 30]], expected [-1, -2, 1, 1]}}
     - {tags [vector], type "ui16", case {inputs [[65535, 32768, 8, 16, 32, 64, 128, 256], [0, 1, 2, 3, 4, 5, 6, 7]], expected [65535, 16384, 2, 2, 2, 2, 2, 2]}}
     - {tags [vector], type "ui64", case {inputs [[18446744073709551615, 9223372036854775808], [1, 63]], expected [9223372036854775807, 1]}}
     - {tags [vector, word, signed, avx2], extension "avx2", type "si16", case {inputs [[-32768, 32767, -32768, 32767, -32768, 32767, -32768, 32767, -32768, 32767, -32768, 32767, -32768, 32767, -32768, 32767], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]], expected [-32768, 16383, -8192, 4095, -2048, 1023, -512, 255, -128, 63, -32, 15, -8, 3, -2, 0]}}
-    - {tags [vector, word, large_count, avx2], extension "avx2", type "si16", case {inputs [[-32768, 32767, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6, -7, 7], [16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16]], expected [-1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0]}}
+    - {tags [vector, word, edge, last_count, avx2], extension "avx2", type "si16", case {inputs [[-32768, 32767, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6, -7, 7], [15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15]], expected [-1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0]}}
     - {tags [vector, signed], type "si64", case {inputs [[-9223372036854775808, -8], [63, 2]], expected [-1, -2]}}
-    - {tags [vector, large_count], type "si64", case {inputs [[-1, 9223372036854775807], [64, 64]], expected [-1, 0]}}
+    - {tags [vector, edge, last_count], type "si64", case {inputs [[-1, 9223372036854775807], [63, 63]], expected [-1, 0]}}
     - {tags [vector, neon], extension "neon", type "f32", case {inputs [[1.40129846e-45, 2.80259693e-45, 5.60519386e-45, 1.12103877e-44], [0.0, 1.0, 2.0, 3.0]], expected [1.40129846e-45, 1.40129846e-45, 1.40129846e-45, 1.40129846e-45]}}
     - {tags [vector, neon], extension "neon", type "f64", case {inputs [[5e-324, 1e-323], [0.0, 1.0]], expected [5e-324, 5e-324]}}
     - {tags [vector, preserve_sign], type "f32", case {inputs [[-0.0, -0.0, -0.0, -0.0], [1.0, 1.0, 1.0, 1.0]], expected [-2.0, -2.0, -2.0, -2.0]}}
@@ -4086,16 +3987,6 @@ prim<v:=(v,v)> shift_right(data, shift):
           reasons []
         implementation:
           tsil """
-              if (cast<static>(ui64, shift) >= value(type::size_bits(base::in))) {
-                if<generation>(value(type::is_signed(base::in))) {
-                  if<compile>(PreserveSign) {
-                    if (data < 0) {
-                      complete(cast<static>(base::in, -1));
-                    }
-                  }
-                }
-                complete(cast<static>(base::in, 0));
-              }
               if<generation>(value(type::is_signed(base::in))) {
                 if<compile>(!PreserveSign) {
                   let<type>(UnsignedT, base::unsigned_of(base::in));
@@ -4120,7 +4011,7 @@ prim<v:=(v,v)> shift_right(data, shift):
                 let<type>(UBase, base::unsigned_of(base::in));
                 let<type>(UVec, vector::as_base(UBase));
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, UVec]>(data));
-                var<const_infer>(shifted, call<primitive=@self[UVec, false]>(
+                var<const_infer>(shifted, call<primitive=@self[UVec, false], discharge[shift_count_in_range]>(
                   bits, cast<static>(UBase, shift)
                 ));
                 complete(call<primitive=reinterpret[UVec, Vec]>(shifted));
@@ -4128,7 +4019,7 @@ prim<v:=(v,v)> shift_right(data, shift):
                 let<type>(SBase, base::signed_of(base::in));
                 let<type>(SVec, vector::as_base(SBase));
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, SVec]>(data));
-                var<const_infer>(shifted, call<primitive=@self[SVec, true]>(
+                var<const_infer>(shifted, call<primitive=@self[SVec, true], discharge[shift_count_in_range]>(
                   bits, cast<static>(SBase, shift)
                 ));
                 complete(call<primitive=reinterpret[SVec, Vec]>(shifted));
@@ -4145,30 +4036,18 @@ prim<v:=(v,v)> shift_right(data, shift):
         implementation:
           tsil """
               let<type>(CountBase, base::unsigned_of(base::in));
-              let<type>(CountVec, vector::as_base(CountBase));
               var<const_infer>(counts, call<primitive=cast[Vec, CountBase]>(shift));
-              var<const_infer>(limit, call<primitive=set1[CountVec]>(
-                cast<static>(CountBase, value(type::size_bits(base::in)))
-              ));
-              var<const_infer>(max_count, call<primitive=set1[CountVec]>(
-                cast<static>(CountBase, value(type::size_bits(base::in)) - 1)
-              ));
-              var<const_infer>(valid, counts < limit);
-              var<const_infer>(safe_counts, call<primitive=min[CountVec]>(counts, max_count));
               if<generation>(value(type::is_signed(base::in))) {
                 if<compile>(!PreserveSign) {
                   let<type>(UBase, base::unsigned_of(base::in));
                   let<type>(UVec, vector::as_base(UBase));
                   var<const_infer>(udata, call<primitive=reinterpret[Vec, UVec]>(data));
-                  var<const_infer>(shifted, udata >> safe_counts);
-                  var<const_infer>(result_bits, valid ? shifted : call<primitive=set_zero[UVec]>());
-                  complete(call<primitive=reinterpret[UVec, Vec]>(result_bits));
+                  complete(call<primitive=reinterpret[UVec, Vec]>(udata >> counts));
                 } else<compile> {
-                  complete(data >> safe_counts);
+                  complete(data >> counts);
                 }
               } else<generation> {
-                var<const_infer>(shifted, data >> safe_counts);
-                complete(valid ? shifted : call<primitive=set_zero[Vec]>());
+                complete(data >> counts);
               }
             """
       f?:
@@ -4181,28 +4060,17 @@ prim<v:=(v,v)> shift_right(data, shift):
         implementation:
           tsil """
               let<type>(CountBase, base::unsigned_of(base::in));
-              let<type>(CountVec, vector::as_base(CountBase));
               var<const_infer>(counts, call<primitive=cast[Vec, CountBase]>(shift));
-              var<const_infer>(limit, call<primitive=set1[CountVec]>(
-                cast<static>(CountBase, value(type::size_bits(base::in)))
-              ));
-              var<const_infer>(max_count, call<primitive=set1[CountVec]>(
-                cast<static>(CountBase, value(type::size_bits(base::in)) - 1)
-              ));
-              var<const_infer>(valid, counts < limit);
-              var<const_infer>(safe_counts, call<primitive=min[CountVec]>(counts, max_count));
               if<compile>(!PreserveSign) {
                 let<type>(BitBase, base::unsigned_of(base::in));
                 let<type>(BitVec, vector::as_base(BitBase));
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, BitVec]>(data));
-                var<const_infer>(shifted, bits >> safe_counts);
-                var<const_infer>(result_bits, valid ? shifted : call<primitive=set_zero[BitVec]>());
-                complete(call<primitive=reinterpret[BitVec, Vec]>(result_bits));
+                complete(call<primitive=reinterpret[BitVec, Vec]>(bits >> counts));
               } else<compile> {
                 let<type>(BitBase, base::signed_of(base::in));
                 let<type>(BitVec, vector::as_base(BitBase));
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, BitVec]>(data));
-                complete(call<primitive=reinterpret[BitVec, Vec]>(bits >> safe_counts));
+                complete(call<primitive=reinterpret[BitVec, Vec]>(bits >> counts));
               }
             """
     [generic, oneapi_fpga]:
@@ -4218,7 +4086,7 @@ prim<v:=(v,v)> shift_right(data, shift):
           tsil """
               var<init_register>(result);
               loop<backend, unroll>(i, 0, value(vector::length), 1)  {
-                result[i] = call<primitive=@self[vector::as_extension(scalar), PreserveSign]>(data[i], shift[i]);
+                result[i] = call<primitive=@self[vector::as_extension(scalar), PreserveSign], discharge[shift_count_in_range]>(data[i], shift[i]);
               }
               complete(result);
             """
@@ -4253,7 +4121,7 @@ prim<v:=(v,v)> shift_right(data, shift):
               if<generation>(value(type::is_signed(base::in))) {
                 if<compile>(PreserveSign) {
                   var<const_infer>(ones, call<primitive=set1[UVec]>(cast<static>(UBase, 255)));
-                  var<const_infer>(shifted_ones, call<primitive=@self[UVec, false]>(ones, counts));
+                  var<const_infer>(shifted_ones, call<primitive=@self[UVec, false], discharge[shift_count_in_range]>(ones, counts));
                   var<const_infer>(high_mask, call<primitive=binary_xor[UVec]>(ones, shifted_ones));
                   var<const_infer>(negative, call<primitive=less_than[Vec]>(
                     data, call<primitive=set_zero[Vec]>()
@@ -4357,7 +4225,7 @@ prim<v:=(v,v)> shift_right(data, shift):
               if<generation>(value(type::is_signed(base::in))) {
                 if<compile>(PreserveSign) {
                   var<const_infer>(ones, call<primitive=set1[UVec]>(cast<static>(UBase, 255)));
-                  var<const_infer>(shifted_ones, call<primitive=@self[UVec, false]>(ones, counts));
+                  var<const_infer>(shifted_ones, call<primitive=@self[UVec, false], discharge[shift_count_in_range]>(ones, counts));
                   var<const_infer>(high_mask, call<primitive=binary_xor[UVec]>(ones, shifted_ones));
                   var<const_infer>(negative, call<primitive=less_than[Vec]>(
                     data, call<primitive=set_zero[Vec]>()
@@ -4414,7 +4282,7 @@ prim<v:=(v,v)> shift_right(data, shift):
                   ));
                 } else<compile> {
                   complete(call<primitive=reinterpret[UVec, Vec]>(
-                    call<primitive=@self[UVec, false]>(udata, counts)
+                    call<primitive=@self[UVec, false], discharge[shift_count_in_range]>(udata, counts)
                   ));
                 }
               } else<generation> {
@@ -4511,7 +4379,7 @@ prim<v:=(v,v)> shift_right(data, shift):
                 let<type>(BitBase, base::unsigned_of(base::in));
                 let<type>(BitVec, vector::as_base(BitBase));
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, BitVec]>(data));
-                var<const_infer>(shifted, call<primitive=@self[BitVec, false]>(bits, counts));
+                var<const_infer>(shifted, call<primitive=@self[BitVec, false], discharge[shift_count_in_range]>(bits, counts));
                 complete(call<primitive=reinterpret[BitVec, Vec]>(shifted));
               } else<compile> {
                 let<type>(BitBase, base::signed_of(base::in));
@@ -4519,7 +4387,7 @@ prim<v:=(v,v)> shift_right(data, shift):
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, BitVec]>(data));
                 let<type>(CountVec, vector::as_base(base::unsigned_of(base::in)));
                 var<const_infer>(signed_counts, call<primitive=reinterpret[CountVec, BitVec]>(counts));
-                var<const_infer>(shifted, call<primitive=@self[BitVec, true]>(bits, signed_counts));
+                var<const_infer>(shifted, call<primitive=@self[BitVec, true], discharge[shift_count_in_range]>(bits, signed_counts));
                 complete(call<primitive=reinterpret[BitVec, Vec]>(shifted));
               }
             """
@@ -4540,10 +4408,10 @@ prim<v:=(v,v)> shift_right(data, shift):
               var<const_infer>(s1, call<primitive=extract[Vec, sse, 1]>(shift));
               var<const_infer>(s2, call<primitive=extract[Vec, sse, 2]>(shift));
               var<const_infer>(s3, call<primitive=extract[Vec, sse, 3]>(shift));
-              var<const_infer>(r0, call<primitive=@self[QuarterVec, PreserveSign]>(d0, s0));
-              var<const_infer>(r1, call<primitive=@self[QuarterVec, PreserveSign]>(d1, s1));
-              var<const_infer>(r2, call<primitive=@self[QuarterVec, PreserveSign]>(d2, s2));
-              var<const_infer>(r3, call<primitive=@self[QuarterVec, PreserveSign]>(d3, s3));
+              var<const_infer>(r0, call<primitive=@self[QuarterVec, PreserveSign], discharge[shift_count_in_range]>(d0, s0));
+              var<const_infer>(r1, call<primitive=@self[QuarterVec, PreserveSign], discharge[shift_count_in_range]>(d1, s1));
+              var<const_infer>(r2, call<primitive=@self[QuarterVec, PreserveSign], discharge[shift_count_in_range]>(d2, s2));
+              var<const_infer>(r3, call<primitive=@self[QuarterVec, PreserveSign], discharge[shift_count_in_range]>(d3, s3));
               var<infer>(result, call<primitive=insert[QuarterVec, Vec, 0]>(
                 call<primitive=set_zero[Vec]>(), r0
               ));
@@ -4559,7 +4427,7 @@ prim<v:=(v,v)> shift_right(data, shift):
               var<const_infer>(generic_data, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(data)));
               var<const_infer>(generic_shift, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(shift)));
               complete(call<primitive=from_array[Vec]>(
-                call<primitive=@self[GenericVec, PreserveSign]>(generic_data, generic_shift)
+                call<primitive=@self[GenericVec, PreserveSign], discharge[shift_count_in_range]>(generic_data, generic_shift)
               ));
             """
       arith:
@@ -4575,7 +4443,7 @@ prim<v:=(v,v)> shift_right(data, shift):
               var<const_infer>(generic_shift, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(shift)));
               complete(
                 call<primitive=from_array[Vec]>(
-                  call<primitive=@self[GenericVec, PreserveSign]>(
+                  call<primitive=@self[GenericVec, PreserveSign], discharge[shift_count_in_range]>(
                     generic_data,
                     generic_shift
                   )
@@ -4664,7 +4532,7 @@ prim<v:=(v,v)> shift_right(data, shift):
                 let<type>(BitBase, base::unsigned_of(base::in));
                 let<type>(BitVec, vector::as_base(BitBase));
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, BitVec]>(data));
-                var<const_infer>(shifted, call<primitive=@self[BitVec, false]>(bits, counts));
+                var<const_infer>(shifted, call<primitive=@self[BitVec, false], discharge[shift_count_in_range]>(bits, counts));
                 complete(call<primitive=reinterpret[BitVec, Vec]>(shifted));
               } else<compile> {
                 let<type>(BitBase, base::signed_of(base::in));
@@ -4672,7 +4540,7 @@ prim<v:=(v,v)> shift_right(data, shift):
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, BitVec]>(data));
                 let<type>(CountVec, vector::as_base(base::unsigned_of(base::in)));
                 var<const_infer>(signed_counts, call<primitive=reinterpret[CountVec, BitVec]>(counts));
-                var<const_infer>(shifted, call<primitive=@self[BitVec, true]>(bits, signed_counts));
+                var<const_infer>(shifted, call<primitive=@self[BitVec, true], discharge[shift_count_in_range]>(bits, signed_counts));
                 complete(call<primitive=reinterpret[BitVec, Vec]>(shifted));
               }
             """
@@ -4685,11 +4553,11 @@ prim<v:=(v,v)> shift_right(data, shift):
         implementation:
           tsil """
               let<type>(HalfVec, vector::as(sse, base::in));
-              var<const_infer>(low, call<primitive=@self[HalfVec, PreserveSign]>(
+              var<const_infer>(low, call<primitive=@self[HalfVec, PreserveSign], discharge[shift_count_in_range]>(
                 call<primitive=extract[Vec, sse, 0]>(data),
                 call<primitive=extract[Vec, sse, 0]>(shift)
               ));
-              var<const_infer>(high, call<primitive=@self[HalfVec, PreserveSign]>(
+              var<const_infer>(high, call<primitive=@self[HalfVec, PreserveSign], discharge[shift_count_in_range]>(
                 call<primitive=extract[Vec, sse, 1]>(data),
                 call<primitive=extract[Vec, sse, 1]>(shift)
               ));
@@ -4705,7 +4573,7 @@ prim<v:=(v,v)> shift_right(data, shift):
               var<const_infer>(generic_data, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(data)));
               var<const_infer>(generic_shift, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(shift)));
               complete(call<primitive=from_array[Vec]>(
-                call<primitive=@self[GenericVec, PreserveSign]>(generic_data, generic_shift)
+                call<primitive=@self[GenericVec, PreserveSign], discharge[shift_count_in_range]>(generic_data, generic_shift)
               ));
             """
       ?i?:
@@ -4717,11 +4585,11 @@ prim<v:=(v,v)> shift_right(data, shift):
         implementation:
           tsil """
               let<type>(HalfVec, vector::as(sse, base::in));
-              var<const_infer>(low, call<primitive=@self[HalfVec, PreserveSign]>(
+              var<const_infer>(low, call<primitive=@self[HalfVec, PreserveSign], discharge[shift_count_in_range]>(
                 call<primitive=extract[Vec, sse, 0]>(data),
                 call<primitive=extract[Vec, sse, 0]>(shift)
               ));
-              var<const_infer>(high, call<primitive=@self[HalfVec, PreserveSign]>(
+              var<const_infer>(high, call<primitive=@self[HalfVec, PreserveSign], discharge[shift_count_in_range]>(
                 call<primitive=extract[Vec, sse, 1]>(data),
                 call<primitive=extract[Vec, sse, 1]>(shift)
               ));
@@ -4737,7 +4605,7 @@ prim<v:=(v,v)> shift_right(data, shift):
               var<const_infer>(generic_data, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(data)));
               var<const_infer>(generic_shift, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(shift)));
               complete(call<primitive=from_array[Vec]>(
-                call<primitive=@self[GenericVec, PreserveSign]>(generic_data, generic_shift)
+                call<primitive=@self[GenericVec, PreserveSign], discharge[shift_count_in_range]>(generic_data, generic_shift)
               ));
             """
       arith:
@@ -4753,7 +4621,7 @@ prim<v:=(v,v)> shift_right(data, shift):
               var<const_infer>(generic_shift, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(shift)));
               complete(
                 call<primitive=from_array[Vec]>(
-                  call<primitive=@self[GenericVec, PreserveSign]>(
+                  call<primitive=@self[GenericVec, PreserveSign], discharge[shift_count_in_range]>(
                     generic_data,
                     generic_shift
                   )
@@ -4842,13 +4710,13 @@ prim<v:=(v,v)> shift_right(data, shift):
                 let<type>(BitBase, base::unsigned_of(base::in));
                 let<type>(BitVec, vector::as_base(BitBase));
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, BitVec]>(data));
-                var<const_infer>(shifted, call<primitive=@self[BitVec, false]>(bits, counts));
+                var<const_infer>(shifted, call<primitive=@self[BitVec, false], discharge[shift_count_in_range]>(bits, counts));
                 complete(call<primitive=reinterpret[BitVec, Vec]>(shifted));
               } else<compile> {
                 let<type>(BitBase, base::signed_of(base::in));
                 let<type>(BitVec, vector::as_base(BitBase));
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, BitVec]>(data));
-                var<const_infer>(shifted, call<primitive=@self[BitVec, true]>(bits, counts));
+                var<const_infer>(shifted, call<primitive=@self[BitVec, true], discharge[shift_count_in_range]>(bits, counts));
                 complete(call<primitive=reinterpret[BitVec, Vec]>(shifted));
               }
             """
@@ -4865,7 +4733,7 @@ prim<v:=(v,v)> shift_right(data, shift):
               let<type>(ScalarVec, vector::as_extension(scalar));
               var<infer>(result, call<primitive=set_zero[Vec]>());
               loop<generation, scoped>(i, 0, value(vector::length), 1) {
-                var<const_infer>(lane, call<primitive=@self[ScalarVec, PreserveSign]>(
+                var<const_infer>(lane, call<primitive=@self[ScalarVec, PreserveSign], discharge[shift_count_in_range]>(
                   call<primitive=extract_value[Vec, i]>(data),
                   call<primitive=extract_value[Vec, i]>(shift)
                 ));
@@ -4880,7 +4748,7 @@ prim<v:=(v,v)> shift_right(data, shift):
               var<const_infer>(generic_data, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(data)));
               var<const_infer>(generic_shift, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(shift)));
               complete(call<primitive=from_array[Vec]>(
-                call<primitive=@self[GenericVec, PreserveSign]>(generic_data, generic_shift)
+                call<primitive=@self[GenericVec, PreserveSign], discharge[shift_count_in_range]>(generic_data, generic_shift)
               ));
             """
     neon:
@@ -4936,7 +4804,7 @@ prim<v:=(v,v)> shift_right(data, shift):
                 let<type>(BitBase, base::unsigned_of(base::in));
                 let<type>(BitVec, vector::as_base(BitBase));
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, BitVec]>(data));
-                var<const_infer>(shifted, call<primitive=@self[BitVec, false]>(bits, counts));
+                var<const_infer>(shifted, call<primitive=@self[BitVec, false], discharge[shift_count_in_range]>(bits, counts));
                 complete(call<primitive=reinterpret[BitVec, Vec]>(shifted));
               } else<compile> {
                 let<type>(BitBase, base::signed_of(base::in));
@@ -4944,7 +4812,7 @@ prim<v:=(v,v)> shift_right(data, shift):
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, BitVec]>(data));
                 let<type>(CountVec, vector::as_base(base::unsigned_of(base::in)));
                 var<const_infer>(signed_counts, call<primitive=reinterpret[CountVec, BitVec]>(counts));
-                var<const_infer>(shifted, call<primitive=@self[BitVec, true]>(bits, signed_counts));
+                var<const_infer>(shifted, call<primitive=@self[BitVec, true], discharge[shift_count_in_range]>(bits, signed_counts));
                 complete(call<primitive=reinterpret[BitVec, Vec]>(shifted));
               }
             """
@@ -4962,7 +4830,7 @@ prim<v:=(v,v)> shift_right(data, shift):
               loop<generation, scoped>(i, 0, value(vector::length), 1) {
                 var<const_infer>(lane_data, call<primitive=extract_value[Vec, i]>(data));
                 var<const_infer>(lane_shift, call<primitive=extract_value[Vec, i]>(shift));
-                var<const_infer>(shifted, call<primitive=@self[ScalarVec, PreserveSign]>(lane_data, lane_shift));
+                var<const_infer>(shifted, call<primitive=@self[ScalarVec, PreserveSign], discharge[shift_count_in_range]>(lane_data, lane_shift));
                 result = call<primitive=insert_value[Vec, i]>(result, shifted);
               }
               complete(result);
@@ -4974,7 +4842,7 @@ prim<v:=(v,v)> shift_right(data, shift):
               var<const_infer>(generic_data, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(data)));
               var<const_infer>(generic_shift, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(shift)));
               complete(call<primitive=from_array[Vec]>(
-                call<primitive=@self[GenericVec, PreserveSign]>(generic_data, generic_shift)
+                call<primitive=@self[GenericVec, PreserveSign], discharge[shift_count_in_range]>(generic_data, generic_shift)
               ));
             """
       f?:
@@ -4990,7 +4858,7 @@ prim<v:=(v,v)> shift_right(data, shift):
               loop<generation, scoped>(i, 0, value(vector::length), 1) {
                 var<const_infer>(lane_data, call<primitive=extract_value[Vec, i]>(data));
                 var<const_infer>(lane_shift, call<primitive=extract_value[Vec, i]>(shift));
-                var<const_infer>(shifted, call<primitive=@self[ScalarVec, PreserveSign]>(lane_data, lane_shift));
+                var<const_infer>(shifted, call<primitive=@self[ScalarVec, PreserveSign], discharge[shift_count_in_range]>(lane_data, lane_shift));
                 result = call<primitive=insert_value[Vec, i]>(result, shifted);
               }
               complete(result);
@@ -5002,7 +4870,7 @@ prim<v:=(v,v)> shift_right(data, shift):
               var<const_infer>(generic_data, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(data)));
               var<const_infer>(generic_shift, call<primitive=from_array[GenericVec]>(call<primitive=to_array>(shift)));
               complete(call<primitive=from_array[Vec]>(
-                call<primitive=@self[GenericVec, PreserveSign]>(generic_data, generic_shift)
+                call<primitive=@self[GenericVec, PreserveSign], discharge[shift_count_in_range]>(generic_data, generic_shift)
               ));
             """
     sve:
@@ -5066,25 +4934,13 @@ prim<v:=(v,v)> shift_right(data, shift):
               let<type>(UBase, base::unsigned_of(base::in));
               let<type>(UVec, vector::as_base(UBase));
               var<const_infer>(counts, call<primitive=reinterpret[Vec, UVec]>(shift));
-              var<const_infer>(valid, call<primitive=less_than[UVec]>(
-                counts,
-                call<primitive=set1[UVec]>(
-                  cast<static>(UBase, value(type::size_bits(base::in)))
-                )
-              ));
               if<generation>(value(type::is_signed(base::in))) {
                 if<compile>(PreserveSign) {
-                  var<const_infer>(shifted, intrin<vsra, build[infix="vv", infix_sep="_"]>(
+                  complete(intrin<vsra, build[infix="vv", infix_sep="_"]>(
                     data,
                     counts,
                     value(vector::runtime_length)
                   ));
-                  var<const_infer>(fill, intrin<vsra, build[infix="vx", infix_sep="_"]>(
-                    data,
-                    value(type::size_bits(base::in)) - 1,
-                    value(vector::runtime_length)
-                  ));
-                  complete(call<primitive=select[Vec]>(valid, shifted, fill));
                 } else<compile> {
                   var<const_infer>(udata, call<primitive=reinterpret[Vec, UVec]>(data));
                   var<const_infer>(ures, intrin<vsrl, build[infix="vv", infix_sep="_", suffix=UBase]>(
@@ -5092,22 +4948,13 @@ prim<v:=(v,v)> shift_right(data, shift):
                     counts,
                     value(vector::runtime_length)
                   ));
-                  complete(call<primitive=select[Vec]>(
-                    valid,
-                    call<primitive=reinterpret[UVec, Vec]>(ures),
-                    call<primitive=set_zero[Vec]>()
-                  ));
+                  complete(call<primitive=reinterpret[UVec, Vec]>(ures));
                 }
               } else<generation> {
-                var<const_infer>(shifted, intrin<vsrl, build[infix="vv", infix_sep="_"]>(
+                complete(intrin<vsrl, build[infix="vv", infix_sep="_"]>(
                   data,
                   counts,
                   value(vector::runtime_length)
-                ));
-                complete(call<primitive=select[Vec]>(
-                  valid,
-                  shifted,
-                  call<primitive=set_zero[Vec]>()
                 ));
               }
             """
@@ -5124,7 +4971,7 @@ prim<v:=(v,v)> shift_right(data, shift):
                 let<type>(BitBase, base::unsigned_of(base::in));
                 let<type>(BitVec, vector::as_base(BitBase));
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, BitVec]>(data));
-                var<const_infer>(shifted, call<primitive=@self[BitVec, false]>(bits, counts));
+                var<const_infer>(shifted, call<primitive=@self[BitVec, false], discharge[shift_count_in_range]>(bits, counts));
                 complete(call<primitive=reinterpret[BitVec, Vec]>(shifted));
               } else<compile> {
                 let<type>(BitBase, base::signed_of(base::in));
@@ -5132,7 +4979,7 @@ prim<v:=(v,v)> shift_right(data, shift):
                 var<const_infer>(bits, call<primitive=reinterpret[Vec, BitVec]>(data));
                 let<type>(CountVec, vector::as_base(base::unsigned_of(base::in)));
                 var<const_infer>(signed_counts, call<primitive=reinterpret[CountVec, BitVec]>(counts));
-                var<const_infer>(shifted, call<primitive=@self[BitVec, true]>(bits, signed_counts));
+                var<const_infer>(shifted, call<primitive=@self[BitVec, true], discharge[shift_count_in_range]>(bits, signed_counts));
                 complete(call<primitive=reinterpret[BitVec, Vec]>(shifted));
               }
             """

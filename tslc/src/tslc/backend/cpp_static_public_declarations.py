@@ -194,6 +194,7 @@ _DECLARATIONS = (
                 "overlapping_ranges",
                 "address_overflow",
                 "lane_count_mismatch",
+                "shift_count_out_of_range",
             ),
             overload="checked-error-enum",
         ),

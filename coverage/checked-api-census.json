@@ -1124,6 +1124,22 @@
       "family": "tooling_only"
     },
     {
+      "id": "tslc/src/tslc/value_tests/_render_rust_conversion.py|_differential|assert|68deb75fb8440e7a|0",
+      "path": "tslc/src/tslc/value_tests/_render_rust_conversion.py",
+      "owner": "_differential",
+      "kind": "assert",
+      "excerpt": "\"assert!(hw_out.0[i].lane_eq(ref_out.0[i]), \"",
+      "family": "tooling_only"
+    },
+    {
+      "id": "tslc/src/tslc/value_tests/_render_rust_conversion.py|_differential|assert|cdf80f68aab1e605|0",
+      "path": "tslc/src/tslc/value_tests/_render_rust_conversion.py",
+      "owner": "_differential",
+      "kind": "assert",
+      "excerpt": "f\" assert!(!mask_has_excess_bits(hw as u64, {case.lanes}), \"",
+      "family": "tooling_only"
+    },
+    {
       "id": "tslc/src/tslc/value_tests/_render_rust_conversion.py|_extension_extract|assert|df5e269c95f1d07f|0",
       "path": "tslc/src/tslc/value_tests/_render_rust_conversion.py",
       "owner": "_extension_extract",
@@ -1161,6 +1177,14 @@
       "owner": "_fixed_extension_repr_cast",
       "kind": "assert",
       "excerpt": "f\" for i in 0..{target_lanes} {{ assert!(out[i].lane_eq(expected[i]), \"",
+      "family": "tooling_only"
+    },
+    {
+      "id": "tslc/src/tslc/value_tests/_render_rust_conversion.py|_hardware_checked_precondition|assert|04e1e92f52b565fe|0",
+      "path": "tslc/src/tslc/value_tests/_render_rust_conversion.py",
+      "owner": "_hardware_checked_precondition",
+      "kind": "assert",
+      "excerpt": "f\" assert!(matches!(result, Err({rust_precondition_error(checked.error)})), \"",
       "family": "tooling_only"
     },
     {
@@ -1236,14 +1260,6 @@
       "family": "tooling_only"
     },
     {
-      "id": "tslc/src/tslc/value_tests/_render_rust_core.py|_mask_store|assert|3273be020477c5be|0",
-      "path": "tslc/src/tslc/value_tests/_render_rust_core.py",
-      "owner": "_mask_store",
-      "kind": "assert",
-      "excerpt": "f\" for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), \",",
-      "family": "tooling_only"
-    },
-    {
       "id": "tslc/src/tslc/value_tests/_render_rust_core.py|_reduction|assert|2bee125ff166d231|0",
       "path": "tslc/src/tslc/value_tests/_render_rust_core.py",
       "owner": "_reduction",
@@ -1316,11 +1332,27 @@
       "family": "tooling_only"
     },
     {
-      "id": "tslc/src/tslc/value_tests/_render_rust_memory.py|_mask_pointer_load|assert_eq|928b98313b02418f|0",
+      "id": "tslc/src/tslc/value_tests/_render_rust_memory.py|_mask_pointer_load|assert_eq|93d7c52b276e46ab|0",
       "path": "tslc/src/tslc/value_tests/_render_rust_memory.py",
       "owner": "_mask_pointer_load",
       "kind": "assert_eq",
-      "excerpt": "f\" assert_eq!(mask_bit(result as u64, {lane}), {bit}, \"",
+      "excerpt": "f\" for i in 0..{case.lanes} {{ assert_eq!(\"",
+      "family": "tooling_only"
+    },
+    {
+      "id": "tslc/src/tslc/value_tests/_render_rust_memory.py|_mask_pointer_load|assert|baca34a1545d99a3|0",
+      "path": "tslc/src/tslc/value_tests/_render_rust_memory.py",
+      "owner": "_mask_pointer_load",
+      "kind": "assert",
+      "excerpt": "f\" assert!(!mask_has_excess_bits(result as u64, {case.lanes}), \"",
+      "family": "tooling_only"
+    },
+    {
+      "id": "tslc/src/tslc/value_tests/_render_rust_memory.py|_mask_store|assert|3273be020477c5be|0",
+      "path": "tslc/src/tslc/value_tests/_render_rust_memory.py",
+      "owner": "_mask_store",
+      "kind": "assert",
+      "excerpt": "f\" for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), \",",
       "family": "tooling_only"
     },
     {
@@ -1478,6 +1510,52 @@
       "checked_coverage_reason": "source preconditions are available for backend check planning"
     },
     {
+      "id": "{\"attributes\":[[\"aligned\",\"false\"],[\"op\",\"expand\"]],\"name\":\"expand_load\",\"result_target\":[],\"signature\":\"v:=(m,cptr)\"}",
+      "name": "expand_load",
+      "signature": "v:=(m,cptr)",
+      "attributes": {
+        "aligned": "false",
+        "op": "expand"
+      },
+      "result_target": [],
+      "reasons": [
+        "intrinsic",
+        "raw_memory",
+        "raw_pointer"
+      ],
+      "implementation_count": 21,
+      "family": "selected_memory_contract",
+      "checked_source_status": "declared",
+      "preconditions": [
+        "compacted_memory_extent",
+        "selected_memory_alignment"
+      ],
+      "checked_coverage_reason": "source preconditions are available for backend check planning"
+    },
+    {
+      "id": "{\"attributes\":[[\"aligned\",\"false\"],[\"op\",\"pack\"]],\"name\":\"compress_store\",\"result_target\":[],\"signature\":\"void:=(m,ptr,v)\"}",
+      "name": "compress_store",
+      "signature": "void:=(m,ptr,v)",
+      "attributes": {
+        "aligned": "false",
+        "op": "pack"
+      },
+      "result_target": [],
+      "reasons": [
+        "intrinsic",
+        "raw_memory",
+        "raw_pointer"
+      ],
+      "implementation_count": 31,
+      "family": "selected_memory_contract",
+      "checked_source_status": "declared",
+      "preconditions": [
+        "compacted_memory_extent",
+        "selected_memory_alignment"
+      ],
+      "checked_coverage_reason": "source preconditions are available for backend check planning"
+    },
+    {
       "id": "{\"attributes\":[[\"aligned\",\"false\"],[\"packed\",\"false\"]],\"name\":\"load_mask_repr\",\"result_target\":[],\"signature\":\"m:=cptr\"}",
       "name": "load_mask_repr",
       "signature": "m:=cptr",
@@ -1505,8 +1583,6 @@
       },
       "result_target": [],
       "reasons": [
-        "compiler_builtin",
-        "raw_memory",
         "raw_pointer"
       ],
       "implementation_count": 18,
@@ -1543,8 +1619,6 @@
       },
       "result_target": [],
       "reasons": [
-        "compiler_builtin",
-        "raw_memory",
         "raw_pointer"
       ],
       "implementation_count": 18,
@@ -1749,7 +1823,7 @@
         "raw_memory",
         "raw_pointer"
       ],
-      "implementation_count": 26,
+      "implementation_count": 31,
       "family": "selected_memory_contract",
       "checked_source_status": "declared",
       "preconditions": [
@@ -1786,8 +1860,6 @@
       },
       "result_target": [],
       "reasons": [
-        "compiler_builtin",
-        "raw_memory",
         "raw_pointer"
       ],
       "implementation_count": 18,
@@ -1824,8 +1896,6 @@
       },
       "result_target": [],
       "reasons": [
-        "compiler_builtin",
-        "raw_memory",
         "raw_pointer"
       ],
       "implementation_count": 18,

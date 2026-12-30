@@ -25,9 +25,50 @@ VS Code extension have independent version lines.
   in both generated languages and matching compiler/editor analysis.
 - Complete generated C++ Doxygen and Rustdoc entry points, checked-in compiled
   consumer examples, and machine-generated backend/profile/type support docs.
+- `shift_left_checked` and `shift_right_checked` for runtime counts, with the new
+  error `shift_count_out_of_range`.
+- The generated documentation of `min`, `max`, `hmin`, `hmax`, and `hadd` states
+  what happens to NaN and signed zeros, and whether the order of a sum is fixed.
 
 ### Fixed
 
+- Masked `less_than`, `greater_than`, `less_than_or_equal`, and
+  `greater_than_or_equal` compared unsigned lanes as signed on AVX-512,
+  including its 128- and 256-bit forms.
+- `mask_binary_not` set bits above the lane count for 2- and 4-lane masks on the
+  128- and 256-bit AVX-512 forms.
+- `min` and `max` compared unsigned lanes as signed on WebAssembly.
+- `load_mask_repr` with `packed=true` converted the first element to a mask
+  instead of reading the mask bits. It returned wrong masks for 8-bit integers,
+  `f32`, and `f64` on every target except AVX-512, SVE, and RVV, and on the
+  generic target also for more lanes than one element has bits. With
+  `packed=false`, the scalar target ignored some nonzero words.
+- `store_mask_repr` with `packed=false` wrote a compact mask instead of one word
+  per lane on the Clang vector types with boolean masks.
+- `load_mask_repr` and `store_mask_repr` with `packed=true, aligned=false`
+  accessed the mask through a pointer that was not aligned for it, which is
+  undefined behavior.
+- `compress_store` and `expand_load` existed only with `aligned=true`, although
+  they are mostly used at arbitrary positions. `compress_store_checked` and
+  `expand_load_checked` therefore rejected those positions as misaligned. Both
+  forms now exist, and in C++ `aligned=false` is the default as for `store`.
+- C++ `implementation_state_v` failed to compile for a function that the profile
+  lacks for the queried type. It now returns `unknown`.
+- `compress` and `mask_binary_not` caused Clang warnings about implicit integer
+  conversions.
+- `cast` returned wrong values on SSE and AVX2 for `ui32` to `f64`, `si64` to
+  `f64`, and `f64` to 64-bit integers, and rounded `ui32` to `f32` twice. On SVE,
+  casts to a wider lane type read the wrong source lanes.
+- Conversions from floating point to integers on Clang vectors, WebAssembly, and
+  the generic and scalar targets no longer execute undefined behavior for NaN
+  and out-of-range values.
+- AVX2 `gather` for 64-bit integers and AVX-512 immediate `permute_lanes` for
+  32-bit integers failed to compile with optimizing GCC builds.
+- The Skylake and newer AVX-512 profiles failed to compile with GCC before 14 and
+  Clang before 16, which lack the 8- and 16-bit reduction intrinsics. These
+  compilers now use the portable reduction bodies.
+- `hmin` and `hmax` treated NaN differently between targets. They now ignore NaN
+  lanes everywhere and return NaN only if every reduced lane is NaN.
 - SVE `mask_interleave_lo` and `mask_deinterleave_odd` use `svzip1`/`svuzp2`
   instead of per-call heap-allocating fallbacks.
 - Masked clang-overlay operations compile on SVE and RVV: they keep their
@@ -41,6 +82,16 @@ VS Code extension have independent version lines.
 - AVX2 `compress` for 32- and 64-bit lanes and SSSE3 `compress` for 16- to
   64-bit lanes shuffle with a left-pack index table (`vpermd`/`pshufb`) instead
   of a per-lane branch loop through memory.
+- `compress_store` on AVX2, SSE, and NEON packs the lanes and stores exactly the
+  active ones instead of branching for every lane. On AVX2, 32- and 64-bit lanes
+  use one masked store, which is fast on Intel and on AMD Zen 5 but slow on
+  earlier AMD processors. `compress` uses vector shuffles for 8-bit lanes on
+  SSSE3 and for all lane types on NEON.
+- `compress_store` for 8- and 16-bit lanes on AVX-512 packs in the register and
+  stores with a mask, which is faster than packing into memory.
+- `convert_lanes` from floating point to integers of the same width uses vector
+  conversions on NEON, SVE, RVV, and, for `f32`, WebAssembly instead of a
+  per-lane loop.
 
 ### Changed
 
@@ -52,12 +103,20 @@ VS Code extension have independent version lines.
 - Unsuffixed calls have an explicit no-hidden-sanitization contract. C++ states
   caller obligations in documentation; Rust exposes an `unsafe fn` exactly when
   a catastrophic obligation remains with the caller.
+- `shift_left` and `shift_right` with a runtime count follow this contract: the
+  count must be nonnegative and smaller than the lane width, and Rust exposes
+  them as `unsafe fn`. Use the `*_checked` companions, or the `*_wrapping` forms,
+  which accept every count.
 - C++ checked value operations return the ordinary value type and write a final
   error reference. A failure placeholder must not be consumed.
 - Rust profile selection uses compile-target features rather than per-profile
   Cargo features, with an exact generated generic fallback.
 - Runtime-scalable vectors use runtime lane counts. Fixed-width compatibility
   profiles remain distinct products.
+- **Planned change before 1.0.0:** `to_integral` on SVE and RVV, including their
+  fixed-width profiles, returns the mask register itself and not a number. This
+  type will change, and with it the functions that take an integral mask and the
+  packed form of `load_mask_repr` and `store_mask_repr`.
 - The release archive provides one standalone project per C++ profile and one
   combined Rust crate, with a contract-bound bundle index. The monolithic
   all-profile tree remains only an internal documentation and stress reference.

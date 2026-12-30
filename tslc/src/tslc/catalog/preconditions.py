@@ -22,11 +22,14 @@ from tslc.catalog.memory import (
 )
 from tslc.catalog.semantics import (
     COMPARE_EQUAL_REQUIREMENT,
+    COMPARE_LESS_REQUIREMENT,
     MASK_ALL_FALSE_REQUIREMENT,
     MASK_AND_REQUIREMENT,
     MASK_POPULATION_COUNT_REQUIREMENT,
     MASK_SET_LANE_REQUIREMENT,
     RUNTIME_LANE_EXTRACT_REQUIREMENT,
+    VECTOR_SPLAT_REQUIREMENT,
+    VECTOR_TO_ARRAY_REQUIREMENT,
     VECTOR_ZERO_REQUIREMENT,
     OperandBinding,
     OperandRole,
@@ -41,6 +44,7 @@ class PreconditionKind(StrEnum):
 
     LANE_INDEX_IN_RANGE = "lane_index_in_range"
     ACTIVE_DIVISOR_NONZERO = "active_divisor_nonzero"
+    SHIFT_COUNT_IN_RANGE = "shift_count_in_range"
     CONTIGUOUS_MEMORY_EXTENT = "contiguous_memory_extent"
     SELECTED_MEMORY_ALIGNMENT = "selected_memory_alignment"
     INDEXED_MEMORY_ADDRESS_VALID = "indexed_memory_address_valid"
@@ -66,6 +70,7 @@ class PreconditionErrorKind(StrEnum):
     OVERLAPPING_RANGES = "overlapping_ranges"
     ADDRESS_OVERFLOW = "address_overflow"
     LANE_COUNT_MISMATCH = "lane_count_mismatch"
+    SHIFT_COUNT_OUT_OF_RANGE = "shift_count_out_of_range"
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,7 +89,10 @@ class PreconditionDescriptor:
     compatible_arithmetic_operations: frozenset[ArithmeticOperation] = frozenset()
     numeric_domain: ArithmeticNumericDomain | None = None
     checkable_arithmetic_binding_kinds: frozenset[str] = frozenset()
+    checkable_operand_binding_kinds: frozenset[str] = frozenset()
     check_primitives: tuple[PrimitiveProviderRequirement, ...] = ()
+    # Replaces ``check_primitives`` on vectors whose lane count is only known at run time.
+    scalable_check_primitives: tuple[PrimitiveProviderRequirement, ...] = ()
     masked_check_primitives: tuple[PrimitiveProviderRequirement, ...] = ()
     compatible_memory_accesses: frozenset[MemoryAccess] = frozenset()
     compatible_memory_addressings: frozenset[MemoryAddressing] = frozenset()
@@ -213,6 +221,31 @@ PRECONDITION_DESCRIPTORS: Mapping[
             unchecked_consequence=(
                 "Violating this precondition may cause undefined behavior, a "
                 "hardware trap, or process termination."
+            ),
+        ),
+        PreconditionKind.SHIFT_COUNT_IN_RANGE: PreconditionDescriptor(
+            kind=PreconditionKind.SHIFT_COUNT_IN_RANGE,
+            description=(
+                "Every runtime shift count is nonnegative and smaller than the lane "
+                "width in bits."
+            ),
+            required_roles=frozenset({OperandRole.COUNT}),
+            compatible_operations=frozenset(
+                {PrimitiveOperation.SHIFT_LEFT, PrimitiveOperation.SHIFT_RIGHT}
+            ),
+            checkable_operand_binding_kinds=frozenset({"s", "v"}),
+            check_primitives=(VECTOR_TO_ARRAY_REQUIREMENT,),
+            scalable_check_primitives=(
+                VECTOR_SPLAT_REQUIREMENT,
+                VECTOR_ZERO_REQUIREMENT,
+                COMPARE_LESS_REQUIREMENT,
+                MASK_POPULATION_COUNT_REQUIREMENT,
+            ),
+            hazard=PreconditionHazard.CATASTROPHIC,
+            error=PreconditionErrorKind.SHIFT_COUNT_OUT_OF_RANGE,
+            unchecked_consequence=(
+                "Violating this precondition may cause undefined behavior, process "
+                "termination, or a result that differs between targets."
             ),
         ),
         PreconditionKind.CONTIGUOUS_MEMORY_EXTENT: PreconditionDescriptor(

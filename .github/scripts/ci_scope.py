@@ -29,13 +29,13 @@ class CiScope:
     python_tests: bool = False
     python_full: bool = False
     python_type_check: bool = False
-    pivot: bool = False
     coverage: bool = False
     editor_tests: bool = False
     editor_runtime: bool = False
     generated_profiles: bool = False
     clang_overlay: bool = False
     benchmarks: bool = False
+    api_contracts: bool = False
     package: bool = False
     docs: bool = False
     changed_python_tests: tuple[str, ...] = ()
@@ -46,13 +46,13 @@ class CiScope:
             python_tests=True,
             python_full=True,
             python_type_check=True,
-            pivot=True,
             coverage=True,
             editor_tests=True,
             editor_runtime=True,
             generated_profiles=True,
             clang_overlay=True,
             benchmarks=True,
+            api_contracts=True,
             package=True,
             docs=True,
         )
@@ -114,11 +114,22 @@ def classify_paths(paths: tuple[str, ...]) -> CiScope:
             "tslc/tests/test_rust_policy_consumption.py",
         ),
     )
-
-    pivot = shared_ci or compiler or profiles or _any_path(
+    api_contracts = generated_profiles or _any_path(
         changed,
-        prefixes=("tools/pivot/",),
+        prefixes=("tslc/tests/fixtures/checked_api/",),
+        exact=(
+            "tslc/tests/test_algorithm_checked_api.py",
+            "tslc/tests/test_benchmark_reducer_parity.py",
+            "tslc/tests/test_checked_api_abi.py",
+            "tslc/tests/test_checked_api_generation.py",
+            "tslc/tests/test_rust_dispatch.py",
+            "tslc/tests/test_rust_policy_json_asset.py",
+            "tslc/tests/test_rust_policy_selection.py",
+            "tslc/tests/test_rust_release_selection.py",
+            "tslc/tests/test_wrapping_arithmetic.py",
+        ),
     )
+
     coverage = shared_ci or compiler or profiles or _any_path(
         changed,
         prefixes=("coverage/",),
@@ -160,13 +171,13 @@ def classify_paths(paths: tuple[str, ...]) -> CiScope:
         python_tests=python_tests,
         python_full=python_full,
         python_type_check=python_type_check,
-        pivot=pivot,
         coverage=coverage,
         editor_tests=editor_tests,
         editor_runtime=editor_runtime,
         generated_profiles=generated_profiles,
         clang_overlay=clang_overlay,
         benchmarks=benchmarks,
+        api_contracts=api_contracts,
         package=package,
         docs=docs,
         changed_python_tests=changed_python_tests,
@@ -301,7 +312,6 @@ def _is_unclassified(path: str) -> bool:
         "supplementary/docs/",
         "test-sort/",
         "todo/",
-        "tools/pivot/",
         "tslc/src/",
         "tslc/tests/",
         "tslc/tslctmp/",

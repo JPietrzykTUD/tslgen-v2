@@ -21,7 +21,12 @@ from tslc.value_tests._case_scalable import (
     scalable_lane_convert_cases,
     scalable_repr_cast_cases,
 )
-from tslc.value_tests._pattern_base import _BasePattern, ValueTestCaseContext
+from tslc.value_tests._pattern_base import (
+    _BasePattern,
+    ValueTestCaseContext,
+    ValueTestPrimitiveContext,
+    hardware_conversion_fuzz_cases,
+)
 from tslc.value_tests.model import ValueTestCasePlan
 
 
@@ -101,6 +106,9 @@ class _ReprCastPattern(_BasePattern):
         )
         return (plan,) if plan is not None else ()
 
+    def fuzz_cases(self, context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
+        return hardware_conversion_fuzz_cases(context)
+
 
 class _LaneConvertPattern(_BasePattern):
     def matches(self, specs: tuple[LoweredSpecialization, ...]) -> bool:
@@ -140,6 +148,9 @@ class _LaneConvertPattern(_BasePattern):
             "lane-preserving conversion tests require one vector input, an equal-length "
             "expected result, a target scalar type, and an admitted target SIMD base binding"
         )
+
+    def fuzz_cases(self, context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
+        return hardware_conversion_fuzz_cases(context)
 
 
 class _TargetImaskPattern(_BasePattern):

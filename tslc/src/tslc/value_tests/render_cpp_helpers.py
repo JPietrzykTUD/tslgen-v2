@@ -2,9 +2,39 @@
 
 from __future__ import annotations
 
+from tslc.value_tests.case_components import (
+    ValueTestCheckedPrecondition,
+    ValueTestInvalidPreconditionValue,
+)
 from tslc.value_tests.lane_math import runtime_tile_index
 from tslc.value_tests.literals import cpp_literal, cpp_literal_list
 from tslc.value_tests.model import ValueTestCasePlan
+
+
+def replace_invalid_argument(
+    args: list[str],
+    checked: ValueTestCheckedPrecondition,
+    *,
+    vector: str = "Vec",
+) -> None:
+    """Substitute a target-spelled invalid value; other strategies edit the inputs."""
+
+    invalid = {
+        ValueTestInvalidPreconditionValue.LANE_COUNT: f"{vector}::lane_count()",
+        ValueTestInvalidPreconditionValue.SIZE_MAX: (
+            "std::numeric_limits<std::size_t>::max()"
+        ),
+    }.get(checked.invalid_value)
+    if invalid is not None:
+        args[checked.parameter_index] = invalid
+
+
+def plus_zero(case: ValueTestCasePlan) -> str:
+    """Adding positive zero turns -0 into +0 and changes no other value."""
+
+    if not case.expectation.either_zero:
+        return ""
+    return f" + static_cast<{case.base_spelling}>(0)"
 
 
 def append_call_args(lines: list[str], case: ValueTestCasePlan) -> list[str]:
@@ -145,6 +175,28 @@ def render_extension_test_template(template: str, **values: str) -> str:
     return result
 
 
+def hardware_mask(case: ValueTestCasePlan, mask_bits: str, *, vector: str = "Hw") -> str:
+    """Materialize authored lane bits through the extension's mask test adapter."""
+
+    differential = case.differential
+    assert differential is not None and differential.to_mask_name is not None
+    template = differential.mask_from_bits_template
+    if template is None:
+        return (
+            f"tsl::{differential.to_mask_name}<{vector}>("
+            f"static_cast<typename {vector}::imask_type>({mask_bits}))"
+        )
+    return render_extension_test_template(
+        template,
+        vec=vector,
+        mask_bits=mask_bits,
+        authored_lanes=str(case.lanes),
+        lanes=str(case.lanes),
+        base_type=case.base_spelling,
+        base=case.base_spelling,
+    )
+
+
 def _scalable_vec_type(case: ValueTestCasePlan) -> str:
     scalable = case.scalable
     assert scalable is not None
@@ -246,7 +298,10 @@ __all__ = (
     "axis_suffix",
     "cast_literal_list",
     "cpp_string_literal",
+    "hardware_mask",
+    "plus_zero",
     "render_extension_test_template",
+    "replace_invalid_argument",
     "scalable_header",
     "scalable_mask_check",
     "scalable_mask_from_bits",

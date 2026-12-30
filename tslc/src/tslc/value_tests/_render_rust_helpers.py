@@ -3,8 +3,38 @@
 from __future__ import annotations
 
 from tslc.backend.target_capability import rust_extension_tag
+from tslc.value_tests.case_components import (
+    ValueTestCheckedPrecondition,
+    ValueTestInvalidPreconditionValue,
+)
 from tslc.value_tests.literals import rust_literal, rust_literal_list
 from tslc.value_tests.model import ValueTestCasePlan
+
+
+def replace_invalid_argument(
+    args: list[str],
+    checked: ValueTestCheckedPrecondition,
+    *,
+    vector: str = "Vec",
+) -> str | None:
+    """Substitute a target-spelled invalid value and return the argument it replaced.
+    Other strategies edit the inputs instead."""
+
+    invalid = {
+        ValueTestInvalidPreconditionValue.LANE_COUNT: f"{vector}::lane_count()",
+        ValueTestInvalidPreconditionValue.SIZE_MAX: "usize::MAX",
+    }.get(checked.invalid_value)
+    if invalid is None:
+        return None
+    replaced = args[checked.parameter_index]
+    args[checked.parameter_index] = invalid
+    return replaced
+
+
+def plus_zero(case: ValueTestCasePlan) -> str:
+    """Adding positive zero turns -0 into +0 and changes no other value."""
+
+    return " + 0.0" if case.expectation.either_zero else ""
 
 
 def append_call_args(lines: list[str], case: ValueTestCasePlan) -> list[str]:
@@ -138,7 +168,9 @@ def rust_string_literal(value: str) -> str:
 __all__ = [
     "append_call_args",
     "axis_args",
+    "plus_zero",
     "public_call",
+    "replace_invalid_argument",
     "rust_extension_tag",
     "rust_string_literal",
     "scalar_expected",

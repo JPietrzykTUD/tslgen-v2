@@ -5,7 +5,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
-from tslc.backend.checked_api import CheckedConditionPlan, checked_api_plan
+from tslc.backend.checked_api import (
+    CheckedApiPlan,
+    CheckedConditionPlan,
+    checked_api_plan,
+)
 from tslc.catalog.arithmetic import matches_numeric_domain
 from tslc.catalog.model import Catalog, Primitive, TestCase
 from tslc.catalog.preconditions import PreconditionKind
@@ -14,11 +18,14 @@ from tslc.diagnostics import Diagnostic, SourceSpan
 from tslc.lower.lowerer import LoweredSpecialization
 from tslc.lower.lowerer import varying_positions
 from tslc.support_policy import DEFAULT_SUPPORT_POLICY, SupportPolicy
-from tslc.value_tests._case_conversion import FUZZ_ITERATIONS
+from tslc.value_tests._case_conversion import (
+    FUZZ_ITERATIONS,
+    hardware_checked_bases,
+)
 from tslc.value_tests._case_scalable import scalable_runtime_failure_cases
 from tslc.value_tests._pattern_base import (
     ValueTestCaseContext,
-    ValueTestFuzzContext,
+    ValueTestPrimitiveContext,
     unplanned_case_reason,
 )
 from tslc.value_tests.case_capabilities import DEFAULT_VALUE_TEST_CASE_REQUIREMENTS
@@ -39,8 +46,12 @@ from tslc.value_tests.coverage import (
     coverage_diagnostics,
     coverage_identity,
     coverage_key,
-    dropped_fuzz_coverage,
+    dropped_synthetic_coverage,
     merge_coverage,
+)
+from tslc.value_tests.floating_cases import (
+    derived_case_widths,
+    derived_floating_cases,
 )
 from tslc.value_tests.harness import discover_harness_primitives
 from tslc.value_tests.model import (
@@ -78,6 +89,7 @@ class ValueTestPlanner:
         self._patterns = patterns if patterns is not None else default_value_test_patterns(support)
         self._fuzz = fuzz
         self._fuzz_iterations = fuzz_iterations
+        self._derived_case_widths = derived_case_widths(catalog)
 
     def plan(self, profiles: tuple[ValueTestBackendProfileInput, ...]) -> ValueTestProjectPlan:
         harness = discover_harness_primitives(self._catalog)
@@ -115,7 +127,7 @@ class ValueTestPlanner:
         backend = self._backend_supports[profile.backend_id]
         cases: list[ValueTestCasePlan] = []
         checked_case_keys: set[
-            tuple[str, str, tuple[str, ...], str, bool, PreconditionKind]
+            tuple[str, str, tuple[str, ...], str, str, PreconditionKind]
         ] = set()
         for emitted_name in sorted(profile.specializations):
             emitted_specs = profile.specializations[emitted_name]
@@ -130,26 +142,27 @@ class ValueTestPlanner:
                 primitive = (
                     pattern.source_primitive(self._catalog, source_name, specs[0])
                     if pattern is not None
-                    else self._catalog.primitive(source_name, unmasked=False)
+                    else _primitive_overload(self._catalog, specs[0])
                 )
                 if primitive is None:
                     continue
-                if self._fuzz and pattern is not None:
-                    fuzz_planned = pattern.fuzz_cases(
-                        self._fuzz_context(
-                            backend, emitted_name, specs, harness, primitive
-                        )
+                if pattern is not None:
+                    primitive_context = self._primitive_context(
+                        backend, emitted_name, specs, harness, primitive
                     )
-                    fuzz_supported, fuzz_drops = self._supported_cases(
-                        fuzz_planned,
+                    synthetic = pattern.hardware_cases(primitive_context)
+                    if self._fuzz:
+                        synthetic += pattern.fuzz_cases(primitive_context)
+                    synthetic_supported, synthetic_drops = self._supported_cases(
+                        synthetic,
                         backend,
                         profile.observes_runtime_failures,
                         profile.specializations,
                         diagnostics,
                     )
-                    cases.extend(fuzz_supported)
-                    for drop in fuzz_drops:
-                        entry = dropped_fuzz_coverage(
+                    cases.extend(synthetic_supported)
+                    for drop in synthetic_drops:
+                        entry = dropped_synthetic_coverage(
                             backend=backend,
                             profile_name=profile.profile_name,
                             primitive_name=source_name,
@@ -173,7 +186,13 @@ class ValueTestPlanner:
                         coverage_identity(entry), _primitive_span(primitive)
                     )
                     continue
-                for index, test_case in enumerate(primitive.tests):
+                checked_plan = checked_api_plan(specs)
+                for index, test_case in enumerate(
+                    (
+                        *primitive.tests,
+                        *derived_floating_cases(primitive, self._derived_case_widths),
+                    )
+                ):
                     if not any(spec.type_tag == test_case.type_tag for spec in specs):
                         continue
                     if _case_extension_unselected(test_case, specs):
@@ -240,11 +259,13 @@ class ValueTestPlanner:
                     )
                     checked_planned = tuple(
                         case
-                        for case in _checked_precondition_cases(supported, specs)
+                        for case in self._checked_precondition_cases(
+                            checked_plan, supported, specs, backend, harness, profile
+                        )
                         if case.checked_precondition is not None
                         and (
                             *checked_key,
-                            case.scalable is not None,
+                            _checked_surface(case),
                             case.checked_precondition.kind,
                         )
                         not in checked_case_keys
@@ -261,7 +282,7 @@ class ValueTestPlanner:
                         checked_case_keys.update(
                             (
                                 *checked_key,
-                                case.scalable is not None,
+                                _checked_surface(case),
                                 case.checked_precondition.kind,
                             )
                             for case in checked_planned
@@ -308,6 +329,50 @@ class ValueTestPlanner:
             support_headers=support_headers_for_cases(cases, self._catalog, profile.backend_id),
         )
 
+    def _checked_precondition_cases(
+        self,
+        plan: CheckedApiPlan | None,
+        supported: tuple[ValueTestCasePlan, ...],
+        specs: tuple[LoweredSpecialization, ...],
+        backend: ValueTestBackendSupport,
+        harness: HarnessPrimitiveNames,
+        profile: ValueTestBackendProfileInput,
+    ) -> tuple[ValueTestCasePlan, ...]:
+        """Checked calls on `generic`, on scalable vectors, and on every hardware type."""
+
+        if plan is None:
+            return ()
+        eligible = tuple(
+            case
+            for case in supported
+            if case.differential is None
+            and case.failure is None
+            and case.checked_precondition is None
+        )
+        generic = next((item for item in eligible if item.scalable is None), None)
+        scalable = next((item for item in eligible if item.scalable is not None), None)
+        hardware = (
+            hardware_checked_bases(
+                generic, specs, self._catalog, harness, backend.backend_id
+            )
+            if generic is not None
+            and backend.supports_differential
+            and harness.round_trip_ready
+            else []
+        )
+        return _invalid_precondition_cases(
+            plan,
+            (
+                *((generic,) if generic is not None else ()),
+                *(
+                    case
+                    for case in hardware
+                    if not _missing_differential_helpers(case, profile.specializations)
+                ),
+                *((scalable,) if scalable is not None else ()),
+            ),
+        )
+
     def _case_context(
         self,
         backend: ValueTestBackendSupport,
@@ -321,15 +386,15 @@ class ValueTestPlanner:
             backend, emitted_name, index, case, specs, self._catalog, harness
         )
 
-    def _fuzz_context(
+    def _primitive_context(
         self,
         backend: ValueTestBackendSupport,
         emitted_name: str,
         specs: tuple[LoweredSpecialization, ...],
         harness: HarnessPrimitiveNames,
         primitive: Primitive,
-    ) -> ValueTestFuzzContext:
-        return ValueTestFuzzContext(
+    ) -> ValueTestPrimitiveContext:
+        return ValueTestPrimitiveContext(
             backend,
             emitted_name,
             specs,
@@ -495,16 +560,30 @@ def _missing_differential_helpers(
     differential = case.differential
     if differential is None:
         return ()
+    result_type = case.type_tag
+    # With mask memory, the target is the buffer type and not the result type.
+    if (
+        case.target is not None
+        and case.target.type_tag is not None
+        and (case.memory is None or case.memory.storage is None)
+    ):
+        result_type = case.target.type_tag
     if case.invocation.result_kind == "m":
         result_role, result_helper = "to_integral", differential.to_integral_name
     else:
         result_role, result_helper = "to_array", differential.to_array_name
     missing: list[str] = []
-    for role, helper_name in (
-        ("from_array", differential.from_array_name),
-        (result_role, result_helper),
+    for role, helper_name, type_tag in (
+        ("from_array", differential.from_array_name, case.type_tag),
+        ("from_array", differential.from_array_name, result_type),
         *(
-            (("to_mask", differential.to_mask_name),)
+            (("from_array", differential.from_array_name, case.index.type_tag),)
+            if case.index is not None and case.index.type_tag is not None
+            else ()
+        ),
+        (result_role, result_helper, result_type),
+        *(
+            (("to_mask", differential.to_mask_name, case.type_tag),)
             if "m" in case.invocation.param_kinds
             else ()
         ),
@@ -514,11 +593,11 @@ def _missing_differential_helpers(
             continue
         if not any(
             spec.extension_name == differential.hardware_extension
-            and spec.type_tag == case.type_tag
+            and spec.type_tag == type_tag
             for spec in specializations.get(helper_name, ())
         ):
             missing.append(helper_name)
-    return tuple(missing)
+    return tuple(dict.fromkeys(missing))
 
 
 def _duplicate_case_diagnostics(
@@ -546,30 +625,20 @@ def _duplicate_case_diagnostics(
     return tuple(diagnostics)
 
 
-def _checked_precondition_cases(
-    supported: tuple[ValueTestCasePlan, ...],
-    specs: tuple[LoweredSpecialization, ...],
+def _checked_surface(case: ValueTestCasePlan) -> str:
+    """The vector family a case runs its checked call on."""
+
+    if case.differential is not None:
+        return case.differential.hardware_extension
+    return "scalable" if case.scalable is not None else "generic"
+
+
+def _invalid_precondition_cases(
+    plan: CheckedApiPlan,
+    bases: tuple[ValueTestCasePlan, ...],
 ) -> tuple[ValueTestCasePlan, ...]:
-    plan = checked_api_plan(specs)
-    if plan is None or not supported:
-        return ()
-    eligible = tuple(
-        case
-        for case in supported
-        if case.differential is None
-        and case.failure is None
-        and case.checked_precondition is None
-    )
-    bases = tuple(
-        case
-        for case in (
-            next((item for item in eligible if item.scalable is None), None),
-            next((item for item in eligible if item.scalable is not None), None),
-        )
-        if case is not None
-    )
-    if not bases:
-        return ()
+    """Every base called through its checked twin with one invalid operand."""
+
     result: list[ValueTestCasePlan] = []
     for condition in plan.conditions:
         for base in bases:
@@ -599,6 +668,15 @@ def _checked_precondition_cases(
                     ValueTestInvalidPreconditionValue.ACTIVE_DIVISOR_ZERO,
                     invalid_base,
                 ),)
+            elif condition.kind is PreconditionKind.SHIFT_COUNT_IN_RANGE:
+                invalid_cases = tuple(
+                    (
+                        suffix,
+                        ValueTestInvalidPreconditionValue.SHIFT_COUNT_OUT_OF_RANGE,
+                        _with_shift_count(base, condition, count),
+                    )
+                    for suffix, count in _invalid_shift_counts(base.type_tag)
+                )
             else:
                 continue
             for suffix, invalid_value, invalid_base in invalid_cases:
@@ -619,6 +697,44 @@ def _checked_precondition_cases(
                     )
                 )
     return tuple(result)
+
+
+def _invalid_shift_counts(type_tag: str) -> tuple[tuple[str, str], ...]:
+    """The first count past the valid range, and the one farthest from it."""
+
+    info = SCALAR_TYPE_INFOS[type_tag]
+    return (
+        ("lane_width", str(info.bit_width)),
+        (
+            ("negative", "-1")
+            if info.signed
+            else ("maximum", str((1 << info.bit_width) - 1))
+        ),
+    )
+
+
+def _with_shift_count(
+    case: ValueTestCasePlan,
+    condition: CheckedConditionPlan,
+    count: str,
+) -> ValueTestCasePlan:
+    """Replace the scalar count, or only one lane of a per-lane count.
+
+    Fixed vectors take the last lane, to show that the check reads all of them. A scalable
+    vector may load fewer lanes than were authored, so only its first lane is certain."""
+
+    kinds = case.invocation.param_kinds
+    kind = kinds[condition.parameter_index]
+    ordinal = kinds[: condition.parameter_index].count(kind)
+    if kind == "s":
+        scalars = list(case.inputs.scalars)
+        scalars[ordinal] = count
+        return replace(case, inputs=replace(case.inputs, scalars=tuple(scalars)))
+    vectors = list(case.inputs.vectors)
+    counts = list(vectors[ordinal])
+    counts[0 if case.scalable is not None else -1] = count
+    vectors[ordinal] = tuple(counts)
+    return replace(case, inputs=replace(case.inputs, vectors=tuple(vectors)))
 
 
 def _with_active_zero_divisor(
@@ -687,6 +803,25 @@ def _value_test_spec_groups(
         )
         groups.setdefault(key, []).append(spec)
     return tuple(tuple(groups[key]) for key in sorted(groups))
+
+
+def _primitive_overload(
+    catalog: Catalog, spec: LoweredSpecialization
+) -> Primitive | None:
+    """The overload a specialization came from; its name alone is ambiguous."""
+
+    if spec.source_signature is None:
+        return catalog.primitive(spec.source_primitive_name, unmasked=False)
+    return next(
+        (
+            primitive
+            for primitive in catalog.primitives_named(
+                spec.source_primitive_name, unmasked=False
+            )
+            if primitive.signature == spec.source_signature
+        ),
+        None,
+    )
 
 
 def _primitive_span(primitive: Primitive) -> SourceSpan | None:

@@ -121,9 +121,10 @@ def mask_pointer_load_case(
     if len(vector_inputs) != 1:
         return None
     lanes = _valid_generic_lanes(case.type_tag, case.lanes or len(vector_inputs[0]))
+    packed = case.attrs.get("packed") == "true"
     target_base_spelling = None
     expected_type_tag = None
-    if case.attrs.get("packed") == "false":
+    if not packed:
         layout = resolve_param_layout(primitive, "ptr", case, specs)
         if layout is None:
             return None
@@ -137,6 +138,7 @@ def mask_pointer_load_case(
         specs,
         base_spelling,
         vector_inputs=vector_inputs,
+        storage="packed" if packed else "unpacked",
         target_base_spelling=target_base_spelling,
         expected_type_tag=expected_type_tag,
         axis_args=_axis_args(specs[0], case),
@@ -372,7 +374,7 @@ def indexed_load_case(
         index_type_tag=case.index_type,
         index_base_spelling=index_base_spelling,
         index_lanes=len(vector_inputs[1]),
-        index_style=_index_style(specs),
+        index_style=index_style(specs),
     )
 
 def indexed_store_case(
@@ -406,11 +408,11 @@ def indexed_store_case(
         index_type_tag=case.index_type,
         index_base_spelling=index_base_spelling,
         index_lanes=len(vector_inputs[1]),
-        index_style=_index_style(specs),
+        index_style=index_style(specs),
     )
 
 
-def _index_style(specs: tuple[LoweredSpecialization, ...]) -> IndexStyle:
+def index_style(specs: tuple[LoweredSpecialization, ...]) -> IndexStyle:
     """Indexed-memory calls either load the authored indices into an index
     register or forward them as a raw pointer; the signature decides once."""
 
@@ -456,5 +458,6 @@ __all__ = (
     "pointer_free_case",
     "indexed_load_case",
     "indexed_store_case",
+    "index_style",
     "stream_case",
 )

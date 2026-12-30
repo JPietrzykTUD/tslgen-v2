@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from tslc.backend.checked_api import (
+    CheckedApiPlan,
     CheckedConditionPlan,
     applicable_checked_api_plan,
     applicable_checked_condition,
@@ -35,12 +36,13 @@ from tslc.catalog.memory import (
     MemoryPayloadExtent,
 )
 from tslc.catalog.preconditions import PreconditionKind
-from tslc.catalog.scalar_types import SCALAR_TYPE_INFOS
+from tslc.catalog.scalar_types import SCALAR_TYPE_INFOS, ScalarTypeInfo
 from tslc.catalog.semantics import (
     COMPARE_EQUAL_REQUIREMENT,
     MASK_AND_REQUIREMENT,
     MASK_POPULATION_COUNT_REQUIREMENT,
     RUNTIME_LANE_EXTRACT_REQUIREMENT,
+    VECTOR_TO_ARRAY_REQUIREMENT,
     VECTOR_ZERO_REQUIREMENT,
     PrimitiveProviderRequirement,
 )
@@ -49,6 +51,13 @@ from tslc.lower.lowerer import LoweredSpecialization, varying_positions
 PRECONDITION_METHOD = "__tsl_precondition_error"
 CHECKED_MEMORY_EXTENT_METHOD = "__tsl_checked_memory_extent"
 CHECKED_MEMORY_ALIGNMENT_METHOD = "__tsl_checked_memory_alignment"
+
+# Conditions whose check needs the concrete lane type, so each implementation
+# answers it through a hidden trait method instead of the generic wrapper.
+TRAIT_PRECONDITION_KINDS = (
+    PreconditionKind.ACTIVE_DIVISOR_NONZERO,
+    PreconditionKind.SHIFT_COUNT_IN_RANGE,
+)
 
 
 def _rust_provider_name(
@@ -66,9 +75,14 @@ def _rust_provider_name(
 def trait_precondition_condition(
     specializations: tuple[LoweredSpecialization, ...],
 ) -> CheckedConditionPlan | None:
-    return applicable_checked_condition(
-        specializations,
-        PreconditionKind.ACTIVE_DIVISOR_NONZERO,
+    return next(
+        (
+            condition
+            for kind in TRAIT_PRECONDITION_KINDS
+            if (condition := applicable_checked_condition(specializations, kind))
+            is not None
+        ),
+        None,
     )
 
 
@@ -109,9 +123,24 @@ def impl_precondition_method(
     if condition is None:
         return ""
     params = _precondition_method_parameters(spec, condition, owner="Self")
-    info = SCALAR_TYPE_INFOS.get(spec.type_tag)
-    if info is None:
-        raise ValueError(f"checked precondition has unknown type {spec.type_tag!r}")
+    return (
+        "    #[inline]\n"
+        "    #[allow(unused_variables)]\n"
+        f"    fn {PRECONDITION_METHOD}({params}) -> Option<PreconditionError> {{\n"
+        f"{indent(_precondition_method_body(spec, condition), 8)}\n"
+        "    }\n"
+    )
+
+
+def _precondition_method_body(
+    spec: LoweredSpecialization,
+    condition: CheckedConditionPlan,
+) -> str:
+    if condition.kind is PreconditionKind.SHIFT_COUNT_IN_RANGE:
+        return _shift_count_check(
+            spec, condition, count_reference=condition.parameter_name, owner="Self"
+        )
+    info = _scalar_info(spec)
     if info.floating:
         body = "None"
     else:
@@ -144,10 +173,82 @@ def impl_precondition_method(
             )
         )
         body = "\n".join(lines)
+    return body
+
+
+def _scalar_info(spec: LoweredSpecialization) -> ScalarTypeInfo:
+    info = SCALAR_TYPE_INFOS.get(spec.type_tag)
+    if info is None:
+        raise ValueError(f"checked precondition has unknown type {spec.type_tag!r}")
+    return info
+
+
+def rust_shift_count_range(info: ScalarTypeInfo) -> str:
+    """The valid counts of one lane type; a floating NaN is in no range."""
+
+    return (
+        f"(0.0..{info.bit_width}.0)" if info.floating else f"(0..{info.bit_width})"
+    )
+
+
+def _shift_count_check(
+    spec: LoweredSpecialization,
+    condition: CheckedConditionPlan,
+    *,
+    count_reference: str,
+    owner: str,
+) -> str:
+    """Check one concrete scalar or per-lane count against the lane width."""
+
+    valid = rust_shift_count_range(_scalar_info(spec))
+    if spec.param_kinds[condition.parameter_index] == "s":
+        in_range = f"{valid}.contains({count_reference})"
+    else:
+        to_array = _rust_provider_name(condition, VECTOR_TO_ARRAY_REQUIREMENT)
+        in_range = (
+            f"{to_array}::<{owner}>(*{count_reference}).into_array().iter()"
+            f".fold(true, |valid, count| valid & {valid}.contains(count))"
+        )
+    return "\n".join(
+        (
+            f"let in_range = {in_range};",
+            "if in_range {",
+            "    None",
+            "} else {",
+            f"    Some({rust_precondition_error(condition.error)})",
+            "}",
+        )
+    )
+
+
+def overloaded_precondition_trait_member(
+    condition: CheckedConditionPlan | None,
+) -> str:
+    if condition is None:
+        return ""
+    return (
+        "    #[doc(hidden)]\n"
+        f"    fn {PRECONDITION_METHOD}(&self) -> Option<PreconditionError>;\n"
+    )
+
+
+def overloaded_precondition_impl_member(
+    condition: CheckedConditionPlan | None,
+    specialization: LoweredSpecialization,
+    vector_type: str,
+) -> str:
+    if condition is None:
+        return ""
+    if condition.kind is not PreconditionKind.SHIFT_COUNT_IN_RANGE:
+        raise ValueError(
+            f"unsupported checked Rust overload condition {condition.kind.value!r}"
+        )
+    body = _shift_count_check(
+        specialization, condition, count_reference="self", owner=vector_type
+    )
     return (
         "    #[inline]\n"
-        "    #[allow(unused_variables)]\n"
-        f"    fn {PRECONDITION_METHOD}({params}) -> Option<PreconditionError> {{\n"
+        f"    fn {PRECONDITION_METHOD}(&self) -> Option<PreconditionError> {{\n"
         f"{indent(body, 8)}\n"
         "    }\n"
     )
@@ -272,7 +373,7 @@ def render_overloaded_checked_wrapper(
         return ""
     memory = checked_memory_condition(plan.conditions)
     if memory is None:
-        raise ValueError("checked Rust overload has no supported memory plan")
+        return _render_overloaded_shift_wrapper(primitive_name, specs, plan)
     shape = specs[0]
     varying = varying_positions(specs)
     if len(varying) != 1:
@@ -367,6 +468,64 @@ def render_overloaded_checked_wrapper(
     )
 
 
+def _render_overloaded_shift_wrapper(
+    primitive_name: str,
+    specs: tuple[LoweredSpecialization, ...],
+    plan: CheckedApiPlan,
+) -> str:
+    """Render one checked wrapper over scalar and per-lane shift counts."""
+
+    condition = plan.condition(PreconditionKind.SHIFT_COUNT_IN_RANGE)
+    shape = specs[0]
+    if (
+        condition is None
+        or len(plan.conditions) != 1
+        or varying_positions(specs) != (condition.parameter_index,)
+    ):
+        raise ValueError(
+            "checked Rust overload requires a memory condition or one shift count"
+        )
+    arg_trait = (
+        f"{PRIMITIVE_TRAIT_PREFIX}{rust_primitive_trait_name(primitive_name)}Arg"
+    )
+    trait_args = ", ".join(("S", *trait_args_by_name(shape)))
+    trait_application = f"<V as {arg_trait}<{trait_args}>>"
+    count = condition.parameter_name
+    fixed = "".join(
+        f", {name}"
+        for index, name in enumerate(shape.param_names)
+        if index != condition.parameter_index
+    )
+    doc = rust_doc(
+        shape,
+        context="Rust checked wrapper",
+        concrete=False,
+        checked_conditions=plan.conditions,
+        specializations=specs,
+    )
+    declaration = rust_overloaded_wrapper_declaration(
+        primitive_name,
+        specs,
+        checked=True,
+        caller_unsafe=False,
+        reachability=("profile",),
+    )
+    assert declaration is not None
+    return (
+        (f"{doc}\n" if doc else "")
+        + declaration.render_attributes()
+        + "\n"
+        + declaration.render_definition_head()
+        + "\n"
+        f"    if let Some(error) = {trait_application}::{PRECONDITION_METHOD}"
+        f"(&{count}) {{\n"
+        "        return Err(error);\n"
+        "    }\n"
+        f"    Ok(unsafe {{ {trait_application}::apply({count}{fixed}) }})\n"
+        "}"
+    )
+
+
 def render_checked_wrapper(
     primitive_name: str,
     specializations: tuple[LoweredSpecialization, ...],
@@ -428,7 +587,7 @@ def render_checked_wrapper(
                 )
             )
             continue
-        if condition.kind is PreconditionKind.ACTIVE_DIVISOR_NONZERO:
+        if condition.kind in TRAIT_PRECONDITION_KINDS:
             args = _precondition_method_parameters(
                 shape, condition, owner="S", arguments=True
             )
@@ -577,12 +736,16 @@ def render_checked_wrapper(
 
 
 __all__ = (
+    "TRAIT_PRECONDITION_KINDS",
     "forwarded_precondition_method",
     "impl_precondition_method",
     "overloaded_memory_impl_members",
     "overloaded_memory_trait_members",
+    "overloaded_precondition_impl_member",
+    "overloaded_precondition_trait_member",
     "render_checked_wrapper",
     "render_overloaded_checked_wrapper",
+    "rust_shift_count_range",
     "trait_precondition_condition",
     "trait_precondition_declaration",
 )

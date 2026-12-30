@@ -46,7 +46,7 @@ jobs:
           echo "source_epoch=$(git show -s --format=%ct "${GITHUB_SHA}")" >> "${GITHUB_OUTPUT}"
 
   python:
-    name: Required Python and PIVOT gates
+    name: Required Python gates
     needs: preflight
     uses: ./.github/workflows/python.yml
     permissions:

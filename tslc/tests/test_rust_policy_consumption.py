@@ -922,9 +922,7 @@ def test_generated_rust_policy_is_applied_fail_closed_and_invalidated(
         assert rustc_command.rfind(guarded) > rustc_command.rfind(hostile)
     assert _source_hashes(crate) == source_hashes
     mappings = tuple(
-        cargo_target.glob(
-            "release/build/tsl-*/out/tsl_variant_policy_sse2.rs"
-        )
+        (cargo_target / "release" / "build").rglob("tsl_variant_policy_sse2.rs")
     )
     assert mappings
     selected_mapping = max(mappings, key=lambda path: path.stat().st_mtime_ns)
@@ -952,7 +950,7 @@ def test_generated_rust_policy_is_applied_fail_closed_and_invalidated(
     )
     assert assembly.returncode == 0, assembly.stderr
     assembly_files = sorted(
-        (cargo_target / "release" / "examples").glob("selection_probe-*.s"),
+        (cargo_target / "release").rglob("selection_probe*.s"),
         key=lambda path: path.stat().st_mtime_ns,
         reverse=True,
     )
@@ -961,11 +959,16 @@ def test_generated_rust_policy_is_applied_fail_closed_and_invalidated(
         path.read_text(encoding="utf-8") for path in assembly_files
     )
     start = assembly_text.index("ordinary_mul:")
-    optimized = assembly_text[start : assembly_text.index(".Lfunc_end", start)]
+    # Directives such as `.prefalign` name the end label before the function's code.
+    end = re.compile(r"^\.Lfunc_end\d+:", re.MULTILINE).search(assembly_text, start)
+    assert end is not None
+    optimized = assembly_text[start : end.start()]
     assert "Mul_generic_fallbackImpl" in optimized
     assert "Mul_defaultImpl" not in optimized
-    assert "primitives..MulImpl$GT$5apply" not in optimized
-    assert not re.search(r"(?m)^\s*j[a-z]+\s", optimized)
+    assert not re.search(r"primitives(?:\.\.|\w*\d)MulImpl(?:\$GT\$)?5apply", optimized)
+    # The only jump may be the call of the selected function itself.
+    jumps = re.findall(r"(?m)^\s*j[a-z]+\s+(\S+)", optimized)
+    assert all("Mul_generic_fallbackImpl" in target for target in jumps)
 
     _force_mul_candidate(policy, "default")
     _write_policy(policy_path, policy)

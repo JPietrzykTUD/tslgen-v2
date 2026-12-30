@@ -105,6 +105,21 @@ def test_generated_values_subsume_the_profile_build_matrix() -> None:
     assert "actions/workflows/docs.yml" not in readme
 
 
+def test_a_job_runs_every_test_file_that_builds_generated_code() -> None:
+    workflows = "".join(
+        path.read_text(encoding="utf-8")
+        for path in sorted(Path(".github/workflows").glob("*.yml"))
+    )
+    marked = {
+        path.as_posix()
+        for path in Path("tslc/tests").glob("test_*.py")
+        if "mark.generated_build\n" in path.read_text(encoding="utf-8")
+    }
+
+    assert "tslc/tests/test_checked_api_generation.py" in marked
+    assert not {path for path in marked if path not in workflows}
+
+
 def test_python_shard_paths_are_not_interpolated_as_shell_code() -> None:
     workflow = _workflow("python.yml")
 

@@ -141,9 +141,25 @@ int check_native_alignment() {
   return 0;
 }
 
+// The integral mask of 8-bit lanes is wider than one lane, so the second element of an
+// aligned buffer is not aligned for it. The sanitizer build rejects a plain access.
+template <class Vec>
+int check_packed_mask_at_any_address() {
+  using Mask = typename Vec::imask_type;
+  alignas(64) typename Vec::base_type buffer[2 * sizeof(Mask)]{};
+  const auto bits = static_cast<Mask>(0xA5C3F00Fu);
+  tsl::store_mask_repr<Vec, false, true>(buffer + 1, tsl::to_mask<Vec>(bits));
+  const auto loaded = tsl::load_mask_repr<Vec, false, true>(buffer + 1);
+  return buffer[0] != 0 || tsl::to_integral<Vec>(loaded) != bits ? 7 : 0;
+}
+
 int main() {
   using Generic = tsl::simd<std::int32_t, tsl::generic<4>>;
   using Native = tsl::simd<std::int32_t, tsl::avx2>;
   return check_common<Generic>() | check_common<Native>() |
-         check_native_alignment();
+         check_native_alignment() |
+         check_packed_mask_at_any_address<tsl::simd<std::int8_t, tsl::sse>>() |
+         check_packed_mask_at_any_address<tsl::simd<std::int8_t, tsl::avx2>>() |
+         check_packed_mask_at_any_address<
+             tsl::simd<std::int8_t, tsl::generic<32>>>();
 }

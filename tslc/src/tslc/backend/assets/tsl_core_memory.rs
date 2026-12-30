@@ -1,6 +1,6 @@
 // Pointer, indexed-address, byte-copy, and allocation runtime for tsl_core.
 
-use super::PreconditionError;
+use super::{ArrayStorage, PreconditionError};
 
 pub fn ptr_add<T>(p: *const T, i: usize) -> *const T {
     p.wrapping_add(i)
@@ -106,6 +106,75 @@ impl_tsl_byte_count!(i8, i16, i32, i64, u8, u16, u32, u64, f32, f64, usize);
 #[inline]
 pub unsafe fn mem_copy<C: TslByteCount>(dst: *mut u8, src: *const u8, count: C) {
     core::ptr::copy_nonoverlapping(src, dst, count.tsl_byte_count());
+}
+
+/// Copy the leading `bytes` with two overlapping `BLOCK`-sized copies when at least one block
+/// is due. Otherwise both copies land in a scratch block, so the size never needs a branch.
+#[inline(always)]
+unsafe fn store_prefix_step<const BLOCK: usize>(out: *mut u8, lanes: *const u8, bytes: usize) {
+    let mut scratch = [0u8; BLOCK];
+    let due = bytes >= BLOCK;
+    let target = if due { out } else { scratch.as_mut_ptr() };
+    let last = if due { bytes - BLOCK } else { 0 };
+    core::ptr::copy_nonoverlapping(lanes, target, BLOCK);
+    core::ptr::copy_nonoverlapping(lanes.add(last), target.add(last), BLOCK);
+}
+
+/// Store the first `count` lanes and touch no memory beyond them. Counterpart to C++
+/// `tsl::detail::helpers::store_prefix`.
+///
+/// # Safety
+///
+/// `count` must not exceed `N`, `out` must be valid for writes of `count` lanes, and the
+/// register may hold at most 512 bits.
+#[inline(always)]
+pub unsafe fn store_prefix<T: Copy, const N: usize>(
+    out: *mut T,
+    lanes: ArrayStorage<T, N>,
+    count: usize,
+) {
+    let lane = core::mem::size_of::<T>();
+    let target = out.cast::<u8>();
+    let source = lanes.as_ptr().cast::<u8>();
+    let bytes = count * lane;
+    if N * lane > 32 {
+        store_prefix_step::<32>(target, source, bytes);
+    }
+    if N * lane > 16 {
+        store_prefix_step::<16>(target, source, bytes);
+    }
+    store_prefix_step::<8>(target, source, bytes);
+    if lane <= 4 {
+        store_prefix_step::<4>(target, source, bytes);
+    }
+    if lane <= 2 {
+        store_prefix_step::<2>(target, source, bytes);
+    }
+    if lane == 1 {
+        store_prefix_step::<1>(target, source, bytes);
+    }
+}
+
+/// Read a value at an address that need not be aligned for its type. Counterpart to C++
+/// `tsl::detail::helpers::load_unaligned`.
+///
+/// # Safety
+///
+/// `ptr` must be valid for reads of `size_of::<T>()` bytes that form a valid `T`.
+#[inline(always)]
+pub unsafe fn load_unaligned<T: Copy>(ptr: *const impl Sized) -> T {
+    ptr.cast::<T>().read_unaligned()
+}
+
+/// Write a value to an address that need not be aligned for its type. Counterpart to C++
+/// `tsl::detail::helpers::store_unaligned`.
+///
+/// # Safety
+///
+/// `ptr` must be valid for writes of `size_of::<T>()` bytes.
+#[inline(always)]
+pub unsafe fn store_unaligned<T: Copy>(ptr: *mut impl Sized, value: T) {
+    ptr.cast::<T>().write_unaligned(value);
 }
 
 // The C allocator, declared directly (no `libc` crate dependency): every Rust `std` binary

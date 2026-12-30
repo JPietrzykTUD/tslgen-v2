@@ -610,7 +610,8 @@ def test_differential_renderers_support_runtime_lane_scalar_kinds() -> None:
     rust_insert = RUST_VALUE_TEST_RENDERER.render_case(insert)
     assert "static_cast<std::size_t>(7), 9" in cpp_insert
     assert "unsafe { insert_value_at::<Hw>" in rust_insert
-    assert "7usize, 9" in rust_insert
+    assert "let s1: i32 = 9;" in rust_insert
+    assert "7usize, s1" in rust_insert
 
     cpp_mask = CPP_VALUE_TEST_RENDERER.render_case(set_mask)
     rust_mask = RUST_VALUE_TEST_RENDERER.render_case(set_mask)
@@ -618,6 +619,37 @@ def test_differential_renderers_support_runtime_lane_scalar_kinds() -> None:
     assert "to_integral<Hw>(tsl::set_mask_lane<Hw>" in cpp_mask
     assert "1usize" in rust_mask
     assert "to_integral::<Hw>(unsafe { set_mask_lane::<Hw>" in rust_mask
+    assert "!mask_has_excess_bits(hw as u64, 16)" in rust_mask
+
+
+def test_masked_unsigned_compares_and_mask_inversion_run_on_native_predicates(
+    data_root: Path,
+    machine_profiles_path: Path,
+) -> None:
+    result = generate_project(
+        [data_root],
+        machine_profiles_path=machine_profiles_path,
+        primitives=["less_than", "mask_binary_not"],
+        profiles=["skylake"],
+        backends=["cpp", "rust"],
+        test_harness=True,
+    )
+    assert result.rendered is not None
+
+    for backend in ("cpp", "rust"):
+        differential = {
+            (case.call_name, case.differential.hardware_extension, case.type_tag)
+            for profile in result.rendered.value_tests.profiles_for(backend)
+            for case in profile.cases
+            if case.kind == "differential" and case.differential is not None
+        }
+        assert differential >= {
+            ("less_than_maskz", "sse", type_tag)
+            for type_tag in ("ui8", "ui16", "ui32", "ui64")
+        }
+        assert differential >= {
+            ("mask_binary_not", extension, "ui64") for extension in ("sse", "avx2")
+        }
 
 
 def test_rust_lane_conversion_frames_its_unchecked_contract() -> None:
@@ -740,13 +772,27 @@ def test_arithmetic_checked_and_immediate_corpus_cases_have_typed_coverage(
 
     for backend in ("cpp", "rust"):
         cases = [case for profile in plan.profiles_for(backend) for case in profile.cases]
-        checked_cases = [
-            case
-            for case in cases
-            if case.kind == "checked_precondition"
-            and (case.call_name.startswith("div") or case.call_name.startswith("mod"))
-        ]
-        assert len(checked_cases) == 20
+        checked_by_surface: dict[str, list[ValueTestCasePlan]] = {}
+        for case in cases:
+            if case.kind == "checked_precondition" and case.call_name.startswith(
+                ("div", "mod")
+            ):
+                surface = (
+                    "generic"
+                    if case.differential is None
+                    else case.differential.hardware_extension
+                )
+                checked_by_surface.setdefault(surface, []).append(case)
+        # Every hardware type checks for itself; generic alone would not run its guard.
+        assert checked_by_surface.keys() >= {"generic", "sse", "avx2"}
+        assert {len(items) for items in checked_by_surface.values()} == {20}
+        assert all(
+            len(vector) == case.lanes
+            for items in checked_by_surface.values()
+            for case in items
+            for vector in case.inputs.vectors
+        )
+        checked_cases = checked_by_surface["generic"]
         assert {case.call_name for case in checked_cases} == {
             "div",
             "div_mask",
@@ -766,7 +812,6 @@ def test_arithmetic_checked_and_immediate_corpus_cases_have_typed_coverage(
             "ui64",
         }
         assert all(case.failure is None for case in checked_cases)
-        assert all(case.differential is None for case in checked_cases)
         assert all(
             case.checked_precondition is not None
             and case.checked_precondition.kind
@@ -4829,3 +4874,47 @@ def _spec(
         mask_policy=mask_policy,
         primitive_semantics=primitive_semantics,
     )
+
+
+@pytest.mark.parametrize(
+    ("profile", "invalid_lane"),
+    # A scalable vector may load fewer lanes than the authored case has.
+    (("neon", -1), ("sve", 0)),
+)
+def test_checked_shift_cases_put_one_invalid_count_where_every_target_reads_it(
+    data_root: Path,
+    machine_profiles_path: Path,
+    profile: str,
+    invalid_lane: int,
+) -> None:
+    result = generate_project(
+        [data_root],
+        machine_profiles_path=machine_profiles_path,
+        primitives=["shift_left"],
+        profiles=[profile],
+        type_tags=("si8", "ui32"),
+        backends=["cpp"],
+        test_harness=True,
+    )
+    assert result.rendered is not None
+    cases = [
+        case
+        for plan in result.rendered.value_tests.profiles_for("cpp")
+        for case in plan.cases
+        if case.kind == "checked_precondition"
+        and case.call_name == "shift_left"
+        and (case.scalable is not None) == (profile == "sve")
+    ]
+
+    widths = {"si8": 8, "ui32": 32}
+    farthest = {"si8": -1, "ui32": 2**32 - 1}
+    assert {case.type_tag for case in cases} == set(widths)
+    assert {case.invocation.param_kinds for case in cases} == {("v", "s"), ("v", "v")}
+    for case in cases:
+        invalid = {widths[case.type_tag], farthest[case.type_tag]}
+        if case.invocation.param_kinds[1] == "s":
+            assert int(case.inputs.scalars[0]) in invalid
+            continue
+        counts = [int(count) for count in case.inputs.vectors[1]]
+        assert counts.pop(invalid_lane) in invalid
+        assert all(0 <= count < widths[case.type_tag] for count in counts)

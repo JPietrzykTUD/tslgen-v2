@@ -260,13 +260,15 @@ def build_preconditions(
                 )
             )
             continue
-        if descriptor.checkable_arithmetic_binding_kinds:
+        checkable_kinds = (
+            descriptor.checkable_arithmetic_binding_kinds
+            or descriptor.checkable_operand_binding_kinds
+        )
+        if checkable_kinds:
             incompatible_bindings = tuple(
                 binding
                 for binding in bindings
-                if isinstance(binding, ArithmeticOperandBinding)
-                and binding.parameter_kind
-                not in descriptor.checkable_arithmetic_binding_kinds
+                if binding.parameter_kind not in checkable_kinds
             )
             if incompatible_bindings:
                 static_only = all(
@@ -291,9 +293,7 @@ def build_preconditions(
                             + "; supported checkable kinds are "
                             + ", ".join(
                                 repr(value)
-                                for value in sorted(
-                                    descriptor.checkable_arithmetic_binding_kinds
-                                )
+                                for value in sorted(checkable_kinds)
                             )
                         ),
                         source=_item_source(item),

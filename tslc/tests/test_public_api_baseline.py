@@ -77,6 +77,11 @@ def test_public_api_matches_reviewed_v1_baseline() -> None:
                     "cpp": "lane_count_mismatch",
                     "rust": "LaneCountMismatch",
                 },
+                {
+                    "kind": "shift_count_out_of_range",
+                    "cpp": "shift_count_out_of_range",
+                    "rust": "ShiftCountOutOfRange",
+                },
         ],
     }
     assert baseline["cpp_checked_algorithm_families"]

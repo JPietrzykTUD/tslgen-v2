@@ -6,8 +6,13 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from tslc.backend.translation import BackendDialect
+from tslc.catalog.floating import floating_rules_documentation
 from tslc.catalog.memory import resolve_memory_alignment
-from tslc.catalog.model import BOOLEAN_WILDCARD_ATTRIBUTES, RESULT_DIM_VECTOR
+from tslc.catalog.model import (
+    BOOLEAN_WILDCARD_ATTRIBUTES,
+    RESULT_DIM_VECTOR,
+    Primitive,
+)
 from tslc.catalog.signatures import SignatureShape
 from tslc.diagnostics import Diagnostic, sort_diagnostics
 from tslc.documentation import primitive_documentation
@@ -112,6 +117,7 @@ def assemble_specialization(
             memory_alignment=_lowered_memory_alignment(selected),
             conversion=selected.primitive.conversion,
             shift=selected.primitive.shift,
+            floating_rules=selected.primitive.floating_rules,
         ),
         param_identity_tokens=tuple(
             support.overload_identity_token(
@@ -141,12 +147,7 @@ def assemble_specialization(
             if gp.kind != "simd_type"
         ),
         type_params=type_params,
-        result_vector_param=(
-            selected.primitive.result_target[1]
-            if selected.primitive.result_target is not None
-            and selected.primitive.result_target[0] == RESULT_DIM_VECTOR
-            else None
-        ),
+        result_vector_param=_result_vector_param(selected),
         register_is_base=support.register_is_base(env.extension),
         target=resolved.target,
         mask_policy=selected.primitive.mask_mode,
@@ -168,6 +169,7 @@ def assemble_specialization(
             brief=selected.primitive.brief_description,
             detailed=selected.primitive.detailed_description,
             semantics=selected.primitive.semantics,
+            contract=_contract_documentation(selected.primitive, shape),
         ),
         source=implementation_source(selected),
     )
@@ -175,6 +177,21 @@ def assemble_specialization(
         specialization=specialization,
         diagnostics=sort_diagnostics(bodies.diagnostics),
     )
+
+
+def _contract_documentation(
+    primitive: Primitive, shape: SignatureShape
+) -> str | None:
+    if primitive.floating_rules is None:
+        return None
+    return floating_rules_documentation(
+        primitive.floating_rules, masked="m" in shape.param_kinds
+    )
+
+
+def _result_vector_param(selected: SelectedImplementation) -> str | None:
+    target = selected.primitive.result_target
+    return target[1] if target is not None and target[0] == RESULT_DIM_VECTOR else None
 
 
 def _lowered_type_params(
@@ -186,6 +203,8 @@ def _lowered_type_params(
         tuple[str, str, int], tuple[str, ...]
     ],
 ) -> tuple[LoweredTypeParam, ...]:
+    result_vector_param = _result_vector_param(selected)
+    failure_provider = bodies.checked_failure_provider
     return tuple(
         LoweredTypeParam(
             name=generic.name,
@@ -201,6 +220,13 @@ def _lowered_type_params(
                             selected.extension.name,
                         )
                     }
+                    # The checked wrapper builds its failure value from the result type.
+                    | (
+                        {failure_provider.primitive_name}
+                        if failure_provider is not None
+                        and generic.name == result_vector_param
+                        else set()
+                    )
                 )
             ),
             base_type_constraints=generic.base_type_constraints,

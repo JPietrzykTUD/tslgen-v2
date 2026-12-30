@@ -225,11 +225,13 @@ prim<v:=v>[cast=convert] cast(data):
   brief_description "Numerically converts vector lanes to the target base type."
   detailed_description """
     Converts lanes from the source vector type to the target vector base type.
-    When the target vector has fewer lanes, only the representable leading
-    source lanes are converted. When the target vector has more lanes, remaining
-    lanes are filled according to the selected implementation. Overflow,
-    rounding, saturation, and NaN handling follow the selected backend and type
-    conversion path.
+    When the target vector has fewer lanes, only the representable leading source
+    lanes are converted. When the target vector has more lanes, the value of the
+    remaining lanes is unspecified. Integer narrowing wraps, conversions to
+    floating point round to nearest, and floating-point values are truncated
+    toward zero. A floating-point value that is NaN or does not fit the target
+    integer type gives an unspecified integer, which differs between targets;
+    `convert_lanes` defines these cases.
     """
   semantics """
     input: register data
@@ -275,6 +277,31 @@ prim<v:=v>[cast=convert] cast(data):
     - {tags [edge, bits256], extension "avx2", type "f32", to_type "ui32", case {inputs [[0.0, 1.0, 2147483520.0, 2147483648.0, 2147483904.0, 3000000000.0, 4000000000.0, 4294967040.0]], expected [0, 1, 2147483520, 2147483648, 2147483904, 3000000000, 4000000000, 4294967040]}}
     - {tags [edge, bits128], extension "sse", type "f64", to_type "ui32", case {inputs [[2147483648.0, 4294967295.0]], expected [2147483648, 4294967295, 0, 0]}}
     - {tags [edge, bits256], extension "avx2", type "f64", to_type "ui32", case {inputs [[0.0, 2147483648.0, 3000000000.0, 4294967295.0]], expected [0, 2147483648, 3000000000, 4294967295, 0, 0, 0, 0]}}
+    - {tags [edge, unsigned, bits128], extension "sse", type "ui32", to_type "f64", case {inputs [[4294967295, 2147483648, 1, 2]], expected [4294967295.0, 2147483648.0]}}
+    - {tags [edge, unsigned, bits256], extension "avx2", type "ui32", to_type "f64", case {inputs [[4294967295, 2147483648, 0, 2147483649, 1, 2, 3, 4]], expected [4294967295.0, 2147483648.0, 0.0, 2147483649.0]}}
+    - {tags [rounding, unsigned, bits128], extension "sse", type "ui32", to_type "f32", case {inputs [[2147483777, 4294967295, 2147483648, 16777217]], expected [2147483904.0, 4294967296.0, 2147483648.0, 16777216.0]}}
+    - {tags [rounding, unsigned, bits256], extension "avx2", type "ui32", to_type "f32", case {inputs [[2147483777, 4294967295, 2147483648, 16777217, 0, 1, 65535, 65537]], expected [2147483904.0, 4294967296.0, 2147483648.0, 16777216.0, 0.0, 1.0, 65535.0, 65537.0]}}
+    - {tags [edge, wide, bits128], extension "sse", type "f64", to_type "si64", case {inputs [[-4294967296.5, 9007199254740991.0]], expected [-4294967296, 9007199254740991]}}
+    - {tags [edge, wide, bits128], extension "sse", type "f64", to_type "ui64", case {inputs [[4294967296.5, 18446744073709549568.0]], expected [4294967296, 18446744073709549568]}}
+    - {tags [rounding, wide, bits128], extension "sse", type "si64", to_type "f64", case {inputs [[-1234567890123456789, 9007199254740993]], expected [-1234567890123456768.0, 9007199254740992.0]}}
+    - {tags [rounding, wide, bits128], extension "sse", type "ui64", to_type "f64", case {inputs [[12345678901234567890, 9007199254740993]], expected [12345678901234567168.0, 9007199254740992.0]}}
+    - {tags [edge, wide, bits256], extension "avx2", type "f64", to_type "si64", case {inputs [[-4294967296.5, 9007199254740991.0, -9223372036854775808.0, 2147483648.75]], expected [-4294967296, 9007199254740991, -9223372036854775808, 2147483648]}}
+    - {tags [edge, wide, bits256], extension "avx2", type "f64", to_type "ui64", case {inputs [[4294967296.5, 18446744073709549568.0, 9223372036854775808.0, 0.75]], expected [4294967296, 18446744073709549568, 9223372036854775808, 0]}}
+    - {tags [rounding, wide, bits256], extension "avx2", type "si64", to_type "f64", case {inputs [[-1234567890123456789, 9007199254740993, -9223372036854775808, 4294967296]], expected [-1234567890123456768.0, 9007199254740992.0, -9223372036854775808.0, 4294967296.0]}}
+    - {tags [rounding, wide, bits256], extension "avx2", type "ui64", to_type "f64", case {inputs [[12345678901234567890, 9007199254740993, 9223372036854775808, 4294967296]], expected [12345678901234567168.0, 9007199254740992.0, 9223372036854775808.0, 4294967296.0]}}
+    - {tags [edge, wide, bits512], extension "avx512", type "f64", to_type "si64", case {inputs [[-4294967296.5, 9007199254740991.0, -9223372036854775808.0, 2147483648.75, -4294967296.5, 9007199254740991.0, -9223372036854775808.0, 2147483648.75]], expected [-4294967296, 9007199254740991, -9223372036854775808, 2147483648, -4294967296, 9007199254740991, -9223372036854775808, 2147483648]}}
+    - {tags [edge, wide, bits512], extension "avx512", type "f64", to_type "ui64", case {inputs [[4294967296.5, 18446744073709549568.0, 9223372036854775808.0, 0.75, 4294967296.5, 18446744073709549568.0, 9223372036854775808.0, 0.75]], expected [4294967296, 18446744073709549568, 9223372036854775808, 0, 4294967296, 18446744073709549568, 9223372036854775808, 0]}}
+    - {tags [rounding, wide, bits512], extension "avx512", type "si64", to_type "f64", case {inputs [[-1234567890123456789, 9007199254740993, -9223372036854775808, 4294967296, -1234567890123456789, 9007199254740993, -9223372036854775808, 4294967296]], expected [-1234567890123456768.0, 9007199254740992.0, -9223372036854775808.0, 4294967296.0, -1234567890123456768.0, 9007199254740992.0, -9223372036854775808.0, 4294967296.0]}}
+    - {tags [rounding, wide, bits512], extension "avx512", type "ui64", to_type "f64", case {inputs [[12345678901234567890, 9007199254740993, 9223372036854775808, 4294967296, 12345678901234567890, 9007199254740993, 9223372036854775808, 4294967296]], expected [12345678901234567168.0, 9007199254740992.0, 9223372036854775808.0, 4294967296.0, 12345678901234567168.0, 9007199254740992.0, 9223372036854775808.0, 4294967296.0]}}
+    - {tags [edge, wide, neon], extension "neon", type "f64", to_type "si64", case {inputs [[-4294967296.5, 9007199254740991.0]], expected [-4294967296, 9007199254740991]}}
+    - {tags [edge, wide, neon], extension "neon", type "f64", to_type "ui64", case {inputs [[4294967296.5, 18446744073709549568.0]], expected [4294967296, 18446744073709549568]}}
+    - {tags [rounding, wide, neon], extension "neon", type "si64", to_type "f64", case {inputs [[-1234567890123456789, 9007199254740993]], expected [-1234567890123456768.0, 9007199254740992.0]}}
+    - {tags [rounding, wide, neon], extension "neon", type "ui64", to_type "f64", case {inputs [[12345678901234567890, 9007199254740993]], expected [12345678901234567168.0, 9007199254740992.0]}}
+    - {tags [widen, sve], extension "sve128", type "f32", to_type "f64", case {inputs [[1.5, -2.5, 3.5, -4.5]], expected [1.5, -2.5]}}
+    - {tags [widen, sve], extension "sve128", type "f32", to_type "si64", case {inputs [[1.5, -2.5, 3.5, -4.5]], expected [1, -2]}}
+    - {tags [widen, sve], extension "sve128", type "f32", to_type "ui64", case {inputs [[1.5, 2.5, 3.5, 4.5]], expected [1, 2]}}
+    - {tags [widen, sve], extension "sve128", type "si32", to_type "f64", case {inputs [[1, -2, 3, -4]], expected [1.0, -2.0]}}
+    - {tags [widen, sve], extension "sve128", type "ui32", to_type "f64", case {inputs [[4294967295, 2, 3, 4]], expected [4294967295.0, 2.0]}}
     - {tags [basic], type "ui8", to_type "ui8", case {inputs [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]], expected [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]}}
     - {tags [edge], type "ui8", to_type "ui8", case {inputs [[0, 1, 255, 254, 2, 3, 4, 5, 0, 1, 255, 254, 2, 3, 4, 5]], expected [0, 1, 255, 254, 2, 3, 4, 5, 0, 1, 255, 254, 2, 3, 4, 5]}}
     - {tags [basic], type "si8", to_type "si8", case {inputs [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]], expected [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]}}
@@ -324,9 +351,6 @@ prim<v:=v>[cast=convert] cast(data):
               caller_unsafe false
               reasons [intrinsic]
             implementation:
-              # AVX2 has no packed f64-to-i64 truncating conversion. This staged numeric
-              # conversion stays in cast: delegating its conversion steps back through
-              # cast would create a catalog self-cycle rather than a lower-level dependency.
               tsil """
                   if<generation>(value(type::is_signed(base::in))) {
                     complete(cast<reinterpret>(register::generic(ToType), intrin<_mm512_cvtepi8_epi64>(call<primitive=extract[Vec, sse, 0]>(data))));
@@ -676,10 +700,34 @@ prim<v:=v>[cast=convert] cast(data):
               caller_unsafe false
               reasons [intrinsic]
             implementation:
+              # No packed f64-to-i64 conversion exists before AVX-512DQ. The value is split into
+              # two 32-bit halves. Adding 1.5 * 2^52 leaves each half as an integer in the low
+              # mantissa bits; the shift drops the exponent of the upper half.
               tsil """
-                   var<const_infer>(temp, intrin<_mm_cvtps_epi32>(intrin<_mm_round_ps>(intrin<_mm256_cvtpd_ps>(intrin<_mm256_round_pd>(data, value(x86::mm_fround_to_zero))), value(x86::mm_fround_to_zero))));
-                   complete(cast<reinterpret>(register::generic(ToType), intrin<_mm256_cvtepi32_epi64>(temp))) ;
-                """
+                let<type>(BitVec, vector::as_base(ui64));
+                var<const_infer>(magic, call<primitive=set1[Vec]>(6755399441055744.0));
+                var<const_infer>(whole, intrin<_mm256_round_pd>(data, value(x86::mm_fround_to_zero)));
+                var<const_infer>(high, intrin<_mm256_round_pd>(
+                  call<primitive=mul[Vec]>(whole, call<primitive=set1[Vec]>(0.00000000023283064365386962890625)),
+                  value(x86::mm_fround_to_zero)
+                ));
+                var<const_infer>(low, call<primitive=sub[Vec]>(
+                  whole,
+                  call<primitive=mul[Vec]>(high, call<primitive=set1[Vec]>(4294967296.0))
+                ));
+                var<const_infer>(high_bits, call<primitive=shift_left[BitVec], discharge[shift_count_in_range]>(
+                  call<primitive=reinterpret[Vec, BitVec]>(call<primitive=add[Vec]>(high, magic)),
+                  32
+                ));
+                var<const_infer>(low_bits, call<primitive=sub[BitVec]>(
+                  call<primitive=reinterpret[Vec, BitVec]>(call<primitive=add[Vec]>(low, magic)),
+                  call<primitive=reinterpret[Vec, BitVec]>(magic)
+                ));
+                complete(cast<reinterpret>(
+                  register::generic(ToType),
+                  call<primitive=add[BitVec]>(high_bits, low_bits)
+                ));
+              """
           si32:
             safety:
               internal_unsafe true
@@ -764,23 +812,25 @@ prim<v:=v>[cast=convert] cast(data):
               caller_unsafe false
               reasons [intrinsic]
             implementation:
+              # The 16-bit halves of a ui32 convert exactly, so only the final sum rounds.
               tsil """
                   if<compile>( value(type::is_same(base::in, si32)) ) {
                      complete(cast<reinterpret>(register::generic(ToType), intrin<_mm256_cvtepi32_ps>(data))) ;
                   } else {
                      let<type>(SignedVec, vector::as_base(si32));
                      let<type>(FloatVec, vector::as_base(f32));
-                     var<const_infer>(signed_data, call<primitive=reinterpret[Vec, SignedVec]>(data));
-                     var<const_infer>(output, call<primitive=@self[SignedVec, f32]>(signed_data));
-                     var<const_infer>(sign_mask, call<primitive=shift_right[SignedVec, true]>(signed_data, 31));
-                     var<const_infer>(correction_bits, call<primitive=binary_and[SignedVec]>(
-                       sign_mask,
-                       call<primitive=set1[SignedVec]>(cast<static>(si32, 0x4f800000))
-                     ));
-                     var<const_infer>(correction, call<primitive=reinterpret[SignedVec, FloatVec]>(correction_bits));
+                     var<const_infer>(low, call<primitive=@self[SignedVec, f32]>(call<primitive=reinterpret[Vec, SignedVec]>(
+                       call<primitive=binary_and[Vec]>(data, call<primitive=set1[Vec]>(cast<static>(ui32, 65535)))
+                     )));
+                     var<const_infer>(high, call<primitive=@self[SignedVec, f32]>(call<primitive=reinterpret[Vec, SignedVec]>(
+                       call<primitive=shift_right[Vec, false], discharge[shift_count_in_range]>(data, 16)
+                     )));
                      complete(cast<reinterpret>(
                        register::generic(ToType),
-                       call<primitive=add[FloatVec]>(output, correction)
+                       call<primitive=add[FloatVec]>(
+                         call<primitive=mul[FloatVec]>(high, call<primitive=set1[FloatVec]>(65536.0)),
+                         low
+                       )
                      ));
                   }
                 """
@@ -790,26 +840,21 @@ prim<v:=v>[cast=convert] cast(data):
               caller_unsafe false
               reasons [intrinsic]
             implementation:
+              # A ui32 in the low mantissa bits of 2^52 is exactly 2^52 plus its value.
               tsil """
                   if<compile>( value(type::is_same(base::in, si32)) ) {
                      complete(cast<reinterpret>(register::generic(ToType), intrin<_mm256_cvtepi32_pd>(call<primitive=extract[Vec, sse, 0]>(data)))) ;
                   } else {
-                     let<type>(LowVec, vector::as(sse, base::in));
-                     let<type>(LowSignedVec, vector::as(sse, si32));
-                     let<type>(WideSignedVec, vector::as_base(si64));
+                     let<type>(BitVec, vector::as_base(ui64));
                      let<type>(FloatVec, vector::as_base(f64));
-                     var<const_infer>(low, call<primitive=extract[Vec, sse, 0]>(data));
-                     var<const_infer>(signed_low, call<primitive=reinterpret[LowVec, LowSignedVec]>(low));
-                     var<const_infer>(output, intrin<_mm256_cvtepi32_pd>(signed_low));
-                     var<const_infer>(sign_mask, call<primitive=shift_right[LowSignedVec, true]>(signed_low, 31));
-                     var<const_infer>(wide_mask, intrin<_mm256_cvtepi32_epi64>(sign_mask));
-                     var<const_infer>(correction, call<primitive=mul[FloatVec]>(
-                       call<primitive=reinterpret[WideSignedVec, FloatVec]>(wide_mask),
-                       call<primitive=set1[FloatVec]>(4294967296.0)
+                     var<const_infer>(offset, call<primitive=set1[FloatVec]>(4503599627370496.0));
+                     var<const_infer>(bits, call<primitive=binary_or[BitVec]>(
+                       call<primitive=@self[Vec, ui64]>(data),
+                       call<primitive=reinterpret[FloatVec, BitVec]>(offset)
                      ));
                      complete(cast<reinterpret>(
                        register::generic(ToType),
-                       call<primitive=add[FloatVec]>(output, correction)
+                       call<primitive=sub[FloatVec]>(call<primitive=reinterpret[BitVec, FloatVec]>(bits), offset)
                      ));
                   }
                 """
@@ -851,7 +896,7 @@ prim<v:=v>[cast=convert] cast(data):
                        call<primitive=reinterpret[Vec, DwordVec]>(magic_i_lo)
                      ));
                      var<const_infer>(v_lo, call<primitive=reinterpret[DwordVec, Vec]>(v_lo_words));
-                     var<infer>(v_hi, call<primitive=shift_right[Vec, false]>(data, 32));
+                     var<infer>(v_hi, call<primitive=shift_right[Vec, false], discharge[shift_count_in_range]>(data, 32));
                     v_hi = call<primitive=binary_xor[Vec]>(v_hi, magic_i_hi32);
                      var<const_infer>(v_hi_dbl, call<primitive=sub[FloatVec]>(
                        call<primitive=reinterpret[Vec, FloatVec]>(v_hi),
@@ -875,7 +920,7 @@ prim<v:=v>[cast=convert] cast(data):
                        call<primitive=reinterpret[Vec, DwordVec]>(magic_i_lo)
                      ));
                      var<const_infer>(v_lo, call<primitive=reinterpret[DwordVec, Vec]>(v_lo_words));
-                     var<infer>(v_hi, call<primitive=shift_right[Vec, false]>(data, 32));
+                     var<infer>(v_hi, call<primitive=shift_right[Vec, false], discharge[shift_count_in_range]>(data, 32));
                     v_hi = call<primitive=binary_xor[Vec]>(v_hi, magic_i_hi32);
                      var<const_infer>(v_hi_dbl, call<primitive=sub[FloatVec]>(
                        call<primitive=reinterpret[Vec, FloatVec]>(v_hi),
@@ -1029,13 +1074,34 @@ prim<v:=v>[cast=convert] cast(data):
               caller_unsafe false
               reasons [intrinsic]
             implementation:
-              # SSE has no packed f64-to-i64 truncating conversion. This staged numeric
-              # conversion stays in cast: delegating its conversion steps back through
-              # cast would create a catalog self-cycle rather than a lower-level dependency.
+              # No packed f64-to-i64 conversion exists before AVX-512DQ. The value is split into
+              # two 32-bit halves. Adding 1.5 * 2^52 leaves each half as an integer in the low
+              # mantissa bits; the shift drops the exponent of the upper half.
               tsil """
-                   var<const_infer>(temp, intrin<_mm_cvtps_epi32>(intrin<_mm_round_ps>(intrin<_mm_cvtpd_ps>(intrin<_mm_round_pd>(data, value(x86::mm_fround_to_zero))), value(x86::mm_fround_to_zero))));
-                   complete(cast<reinterpret>(register::generic(ToType), intrin<_mm_cvtepi32_epi64>(temp))) ;
-                """
+                let<type>(BitVec, vector::as_base(ui64));
+                var<const_infer>(magic, call<primitive=set1[Vec]>(6755399441055744.0));
+                var<const_infer>(whole, intrin<_mm_round_pd>(data, value(x86::mm_fround_to_zero)));
+                var<const_infer>(high, intrin<_mm_round_pd>(
+                  call<primitive=mul[Vec]>(whole, call<primitive=set1[Vec]>(0.00000000023283064365386962890625)),
+                  value(x86::mm_fround_to_zero)
+                ));
+                var<const_infer>(low, call<primitive=sub[Vec]>(
+                  whole,
+                  call<primitive=mul[Vec]>(high, call<primitive=set1[Vec]>(4294967296.0))
+                ));
+                var<const_infer>(high_bits, call<primitive=shift_left[BitVec], discharge[shift_count_in_range]>(
+                  call<primitive=reinterpret[Vec, BitVec]>(call<primitive=add[Vec]>(high, magic)),
+                  32
+                ));
+                var<const_infer>(low_bits, call<primitive=sub[BitVec]>(
+                  call<primitive=reinterpret[Vec, BitVec]>(call<primitive=add[Vec]>(low, magic)),
+                  call<primitive=reinterpret[Vec, BitVec]>(magic)
+                ));
+                complete(cast<reinterpret>(
+                  register::generic(ToType),
+                  call<primitive=add[BitVec]>(high_bits, low_bits)
+                ));
+              """
           si32:
             safety:
               internal_unsafe true
@@ -1107,23 +1173,25 @@ prim<v:=v>[cast=convert] cast(data):
               caller_unsafe false
               reasons [intrinsic]
             implementation:
+              # The 16-bit halves of a ui32 convert exactly, so only the final sum rounds.
               tsil """
                   if<compile>( value(type::is_same(base::in, si32)) ) {
                      complete(cast<reinterpret>(register::generic(ToType), intrin<_mm_cvtepi32_ps>(data))) ;
                   } else {
                      let<type>(SignedVec, vector::as_base(si32));
                      let<type>(FloatVec, vector::as_base(f32));
-                     var<const_infer>(signed_data, call<primitive=reinterpret[Vec, SignedVec]>(data));
-                     var<const_infer>(output, call<primitive=@self[SignedVec, f32]>(signed_data));
-                     var<const_infer>(sign_mask, call<primitive=shift_right[SignedVec, true]>(signed_data, 31));
-                     var<const_infer>(correction_bits, call<primitive=binary_and[SignedVec]>(
-                       sign_mask,
-                       call<primitive=set1[SignedVec]>(cast<static>(si32, 0x4f800000))
-                     ));
-                     var<const_infer>(correction, call<primitive=reinterpret[SignedVec, FloatVec]>(correction_bits));
+                     var<const_infer>(low, call<primitive=@self[SignedVec, f32]>(call<primitive=reinterpret[Vec, SignedVec]>(
+                       call<primitive=binary_and[Vec]>(data, call<primitive=set1[Vec]>(cast<static>(ui32, 65535)))
+                     )));
+                     var<const_infer>(high, call<primitive=@self[SignedVec, f32]>(call<primitive=reinterpret[Vec, SignedVec]>(
+                       call<primitive=shift_right[Vec, false], discharge[shift_count_in_range]>(data, 16)
+                     )));
                      complete(cast<reinterpret>(
                        register::generic(ToType),
-                       call<primitive=add[FloatVec]>(output, correction)
+                       call<primitive=add[FloatVec]>(
+                         call<primitive=mul[FloatVec]>(high, call<primitive=set1[FloatVec]>(65536.0)),
+                         low
+                       )
                      ));
                   }
                 """
@@ -1133,22 +1201,22 @@ prim<v:=v>[cast=convert] cast(data):
               caller_unsafe false
               reasons [intrinsic]
             implementation:
+              # A ui32 in the low mantissa bits of 2^52 is exactly 2^52 plus its value.
               tsil """
                   if<compile>( value(type::is_same(base::in, si32)) ) {
                      complete(cast<reinterpret>(register::generic(ToType), intrin<_mm_cvtepi32_pd>(data))) ;
                   } else {
-                     let<type>(SignedVec, vector::as_base(si32));
                      let<type>(FloatVec, vector::as_base(f64));
-                     var<const_infer>(signed_data, call<primitive=reinterpret[Vec, SignedVec]>(data));
-                     var<const_infer>(output, intrin<_mm_cvtepi32_pd>(signed_data));
-                     var<const_infer>(sign_mask, call<primitive=shift_right[SignedVec, true]>(signed_data, 31));
-                     var<const_infer>(correction, call<primitive=mul[FloatVec]>(
-                       intrin<_mm_cvtepi32_pd>(sign_mask),
-                       call<primitive=set1[FloatVec]>(4294967296.0)
+                     var<const_infer>(bits, intrin<_mm_unpacklo_epi32>(
+                       data,
+                       call<primitive=set1[Vec]>(cast<static>(ui32, 0x43300000))
                      ));
                      complete(cast<reinterpret>(
                        register::generic(ToType),
-                       call<primitive=add[FloatVec]>(output, correction)
+                       call<primitive=sub[FloatVec]>(
+                         call<primitive=reinterpret[Vec, FloatVec]>(bits),
+                         call<primitive=set1[FloatVec]>(4503599627370496.0)
+                       )
                      ));
                   }
                 """
@@ -1188,7 +1256,7 @@ prim<v:=v>[cast=convert] cast(data):
                        call<primitive=to_mask[HalfwordVec]>(0x33),
                        call<primitive=set_zero[HalfwordVec]>(),
                        call<primitive=reinterpret[WordVec, HalfwordVec]>(
-                         call<primitive=shift_right[WordVec, true]>(words, 16)
+                         call<primitive=shift_right[WordVec, true], discharge[shift_count_in_range]>(words, 16)
                        )
                      ));
                      var<const_infer>(x_h, call<primitive=add[BitVec]>(
@@ -1200,7 +1268,7 @@ prim<v:=v>[cast=convert] cast(data):
                      var<const_infer>(x_l_halfwords, call<primitive=select[HalfwordVec]>(
                        call<primitive=to_mask[HalfwordVec]>(0x88),
                        call<primitive=reinterpret[BitVec, HalfwordVec]>(
-                         call<primitive=set1[BitVec]>(cast<static>(ui64, 0x0010000000000000))
+                         call<primitive=set1[BitVec]>(cast<static>(ui64, 0x4330000000000000))
                        ),
                        call<primitive=reinterpret[BitVec, HalfwordVec]>(bits)
                      ));
@@ -1221,7 +1289,7 @@ prim<v:=v>[cast=convert] cast(data):
                      let<type>(FloatVec, vector::as_base(f64));
                      var<const_infer>(bits, call<primitive=reinterpret[Vec, BitVec]>(data));
                      var<const_infer>(x_h, call<primitive=binary_or[BitVec]>(
-                       call<primitive=shift_right[BitVec, false]>(bits, 32),
+                       call<primitive=shift_right[BitVec, false], discharge[shift_count_in_range]>(bits, 32),
                        call<primitive=reinterpret[FloatVec, BitVec]>(
                          call<primitive=set1[FloatVec]>(19342813113834066795298816.)
                        )
@@ -1230,7 +1298,7 @@ prim<v:=v>[cast=convert] cast(data):
                      var<const_infer>(x_l_halfwords, call<primitive=select[HalfwordVec]>(
                        call<primitive=to_mask[HalfwordVec]>(0xcc),
                        call<primitive=reinterpret[BitVec, HalfwordVec]>(
-                         call<primitive=set1[BitVec]>(cast<static>(ui64, 0x0010000000000000))
+                         call<primitive=set1[BitVec]>(cast<static>(ui64, 0x4330000000000000))
                        ),
                        call<primitive=reinterpret[BitVec, HalfwordVec]>(bits)
                      ));
@@ -1326,31 +1394,8 @@ prim<v:=v>[cast=convert] cast(data):
                     complete(cast<reinterpret>(register::generic(ToType), intrin<_mm_cvtepu16_epi64>(data))) ;
                   }
                 """
-    # Exact unsigned fallback: the grouped SSE4.1 recipe above is retained for
-    # compatibility, but is not exact for ui64 values. This more-specific SSE2
-    # candidate therefore wins for ui64 even when SSE4.1 is available.
+    # Without SSE4.1 there is no blend; convert the two lanes one by one.
     sse:
-      ui64:
-        requires [sse2]
-        ToBase:
-          f64:
-            safety:
-              internal_unsafe false
-              caller_unsafe false
-              reasons []
-            implementation:
-              tsil """
-                let<type>(OutVec, vector::as_base(ToBase));
-                let<type>(OutBase, base::generic(OutVec));
-                var<const_infer>(values, call<primitive=to_array[Vec]>(data));
-                var<infer>(result, call<primitive=to_array[OutVec]>(call<primitive=set_zero[OutVec]>()));
-                loop<generation, scoped>(i, 0, value(vector::length), 1) {
-                  result[value(i)] = cast<static>(OutBase, values[value(i)]);
-                }
-                complete(call<primitive=from_array[OutVec]>(result));
-              """
-      # Lower-feature fallback for both signednesses. The signed SSE4.1
-      # composition remains preferred when that feature is available.
       ?i64:
         requires [sse2]
         ToBase:
@@ -1659,7 +1704,8 @@ prim<v:=v>[cast=convert] cast(data):
               caller_unsafe false
               reasons [intrinsic]
             implementation:
-              tsil "complete(intrin<svcvt_, build[infix=ToBase, suffix=base::in, post=z]>(call<primitive=mask_true[Vec]>(), data));"
+              # A widening conversion reads the even lanes, so spread the low half over them.
+              tsil "complete(intrin<svcvt_, build[infix=ToBase, suffix=base::in, post=x]>(call<primitive=mask_true[Vec]>(), call<primitive=interleave_lo[Vec]>(data, data)));"
           ?i32:
             safety:
               internal_unsafe true
@@ -1673,7 +1719,8 @@ prim<v:=v>[cast=convert] cast(data):
               caller_unsafe false
               reasons [intrinsic]
             implementation:
-              tsil "complete(intrin<svcvt_, build[infix=ToBase, suffix=base::in, post=z]>(call<primitive=mask_true[Vec]>(), data));"
+              # A widening conversion reads the even lanes, so spread the low half over them.
+              tsil "complete(intrin<svcvt_, build[infix=ToBase, suffix=base::in, post=x]>(call<primitive=mask_true[Vec]>(), call<primitive=interleave_lo[Vec]>(data, data)));"
       f64:
         requires [sve]
         ToBase:
@@ -1755,7 +1802,8 @@ prim<v:=v>[cast=convert] cast(data):
               caller_unsafe false
               reasons [intrinsic]
             implementation:
-              tsil "complete(intrin<svcvt_, build[infix=ToBase, suffix=base::in, post=z]>(call<primitive=mask_true[Vec]>(), data));"
+              # A widening conversion reads the even lanes, so spread the low half over them.
+              tsil "complete(intrin<svcvt_, build[infix=ToBase, suffix=base::in, post=x]>(call<primitive=mask_true[Vec]>(), call<primitive=interleave_lo[Vec]>(data, data)));"
       ?i64:
         requires [sve]
         ToBase:
@@ -2018,6 +2066,46 @@ prim<v:=v>[cast=convert] cast(data):
                 }
                 complete(result);
               """
+      f32:
+        requires []
+        ToBase:
+          ?i32:
+            prefer_fixed_native true
+            safety:
+              internal_unsafe false
+              caller_unsafe false
+              reasons []
+            implementation:
+              # __builtin_convertvector has undefined behaviour for NaN and out-of-range values.
+              tsil """
+                let<type>(OutVec, vector::as_base(ToBase));
+                let<type>(OutBase, base::generic(OutVec));
+                var<infer>(result, call<primitive=set_zero[OutVec]>());
+                loop<generation, scoped>(i, 0, value(vector::length), 1) {
+                  result[value(i)] = cast<scalar_as>(OutBase, data[value(i)]);
+                }
+                complete(result);
+              """
+      f64:
+        requires []
+        ToBase:
+          ?i64:
+            prefer_fixed_native true
+            safety:
+              internal_unsafe false
+              caller_unsafe false
+              reasons []
+            implementation:
+              # __builtin_convertvector has undefined behaviour for NaN and out-of-range values.
+              tsil """
+                let<type>(OutVec, vector::as_base(ToBase));
+                let<type>(OutBase, base::generic(OutVec));
+                var<infer>(result, call<primitive=set_zero[OutVec]>());
+                loop<generation, scoped>(i, 0, value(vector::length), 1) {
+                  result[value(i)] = cast<scalar_as>(OutBase, data[value(i)]);
+                }
+                complete(result);
+              """
       dword:
         requires []
         ToBase:
@@ -2033,7 +2121,7 @@ prim<v:=v>[cast=convert] cast(data):
                 let<type>(OutBase, base::generic(OutVec));
                 var<infer>(result, call<primitive=set_zero[OutVec]>());
                 loop<generation, scoped>(i, 0, value(vector::length), 1) {
-                  result[value(i)] = cast<static>(OutBase, data[value(i)]);
+                  result[value(i)] = cast<scalar_as>(OutBase, data[value(i)]);
                 }
                 complete(result);
               """
@@ -2061,7 +2149,7 @@ prim<v:=v>[cast=convert] cast(data):
                 let<type>(OutBase, base::generic(OutVec));
                 var<infer>(result, call<primitive=set_zero[OutVec]>());
                 loop<generation, scoped>(i, 0, value(generic::length(OutVec)), 1) {
-                  result[value(i)] = cast<static>(OutBase, data[value(i)]);
+                  result[value(i)] = cast<scalar_as>(OutBase, data[value(i)]);
                 }
                 complete(result);
               """
@@ -2092,7 +2180,7 @@ prim<v:=v>[cast=convert] cast(data):
                 let<type>(OutBase, base::generic(OutVec));
                 var<infer>(result, call<primitive=set_zero[OutVec]>());
                 loop<generation, scoped>(i, 0, value(vector::length), 1) {
-                  result[value(i)] = cast<static>(OutBase, data[value(i)]);
+                  result[value(i)] = cast<scalar_as>(OutBase, data[value(i)]);
                 }
                 complete(result);
               """
@@ -2108,7 +2196,7 @@ prim<v:=v>[cast=convert] cast(data):
             implementation:
               tsil """
                   let<type>(OutVec, vector::as_base(ToBase));
-                  complete(cast<static>(base::generic(OutVec), data));
+                  complete(cast<scalar_as>(base::generic(OutVec), data));
                 """
     wasm128:
       ?i8:
@@ -2352,7 +2440,7 @@ prim<v:=v>[cast=convert] cast(data):
                 loop<generation, scoped>(i, 0, value(vector::length), 1) {
                   var<const_infer>(lane, call<primitive=extract_value[Vec, i]>(data));
                   result = call<primitive=insert_value[OutVec, i]>(
-                    result, cast<static>(OutBase, lane)
+                    result, cast<scalar_as>(OutBase, lane)
                   );
                 }
                 complete(result);
@@ -2398,7 +2486,7 @@ prim<v:=v>[cast=convert] cast(data):
                 loop<generation, scoped>(i, 0, value(generic::length(OutVec)), 1) {
                   var<const_infer>(lane, call<primitive=extract_value[Vec, i]>(data));
                   result = call<primitive=insert_value[OutVec, i]>(
-                    result, cast<static>(OutBase, lane)
+                    result, cast<scalar_as>(OutBase, lane)
                   );
                 }
                 complete(result);
@@ -2447,7 +2535,7 @@ prim<v:=v>[cast=convert] cast(data):
                 loop<generation, scoped>(i, 0, value(vector::length), 1) {
                   var<const_infer>(lane, call<primitive=extract_value[Vec, i]>(data));
                   result = call<primitive=insert_value[OutVec, i]>(
-                    result, cast<static>(OutBase, lane)
+                    result, cast<scalar_as>(OutBase, lane)
                   );
                 }
                 complete(result);
@@ -2468,7 +2556,7 @@ prim<v:=v>[cast=convert] cast(data):
                   var<infer>(result, call<primitive=set_zero[OutVec]>());
                   loop<backend, unroll>(i, 0, value(generic::length(OutVec)), 1)  {
                    if (i < value(vector::length)) {
-                      result[i] = cast<static>(base::generic(OutVec), data[i]);
+                      result[i] = cast<scalar_as>(base::generic(OutVec), data[i]);
                     }
                   }
                   complete(result);
@@ -2522,7 +2610,111 @@ prim<v:=v> convert_lanes(data):
     - {tags [float_rounding], type "f64", to_type "f32", case {inputs [[1.0, 1.0000000596046448, -1.0000000596046448, 0.0]], expected [1.0, 1.0, -1.0, 0.0]}}
     - {tags [generic_equivalence], type "si32", to_type "f64", case {inputs [[1, -2, 3, -4, 5, -6, 7, -8]], expected [1.0, -2.0, 3.0, -4.0, 5.0, -6.0, 7.0, -8.0]}}
     - {tags [hardware], extension "avx2", type "si32", to_type "f64", case {inputs [[1, -2, 3, -4, 5, -6, 7, -8]], expected [1.0, -2.0, 3.0, -4.0, 5.0, -6.0, 7.0, -8.0]}}
+    - {tags [float_integer_special, sse], extension "sse", type "f32", to_type "si32", case {inputs [[NAN, INFINITY, "-INFINITY", -1.9]], expected [0, 2147483647, -2147483648, -1]}}
+    - {tags [float_unsigned_special, sse], extension "sse", type "f32", to_type "ui32", case {inputs [[NAN, INFINITY, "-INFINITY", 4294967040.0]], expected [0, 4294967295, 0, 4294967040]}}
+    - {tags [float_integer_special, neon], extension "neon", type "f32", to_type "si32", case {inputs [[NAN, INFINITY, "-INFINITY", -1.9]], expected [0, 2147483647, -2147483648, -1]}}
+    - {tags [float_unsigned_special, neon], extension "neon", type "f32", to_type "ui32", case {inputs [[NAN, INFINITY, "-INFINITY", 4294967040.0]], expected [0, 4294967295, 0, 4294967040]}}
+    - {tags [float_integer_special, sve128], extension "sve128", type "f32", to_type "si32", case {inputs [[NAN, INFINITY, "-INFINITY", -1.9]], expected [0, 2147483647, -2147483648, -1]}}
+    - {tags [float_unsigned_special, sve128], extension "sve128", type "f32", to_type "ui32", case {inputs [[NAN, INFINITY, "-INFINITY", 4294967040.0]], expected [0, 4294967295, 0, 4294967040]}}
+    - {tags [float_integer_special, wasm128], extension "wasm128", type "f32", to_type "si32", case {inputs [[NAN, INFINITY, "-INFINITY", -1.9]], expected [0, 2147483647, -2147483648, -1]}}
+    - {tags [float_unsigned_special, wasm128], extension "wasm128", type "f32", to_type "ui32", case {inputs [[NAN, INFINITY, "-INFINITY", 4294967040.0]], expected [0, 4294967295, 0, 4294967040]}}
+    - {tags [float_integer_special, rvv], extension "rvv", type "f32", to_type "si32", case {inputs [[NAN, INFINITY, "-INFINITY", -1.9]], expected [0, 2147483647, -2147483648, -1]}}
+    - {tags [float_unsigned_special, rvv], extension "rvv", type "f64", to_type "ui64", case {inputs [[NAN, 1.9]], expected [0, 1]}}
   impls:
+    neon:
+      f?:
+        requires [neon]
+        safety:
+          internal_unsafe true
+          caller_unsafe false
+          reasons [intrinsic]
+        implementation:
+          # The instruction truncates, saturates, and maps NaN to zero.
+          tsil """
+            let<type>(OutBase, base::generic(ToVec));
+            var<infer>(result, call<primitive=to_array[ToVec]>(
+              call<primitive=set_zero[ToVec]>()
+            ));
+            if<generation>(type::is_same(OutBase, base::signed_of(base::in)) || type::is_same(OutBase, base::unsigned_of(base::in))) {
+              let<type>(NativeVec, vector::as_base(OutBase));
+              var<const_infer>(converted, call<primitive=to_array[NativeVec]>(
+                intrin<vcvtq, build[infix=OutBase, infix_sep="_", suffix=base::in]>(data)
+              ));
+              loop<backend>(i, 0, value(vector::length), 1) {
+                result[i] = converted[i];
+              }
+            } else<generation> {
+              var<const_infer>(source, call<primitive=to_array[Vec]>(data));
+              loop<backend>(i, 0, value(vector::length), 1) {
+                result[i] = cast<scalar_as>(OutBase, source[i]);
+              }
+            }
+            complete(call<primitive=from_array[ToVec]>(result));
+          """
+    [sve128, sve256, sve512]:
+      f?:
+        requires [sve]
+        safety:
+          internal_unsafe true
+          caller_unsafe false
+          reasons [intrinsic]
+        implementation:
+          # The instruction truncates, saturates, and maps NaN to zero.
+          tsil """
+            let<type>(OutBase, base::generic(ToVec));
+            var<infer>(result, call<primitive=to_array[ToVec]>(
+              call<primitive=set_zero[ToVec]>()
+            ));
+            if<generation>(type::is_same(OutBase, base::signed_of(base::in)) || type::is_same(OutBase, base::unsigned_of(base::in))) {
+              let<type>(NativeVec, vector::as_base(OutBase));
+              var<const_infer>(converted, call<primitive=to_array[NativeVec]>(
+                intrin<svcvt_, build[infix=OutBase, suffix=base::in, post=x]>(call<primitive=mask_true[Vec]>(), data)
+              ));
+              loop<backend>(i, 0, value(vector::length), 1) {
+                result[i] = converted[i];
+              }
+            } else<generation> {
+              var<const_infer>(source, call<primitive=to_array[Vec]>(data));
+              loop<backend>(i, 0, value(vector::length), 1) {
+                result[i] = cast<scalar_as>(OutBase, source[i]);
+              }
+            }
+            complete(call<primitive=from_array[ToVec]>(result));
+          """
+    wasm128:
+      f32:
+        requires [simd128]
+        safety:
+          internal_unsafe true
+          caller_unsafe false
+          reasons [intrinsic]
+        implementation:
+          # The instruction truncates, saturates, and maps NaN to zero.
+          tsil """
+            let<type>(OutBase, base::generic(ToVec));
+            var<infer>(result, call<primitive=to_array[ToVec]>(
+              call<primitive=set_zero[ToVec]>()
+            ));
+            if<generation>(type::is_same(OutBase, si32)) {
+              let<type>(NativeVec, vector::as_base(si32));
+              var<const_infer>(converted, call<primitive=to_array[NativeVec]>(intrin<i32x4_trunc_sat_f32x4, build[suffix=""]>(data)));
+              loop<backend>(i, 0, value(vector::length), 1) {
+                result[i] = converted[i];
+              }
+            } else<generation> if<generation>(type::is_same(OutBase, ui32)) {
+              let<type>(NativeVec, vector::as_base(ui32));
+              var<const_infer>(converted, call<primitive=to_array[NativeVec]>(intrin<u32x4_trunc_sat_f32x4, build[suffix=""]>(data)));
+              loop<backend>(i, 0, value(vector::length), 1) {
+                result[i] = converted[i];
+              }
+            } else<generation> {
+              var<const_infer>(source, call<primitive=to_array[Vec]>(data));
+              loop<backend>(i, 0, value(vector::length), 1) {
+                result[i] = cast<scalar_as>(OutBase, source[i]);
+              }
+            }
+            complete(call<primitive=from_array[ToVec]>(result));
+          """
     [scalar, generic, clang_v128, clang_v256, clang_v512, clang_v128_bool, clang_v256_bool, clang_v512_bool, oneapi_fpga, oneapi_fpga_rtl, avx512, avx2_vl, sse_vl, avx2, sse, neon, sve128, sve256, sve512, wasm128]:
       arith:
         prefer_fixed_native true
@@ -2563,24 +2755,91 @@ prim<v:=v> convert_lanes(data):
             }
             complete(call<primitive=from_array[ToVec]>(result));
           """
+    sve:
+      f?:
+        requires [sve]
+        safety:
+          internal_unsafe true
+          caller_unsafe false
+          reasons [intrinsic, raw_memory]
+        implementation:
+          # The instruction truncates, saturates, and maps NaN to zero.
+          tsil """
+            let<type>(InBase, base::in);
+            let<type>(OutBase, base::generic(ToVec));
+            var<const_infer>(lanes, value(vector::runtime_length));
+            var<runtime_array>(OutBase, result, lanes);
+            if<generation>(type::is_same(OutBase, base::signed_of(base::in)) || type::is_same(OutBase, base::unsigned_of(base::in))) {
+              let<type>(NativeVec, vector::as_base(OutBase));
+              call<primitive=store[NativeVec], attrs[aligned=false], discharge[contiguous_memory_extent]>(
+                result,
+                intrin<svcvt_, build[infix=OutBase, suffix=base::in, post=x]>(call<primitive=mask_true[Vec]>(), data)
+              );
+            } else<generation> {
+              var<runtime_array>(InBase, source, lanes);
+              call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(source, data);
+              loop<backend>(i, 0, lanes, 1) {
+                result[i] = cast<scalar_as>(OutBase, source[i]);
+              }
+            }
+            complete(call<primitive=load[ToVec], attrs[aligned=false], discharge[contiguous_memory_extent]>(result));
+          """
+    rvv:
+      f?:
+        requires [v]
+        safety:
+          internal_unsafe true
+          caller_unsafe false
+          reasons [intrinsic, raw_memory]
+        implementation:
+          # The instruction truncates and saturates, but maps NaN to the largest integer.
+          tsil """
+            let<type>(InBase, base::in);
+            let<type>(OutBase, base::generic(ToVec));
+            var<const_infer>(lanes, value(vector::runtime_length));
+            var<runtime_array>(OutBase, result, lanes);
+            if<generation>(type::is_same(OutBase, base::signed_of(base::in))) {
+              let<type>(NativeVec, vector::as_base(OutBase));
+              call<primitive=store[NativeVec], attrs[aligned=false], discharge[contiguous_memory_extent]>(result, call<primitive=select[NativeVec]>(
+                call<primitive=equal[Vec]>(data, data),
+                intrin<vfcvt_rtz_x_f, build[infix="v", infix_sep="_", suffix=OutBase]>(data, lanes),
+                call<primitive=set_zero[NativeVec]>()
+              ));
+            } else<generation> if<generation>(type::is_same(OutBase, base::unsigned_of(base::in))) {
+              let<type>(NativeVec, vector::as_base(OutBase));
+              call<primitive=store[NativeVec], attrs[aligned=false], discharge[contiguous_memory_extent]>(result, call<primitive=select[NativeVec]>(
+                call<primitive=equal[Vec]>(data, data),
+                intrin<vfcvt_rtz_xu_f, build[infix="v", infix_sep="_", suffix=OutBase]>(data, lanes),
+                call<primitive=set_zero[NativeVec]>()
+              ));
+            } else<generation> {
+              var<runtime_array>(InBase, source, lanes);
+              call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(source, data);
+              loop<backend>(i, 0, lanes, 1) {
+                result[i] = cast<scalar_as>(OutBase, source[i]);
+              }
+            }
+            complete(call<primitive=load[ToVec], attrs[aligned=false], discharge[contiguous_memory_extent]>(result));
+          """
     [sve, rvv]:
       arith:
         requires:
           sve [sve]
           rvv [v]
         safety:
-          internal_unsafe false
+          internal_unsafe true
           caller_unsafe false
-          reasons []
+          reasons [raw_memory]
         implementation:
           tsil """
+            let<type>(InBase, base::in);
             let<type>(OutBase, base::generic(ToVec));
-            var<infer>(result, call<primitive=set_zero[ToVec]>());
-            loop<backend>(i, 0, value(vector::runtime_length), 1) {
-              var<const_infer>(lane, call<primitive=extract_value_at[Vec], discharge[lane_index_in_range]>(data, i));
-              result = call<primitive=insert_value_at[ToVec], discharge[lane_index_in_range]>(
-                result, i, cast<scalar_as>(OutBase, lane)
-              );
+            var<const_infer>(lanes, value(vector::runtime_length));
+            var<runtime_array>(InBase, source, lanes);
+            var<runtime_array>(OutBase, result, lanes);
+            call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(source, data);
+            loop<backend>(i, 0, lanes, 1) {
+              result[i] = cast<scalar_as>(OutBase, source[i]);
             }
-            complete(result);
+            complete(call<primitive=load[ToVec], attrs[aligned=false], discharge[contiguous_memory_extent]>(result));
           """

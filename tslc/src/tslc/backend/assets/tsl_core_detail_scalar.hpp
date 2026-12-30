@@ -67,6 +67,29 @@ TSL_FORCE_INLINE Arg& scalar_or_register_arg(Arg& arg, ...) noexcept {
     return arg;
 }
 
+// Unevaluated: whether `scalar_or_register_arg` treats the argument as a scalar.
+template <class Vec, class Arg>
+auto is_scalar_argument(Arg& arg, int)
+    -> decltype(scalar_argument_conversion_probe<Vec>(arg), std::true_type{});
+
+template <class Vec, class Arg>
+std::false_type is_scalar_argument(Arg& arg, ...);
+
+// Reads the count as the caller passed it: narrowing it to the lane type first
+// could turn an invalid count into a valid one.
+template <class Vec, class Count>
+TSL_FORCE_INLINE bool scalar_shift_count_in_range(Count const& count) noexcept {
+    constexpr std::size_t lane_bits = 8 * sizeof(typename Vec::base_type);
+    if constexpr (std::is_integral_v<Count>) {
+        return static_cast<std::uint64_t>(count) < lane_bits;
+    } else if constexpr (std::is_floating_point_v<Count>) {
+        return count >= Count{0} && count < static_cast<Count>(lane_bits);
+    } else {
+        return scalar_shift_count_in_range<Vec>(
+            static_cast<typename Vec::base_type>(count));
+    }
+}
+
 }  // namespace detail
 
 // Type-punning bit reinterpret (`cast<bitcast>`): copy the object representation into a
@@ -121,29 +144,17 @@ inline To scalar_as_cast(From value) {
             return ::tsl::bit_cast<To>(bits);
         }
     } else if constexpr (std::is_floating_point_v<From> && std::is_integral_v<To>) {
-        if (std::isnan(value)) {
-            return To{0};
-        }
-        const long double converted = static_cast<long double>(value);
-        const long double upper_exclusive = std::ldexp(
-            1.0L, std::numeric_limits<To>::digits
-        );
-        if constexpr (std::is_unsigned_v<To>) {
-            if (converted <= 0.0L) {
-                return To{0};
-            }
-            if (converted >= upper_exclusive) {
-                return std::numeric_limits<To>::max();
-            }
-        } else {
-            if (converted <= -upper_exclusive) {
-                return std::numeric_limits<To>::lowest();
-            }
-            if (converted >= upper_exclusive) {
-                return std::numeric_limits<To>::max();
-            }
-        }
-        return static_cast<To>(value);
+        // Free of branches, so that GCC and Clang vectorize loops over it. 2^digits is exact in
+        // both floating-point types, while the largest integers are not.
+        constexpr From half =
+            static_cast<From>(std::uint64_t{1} << (std::numeric_limits<To>::digits - 1));
+        constexpr From upper = half + half;
+        constexpr From lower = std::is_signed_v<To> ? -upper : From{0};
+        const From raised = value < lower ? lower : value;
+        const From in_range = raised < upper ? raised : From{0};  // also replaces NaN
+        const To above = static_cast<To>(To{0} - static_cast<To>(value >= upper));
+        return static_cast<To>(
+            static_cast<To>(in_range) | (above & std::numeric_limits<To>::max()));
     } else {
         return static_cast<To>(value);
     }

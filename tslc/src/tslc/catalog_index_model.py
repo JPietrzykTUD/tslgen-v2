@@ -35,6 +35,9 @@ SymbolKind = Literal[
     "numeric-conversion-mode",
     "shift-count-rule",
     "shift-lane-rule",
+    "nan-input-rule",
+    "mixed-zeros-rule",
+    "sum-order-rule",
 ]
 
 ALL_SYMBOL_KINDS = cast(tuple[SymbolKind, ...], get_args(SymbolKind))
@@ -55,6 +58,9 @@ ENUM_SYMBOL_KINDS: frozenset[SymbolKind] = frozenset(
         "numeric-conversion-mode",
         "shift-count-rule",
         "shift-lane-rule",
+        "nan-input-rule",
+        "mixed-zeros-rule",
+        "sum-order-rule",
     }
 )
 

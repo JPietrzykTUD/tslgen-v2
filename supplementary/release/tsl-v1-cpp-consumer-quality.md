@@ -23,9 +23,10 @@ The local representative gate passed 49 verifier commands for `scalar`, `avx2`,
 runtime-scalable `sve`, `rvv`, and `wasm32-simd128`. AVX2 additionally passed
 with Clang 21. The CI matrix applies the same quality gate to every C++ machine
 profile with its declared/default compiler, to every non-OneAPI x86 profile with
-Clang 21, and to every non-OneAPI x86 profile with MSVC on Windows. OneAPI
-profiles use their compiler-role-selected IntelLLVM compiler. Remote MSVC and
-full-matrix results remain CI evidence and are not claimed as local runs.
+Clang 21, and to every non-OneAPI x86 profile with MSVC on Windows. GCC 13
+builds six representative x86 profiles, from SSE2 to the newest AVX-512 ones.
+OneAPI profiles use their compiler-role-selected IntelLLVM compiler. Remote MSVC
+and full-matrix results remain CI evidence and are not claimed as local runs.
 
 The strict options are:
 

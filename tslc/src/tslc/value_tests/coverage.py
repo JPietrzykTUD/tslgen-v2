@@ -121,14 +121,14 @@ def case_coverage(
     )
 
 
-def dropped_fuzz_coverage(
+def dropped_synthetic_coverage(
     *,
     backend: ValueTestBackendSupport,
     profile_name: str,
     primitive_name: str,
     drop: ValueTestCaseDrop,
 ) -> ValueTestCoverageEntry:
-    """Coverage for a suppressed synthetic fuzz case, which has no authored case."""
+    """Coverage for a suppressed synthetic case, which has no authored case."""
 
     return ValueTestCoverageEntry(
         backend_id=backend.backend_id,
@@ -270,7 +270,7 @@ __all__ = (
     "coverage_diagnostics",
     "coverage_identity",
     "coverage_key",
-    "dropped_fuzz_coverage",
+    "dropped_synthetic_coverage",
     "merge_coverage",
     "parity_gaps",
     "parity_inventory",

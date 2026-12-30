@@ -58,6 +58,7 @@ class ValueTestInvalidPreconditionValue(Enum):
     LANE_COUNT = auto()
     SIZE_MAX = auto()
     ACTIVE_DIVISOR_ZERO = auto()
+    SHIFT_COUNT_OUT_OF_RANGE = auto()
     LANE_COUNT_MISMATCH = auto()
     INDEXED_ADDRESS_OUT_OF_RANGE = auto()
     INDEXED_ADDRESS_MISALIGNED = auto()
@@ -106,6 +107,8 @@ class ValueTestExpectation:
     values: tuple[str, ...] = ()
     text: str | None = None
     comparison: TestComparison = TestComparison.VALUE
+    # A scalar result may be either zero where zero is expected.
+    either_zero: bool = False
     scalable_layout: ScalableExpectedLayout = "tiled"
 
     def __post_init__(self) -> None:
@@ -236,7 +239,8 @@ class ValueTestMemory:
     alignment: int | None = None
     # Whether the stored bytes are the packed integral-mask representation or
     # unpacked per-lane values. Decided once at planning; the primitive's real
-    # result kind stays on the invocation.
+    # result kind stays on the invocation. The case's target names the buffer
+    # type; packed memory without a target uses the integral mask type.
     storage: MemoryStorage | None = None
 
     def __post_init__(self) -> None:
@@ -349,6 +353,16 @@ class ValueTestScalable:
 
 
 @dataclass(frozen=True, slots=True)
+class ValueTestConversionFuzz:
+    """Which lanes of a fuzzed conversion the generic reference can check."""
+
+    hardware_target: bool
+    reference_lanes: int
+    compared_lanes: int
+    in_range_only: bool
+
+
+@dataclass(frozen=True, slots=True)
 class ValueTestDifferential:
     """Hardware-vs-generic comparison harness, optionally with runtime fuzzing."""
 
@@ -359,6 +373,10 @@ class ValueTestDifferential:
     to_mask_name: str | None = None
     mask_from_bits_template: str | None = None
     nonzero_argument_index: int | None = None
+    lane_bit_count_argument_index: int | None = None
+    # Draw whole numbers whose sum is exact in every order of the additions.
+    exact_sum_inputs: bool = False
+    conversion: ValueTestConversionFuzz | None = None
     fuzz_seed: int | None = None
     fuzz_iterations: int = 0
 
@@ -374,4 +392,11 @@ class ValueTestDifferential:
         if self.nonzero_argument_index is not None and self.nonzero_argument_index < 0:
             raise ValueError(
                 "differential nonzero argument index must be non-negative"
+            )
+        if (
+            self.lane_bit_count_argument_index is not None
+            and self.lane_bit_count_argument_index < 0
+        ):
+            raise ValueError(
+                "differential lane bit-count argument index must be non-negative"
             )

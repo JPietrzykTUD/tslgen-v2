@@ -39,6 +39,9 @@ source /opt/intel/oneapi/setvars.sh --force
 icpx -std=c++20 -fsycl -fintelfpga -DFPGA_EMULATOR main.cpp -o main.fpga_emu
 CL_CONFIG_CPU_EMULATE_DEVICES=1 ./main.fpga_emu
 
+@scalable-load-value-tests.md (BACKLOG)
+@processor-specific-versions.md (PROPOSAL, TO BE DISCUSSED)
+@tuning-stores.md (BACKLOG)
 @PARALLEL_FACADE.md (DONE)
 @EXTENSION_REWORK.md (DONE)
 @IMPLEMENTATION_VARIANTS_PLAN.md (DONE)

@@ -1522,7 +1522,7 @@ prim<v:=(v)> abs(data):
             var<const_infer>(all_bits, call<primitive=set1[UVec]>(
               cast<bitcast>(UBase, cast<static>(SBase, -1))
             ));
-            var<const_infer>(magnitude_mask, call<primitive=shift_right[UVec, false]>(all_bits, 1));
+            var<const_infer>(magnitude_mask, call<primitive=shift_right[UVec, false], discharge[shift_count_in_range]>(all_bits, 1));
             complete(call<primitive=reinterpret[UVec, Vec]>(
               call<primitive=binary_and[UVec]>(bits, magnitude_mask)
             ));

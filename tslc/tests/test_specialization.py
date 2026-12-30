@@ -578,7 +578,7 @@ def test_cpp_implementation_state_api(
     assert (
         "struct implementation_state_of<primitive::add, Vec> {\n"
         "    static constexpr implementation_state value = "
-        "detail::primitives::add_impl<Vec>::implementation_state;\n"
+        "detail::state_or_unknown_v<detail::primitives::add_impl<Vec>>;\n"
         "};"
         in avx2
     )
@@ -886,6 +886,8 @@ def test_rust_algorithm_helper_is_shipped_with_profile_mappings(
         "load_mask_checked",
         "load_maskz_checked",
         "set_mask_lane_checked",
+        "shift_left_checked",
+        "shift_right_checked",
         "store_checked",
         "store_mask_checked",
     }
@@ -1268,7 +1270,7 @@ def test_rust_algorithm_helper_is_shipped_with_profile_mappings(
     assert "impl<T> MaskFromIntegral<Simd<T, Scalar>> for Profile" in avx2
     assert "super::to_mask::<Simd<T, Scalar>>(mask)" in avx2
     assert "impl<T> CompressStore<Simd<T, super::Avx2>> for Profile" in avx2
-    assert "super::compress_store::<Simd<T, super::Avx2>, true>" in avx2
+    assert "super::compress_store::<Simd<T, super::Avx2>, false>" in avx2
     assert "impl<T> MaskPopulationCount<Simd<T, super::Avx2>> for Profile" in avx2
     assert "super::mask_population_count::<Simd<T, super::Avx2>>(mask)" in avx2
     assert "impl<const SCALE: u32> SelectedLoad<Simd<i32, super::Avx2>, SCALE> for Profile" in avx2

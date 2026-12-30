@@ -99,9 +99,9 @@ extensions or LMULs, or stable Rust SVE/RVV.
 ## Stable callable universe
 
 - Scalar types: `si8`, `si16`, `si32`, `si64`, `ui8`, `ui16`, `ui32`, `ui64`, `f32`, `f64`.
-- Primitive callable families: 185.
+- Primitive callable families: 187.
 - Algorithm callable families: 44.
-- Accelerated-core callable families: 177.
+- Accelerated-core callable families: 179.
 - Portable utility callable families: 7.
 - Portable utility names: `allocate`, `allocate_aligned`, `custom_sequence`, `deallocate`, `memory_cp`, `sequence`, `to_ostream`.
 - Fixed-shape signature kinds: `lanes<s>`, `s[]`.
@@ -110,7 +110,7 @@ The exact callable-family records below are projected from
 `coverage/tsl-v1-public-api.json`; generated projects also carry their
 scope-exact backend declaration manifests.
 
-Public-API baseline SHA-256: `2358c16e52c304a1c511ac7cf1b79d0264cb6ea996e0387ea3beccbe0856379c`.
+Public-API baseline SHA-256: `0be5e81530bd5dfd672966a72723d944f0ed84ca7614433ca9552217a0dc5619`.
 
 ### Primitive callable families
 
@@ -146,6 +146,7 @@ Public-API baseline SHA-256: `2358c16e52c304a1c511ac7cf1b79d0264cb6ea996e0387ea3
 | `blend_add[mask=pass_through]#v:=(m,v,v,v)` | no | no | not yet annotated |
 | `cast[cast=convert]#v:=v->base:ToBase` | no | no | operation, conversion |
 | `compress[mask=zero,op=pack]#v:=(m,v)` | no | no | not yet annotated |
+| `compress_store[aligned=false,op=pack]#void:=(m,ptr,v)` | yes | no | operation, memory |
 | `compress_store[aligned=true,op=pack]#void:=(m,ptr,v)` | yes | no | operation, memory |
 | `concat#v:=(v,v)->extension:ToExtension` | no | no | not yet annotated |
 | `conflict#v:=v` | no | no | not yet annotated |
@@ -162,6 +163,7 @@ Public-API baseline SHA-256: `2358c16e52c304a1c511ac7cf1b79d0264cb6ea996e0387ea3
 | `equal#m:=(v,v)` | no | no | operation |
 | `equal[mask=zero]#m:=(m,v,v)` | no | no | operation |
 | `expand[mask=pass_through,op=expand]#v:=(m,v,v)` | no | no | not yet annotated |
+| `expand_load[aligned=false,op=expand]#v:=(m,cptr)` | yes | no | operation, memory |
 | `expand_load[aligned=true,op=expand]#v:=(m,cptr)` | yes | no | operation, memory |
 | `extract[cast=reinterpret]#v:=(v,sImm)->extension:ToExtension` | no | no | not yet annotated |
 | `extract_imask#im:=(im,usize)->base:ToBase` | no | no | not yet annotated |
@@ -177,14 +179,14 @@ Public-API baseline SHA-256: `2358c16e52c304a1c511ac7cf1b79d0264cb6ea996e0387ea3
 | `greater_than[mask=zero]#m:=(m,v,v)` | no | no | operation |
 | `greater_than_or_equal#m:=(v,v)` | no | no | operation |
 | `greater_than_or_equal[mask=zero]#m:=(m,v,v)` | no | no | operation |
-| `hadd#s:=(m,v)` | no | no | operation |
-| `hadd#s:=v` | no | no | operation |
+| `hadd#s:=(m,v)` | no | no | operation, floating_rules |
+| `hadd#s:=v` | no | no | operation, floating_rules |
 | `hand#s:=(m,v)` | no | no | operation |
 | `hand#s:=v` | no | no | operation |
-| `hmax#s:=(m,v)` | no | no | operation |
-| `hmax#s:=v` | no | no | operation |
-| `hmin#s:=(m,v)` | no | no | operation |
-| `hmin#s:=v` | no | no | operation |
+| `hmax#s:=(m,v)` | no | no | operation, floating_rules |
+| `hmax#s:=v` | no | no | operation, floating_rules |
+| `hmin#s:=(m,v)` | no | no | operation, floating_rules |
+| `hmin#s:=v` | no | no | operation, floating_rules |
 | `hor#s:=(m,v)` | no | no | operation |
 | `hor#s:=v` | no | no | operation |
 | `insert[cast=reinterpret]#v:=(vt,v,sImm)->extension:ToExtension` | no | no | not yet annotated |
@@ -225,9 +227,9 @@ Public-API baseline SHA-256: `2358c16e52c304a1c511ac7cf1b79d0264cb6ea996e0387ea3
 | `mask_population_count#usize:=m` | no | no | operation |
 | `mask_true[value=all]#m:=()` | no | no | operation |
 | `masked_set1[mask=zero]#v:=(m,v,s)` | no | no | not yet annotated |
-| `max#v:=(v,v)` | no | no | not yet annotated |
+| `max#v:=(v,v)` | no | no | floating_rules |
 | `memory_cp#void:=(ptr,cptr,s,s)` | no | no | not yet annotated |
-| `min#v:=(v,v)` | no | no | not yet annotated |
+| `min#v:=(v,v)` | no | no | floating_rules |
 | `mod#v:=(v,v)` | yes | no | arithmetic |
 | `mod[mask=pass_through]#v:=(m,v,v)` | yes | no | arithmetic |
 | `mod[mask=zero]#v:=(m,v,v)` | yes | no | arithmetic |
@@ -266,16 +268,16 @@ Public-API baseline SHA-256: `2358c16e52c304a1c511ac7cf1b79d0264cb6ea996e0387ea3
 | `set_mask_lane#m:=(m,usize,usize)` | yes | no | operation |
 | `set_undef[value=undef]#v:=()` | no | no | not yet annotated |
 | `set_zero[value=zero]#v:=()` | no | no | operation |
-| `shift_left#v:=(v,s)@count_distribution=uniform:primary` | no | no | operation |
+| `shift_left#v:=(v,s)@count_distribution=uniform:primary` | yes | no | operation |
 | `shift_left#v:=(v,sImm)@count_distribution=uniform` | no | no | operation |
-| `shift_left#v:=(v,v)@count_distribution=per_lane` | no | no | operation |
+| `shift_left#v:=(v,v)@count_distribution=per_lane` | yes | no | operation |
 | `shift_left[mask=pass_through]#v:=(m,v,sImm)@count_distribution=uniform` | no | no | operation |
 | `shift_left_imask#im:=(im,usize)` | no | no | not yet annotated |
 | `shift_left_wrapping#v:=(v,s)@count_distribution=uniform:primary` | no | no | operation, shift |
 | `shift_left_wrapping#v:=(v,v)@count_distribution=per_lane` | no | no | operation, shift |
-| `shift_right#v:=(v,s)@count_distribution=uniform:primary` | no | no | operation |
+| `shift_right#v:=(v,s)@count_distribution=uniform:primary` | yes | no | operation |
 | `shift_right#v:=(v,sImm)@count_distribution=uniform` | no | no | operation |
-| `shift_right#v:=(v,v)@count_distribution=per_lane` | no | no | operation |
+| `shift_right#v:=(v,v)@count_distribution=per_lane` | yes | no | operation |
 | `shift_right_imask#im:=(im,usize)` | no | no | not yet annotated |
 | `shift_right_wrapping#v:=(v,s)@count_distribution=uniform:primary` | no | no | operation, shift |
 | `shift_right_wrapping#v:=(v,v)@count_distribution=per_lane` | no | no | operation, shift |
@@ -351,7 +353,7 @@ This conservative default prevents incomplete semantic annotations from
 silently weakening the quality gate. A fallback in that set is forbidden
 unless its exact identity is a
 reviewed exception with correctness and performance evidence. There are
-currently 50 exceptions.
+currently 52 exceptions.
 Their review record is `supplementary/release/tsl-v1-fallback-review.md`.
 
 The coarse implementation-state meanings are:

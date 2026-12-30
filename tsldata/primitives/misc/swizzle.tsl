@@ -1228,7 +1228,7 @@ prim<v:=(v,sImm)> permute_lanes(data, control):
             if<generation>(type::is_same(base::in, f32)) {
               complete(intrin<permute, build[suffix=f32, immediate(1)=control]>(data, control));
             } else<generation> {
-              complete(intrin<shuffle, build[suffix=si32, immediate(1)=control]>(data, control));
+              complete(intrin<shuffle, build[suffix=si32, immediate(1)=control]>(data, cast<static>(x86::perm_enum, control)));
             }
           """
         variants:

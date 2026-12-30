@@ -235,6 +235,8 @@ def _checked_precondition_dependencies(
         if descriptor.hazard is PreconditionHazard.CATASTROPHIC:
             has_checked_condition = True
         check_primitives = descriptor.check_primitives
+        if context.env.support.uses_scalable_vector(selected.extension):
+            check_primitives = descriptor.scalable_check_primitives or check_primitives
         if selected.primitive.mask_mode is not None:
             check_primitives += descriptor.masked_check_primitives
         for requirement in check_primitives:

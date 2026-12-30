@@ -28,7 +28,7 @@ def test_test_only_change_selects_changed_tests_and_clang_overlay() -> None:
     assert scope.clang_overlay
     assert not scope.generated_profiles
     assert not scope.benchmarks
-    assert not scope.pivot
+    assert not scope.api_contracts
     assert not scope.coverage
     assert not scope.editor_tests
     assert not scope.editor_runtime
@@ -40,15 +40,26 @@ def test_compiler_change_selects_every_dependent_product_gate() -> None:
     assert scope.python_tests
     assert scope.python_full
     assert scope.python_type_check
-    assert scope.pivot
     assert scope.coverage
     assert scope.editor_tests
     assert scope.editor_runtime
     assert scope.generated_profiles
     assert scope.clang_overlay
     assert scope.benchmarks
+    assert scope.api_contracts
     assert scope.package
     assert scope.docs
+
+
+def test_api_contract_test_change_selects_only_its_generated_job() -> None:
+    module = _scope_module()
+    for path in (
+        "tslc/tests/test_checked_api_generation.py",
+        "tslc/tests/fixtures/checked_api/memory_consumer.cpp",
+    ):
+        scope = module.classify_paths((path,))
+        assert scope.api_contracts, path
+        assert not scope.generated_profiles and not scope.benchmarks, path
 
 
 def test_editor_test_change_does_not_package_every_runtime() -> None:
@@ -96,7 +107,6 @@ def test_independent_products_select_only_their_owned_gates() -> None:
     module = _scope_module()
     cases = (
         ("docs/ci.md", {"docs"}),
-        ("tools/pivot/src/tslc_pivot/app.py", {"pivot"}),
         (
             "editors/vscode-tsl/src/extension.ts",
             {"editor_tests", "editor_runtime"},

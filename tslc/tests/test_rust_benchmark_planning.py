@@ -156,7 +156,7 @@ def test_rust_backend_produces_typed_plan_and_report_artifacts(
     assert rust_profile is not None
     assert (
         rust_profile.manifest_hash
-        == "70249b3d3619f003e3d8d71b628601623dfa979f63a53cfa5e2182d312772de6"
+        == "07f798b24c4df460f4c337c3696529e9b4ba9a69bb37396e7bc523f22a187503"
     )
     assert [candidate.variant_id for candidate in rust_candidate_set.candidates] == [
         "default",
@@ -221,7 +221,7 @@ def test_cpp_and_rust_plans_reuse_correctness_and_scenario_owners(
     )
     assert rust.stable_id == "sse2_mul_sse_si8_0ca8e0838e70"
     assert tuple(candidate.body_hash for candidate in rust.candidates) == (
-        "731814af5f813d0234c58586d9d2dfd283bf3557bbca495539c10ed31caab6a0",
+        "9efc5b2174df9d0d08eaf1117d9f76985f36fde7610da00d1e041f1d250ea250",
         "e4e9eb419a7aa1c6aff1ecf050ff70083f5e16e40d682612549823f6eddee74a",
     )
 

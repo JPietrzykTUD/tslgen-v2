@@ -3,18 +3,19 @@
 from __future__ import annotations
 
 from tslc.catalog.model import TestComparison
-from tslc.catalog.preconditions import PreconditionErrorKind
+from tslc.backend.precondition_error_rendering import rust_precondition_error
 from tslc.backend.rust_translation import rust_raw_identifier
 from tslc.value_tests._render_rust_helpers import (
     append_call_args,
     axis_args,
+    plus_zero,
     public_call,
+    replace_invalid_argument,
     scalar_expected,
     scalar_result_type,
 )
 from tslc.value_tests.literals import rust_literal, rust_literal_list, token_truthy
 from tslc.value_tests.model import ValueTestCasePlan
-from tslc.value_tests.case_components import ValueTestInvalidPreconditionValue
 
 
 def _generic_golden(case: ValueTestCasePlan) -> str:
@@ -289,42 +290,6 @@ def _broadcast(case: ValueTestCasePlan) -> str:
     )
 
 
-def _mask_store(case: ValueTestCasePlan) -> str:
-    target = case.target
-    memory = case.memory
-    assert memory is not None and memory.buffer_length is not None
-    assert memory.storage is not None
-    if memory.storage == "packed":
-        storage_type = "<Vec as SimdVector>::ImaskType"
-        expected_type = "ui64"
-    else:
-        assert target is not None
-        assert target.base_spelling is not None and target.type_tag is not None
-        storage_type = target.base_spelling
-        expected_type = target.type_tag
-    expected = rust_literal_list(case.expectation.values, expected_type)
-    axis = axis_args(case)
-    buflen = memory.buffer_length
-    buffer_offset = memory.buffer_offset
-    lines = [
-        "    #[test]",
-        f"    fn {case.function_name}() {{",
-        f"        type Vec = Simd<{case.base_spelling}, Generic<{case.lanes}>>;",
-        f"        let mask: <Vec as SimdVector>::MaskType = {case.inputs.masks[0]}u64;",
-        f"        let mut buf: [{storage_type}; {buflen}] = [Default::default(); {buflen}];",
-        f"        let expected: [{storage_type}; {buflen}] = [{expected}];",
-        f"        unsafe {{ {rust_raw_identifier(case.call_name)}::<Vec{axis}>(",
-        f"            buf.as_mut_ptr().add({buffer_offset}) as *mut <Vec as SimdVector>::BaseType,",
-        "            mask,",
-        "        ); }",
-        f"        for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), ",
-        f'            "{case.case_name} lane {{}}: expected {{:?}}, got {{:?}}", ',
-        "            i, expected[i], buf[i]); }",
-        "    }",
-    ]
-    return "\n".join(lines)
-
-
 def _scalar_result(case: ValueTestCasePlan) -> str:
     result_type = scalar_result_type(case)
     expected = scalar_expected(case, result_type)
@@ -343,8 +308,9 @@ def _scalar_result(case: ValueTestCasePlan) -> str:
         f"{rust_raw_identifier(case.call_name)}"
         f"::<{', '.join(template_args)}>({', '.join(args)})",
     )
-    lines.append(f"        let result = {call};")
-    lines.append(f"        let expected: {result_type} = {expected};")
+    zero = plus_zero(case)
+    lines.append(f"        let result = {call}{zero};")
+    lines.append(f"        let expected: {result_type} = {expected}{zero};")
     lines.append(
         f"        assert!(result.lane_eq(expected), "
         f'"{case.case_name}: expected {{:?}}, got {{:?}}", expected, result);'
@@ -381,6 +347,7 @@ def _scalar_vector(case: ValueTestCasePlan) -> str:
 def _reduction(case: ValueTestCasePlan) -> str:
     values = rust_literal_list(case.inputs.vectors[0], case.type_tag)
     expected = rust_literal(case.expectation.values[0], case.type_tag)
+    zero = plus_zero(case)
     return "\n".join(
         [
             "    #[test]",
@@ -389,8 +356,8 @@ def _reduction(case: ValueTestCasePlan) -> str:
             f"        let in0: [{case.base_spelling}; {case.lanes}] = [{values}];",
             "        let mut v0: <Vec as SimdVector>::RegisterType = Default::default();",
             f"        for i in 0..{case.lanes} {{ v0[i] = in0[i]; }}",
-            f"        let result = {rust_raw_identifier(case.call_name)}::<Vec>(v0);",
-            f"        let expected: {case.base_spelling} = {expected};",
+            f"        let result = {rust_raw_identifier(case.call_name)}::<Vec>(v0){zero};",
+            f"        let expected: {case.base_spelling} = {expected}{zero};",
             f"        assert!(result.lane_eq(expected), "
             f'"{case.case_name}: expected {{:?}}, got {{:?}}", expected, result);',
             "    }",
@@ -424,27 +391,23 @@ def _checked_precondition(case: ValueTestCasePlan) -> str:
         f"        type Vec = Simd<{case.base_spelling}, Generic<{case.lanes}>>;",
     ]
     args = append_call_args(lines, case)
-    if checked.invalid_value is not ValueTestInvalidPreconditionValue.ACTIVE_DIVISOR_ZERO:
-        replaced_arg = args[checked.parameter_index]
-        args[checked.parameter_index] = {
-            ValueTestInvalidPreconditionValue.LANE_COUNT: "Vec::lane_count()",
-            ValueTestInvalidPreconditionValue.SIZE_MAX: "usize::MAX",
-        }[checked.invalid_value]
+    replaced_arg = replace_invalid_argument(args, checked)
+    if replaced_arg is not None:
         lines = [
             line
             for line in lines
             if not line.startswith(f"        let {replaced_arg}:")
         ]
-    error = {
-        PreconditionErrorKind.INDEX_OUT_OF_BOUNDS: (
-            "PreconditionError::IndexOutOfBounds"
-        ),
-        PreconditionErrorKind.ZERO_DIVISOR: "PreconditionError::ZeroDivisor",
-    }[checked.error]
+    error = rust_precondition_error(checked.error)
+    template_args = [
+        "Vec",
+        *case.invocation.generic_defaults,
+        *("_" for _ in range(case.invocation.inferred_type_args)),
+    ]
     lines.extend(
         (
             f"        let result = {rust_raw_identifier(case.call_name + '_checked')}"
-            f"::<Vec>({', '.join(args)});",
+            f"::<{', '.join(template_args)}>({', '.join(args)});",
             f"        assert!(matches!(result, Err({error})), "
             f'"{case.case_name}: expected {checked.error.value}");',
             "    }",
@@ -522,7 +485,6 @@ __all__ = [
     "_lane_list",
     "_mask_logic",
     "_mask_result",
-    "_mask_store",
     "_mask_to_vector",
     "_masked",
     "_reduction",

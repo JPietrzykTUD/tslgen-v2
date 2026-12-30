@@ -16,6 +16,11 @@ from tslc.catalog.conversion import (
     lane_count_relation_values,
     numeric_conversion_mode_values,
 )
+from tslc.catalog.floating import (
+    mixed_zeros_rule_values,
+    nan_input_rule_values,
+    sum_order_rule_values,
+)
 from tslc.catalog.memory import (
     memory_access_values,
     memory_addressing_values,
@@ -247,6 +252,45 @@ SEMANTIC_FIELD_PROJECTIONS: tuple[SemanticFieldProjection, ...] = (
         _scalar_type_values,
         "shift contract field",
         "shift scalar count type",
+    ),
+    SemanticFieldProjection(
+        ("primitive", "floating_rules", "nan_input"),
+        "enum-scalar",
+        "nan-input-rule",
+        "enumMember",
+        nan_input_rule_values,
+        "floating rules field",
+        "NaN input rule",
+    ),
+    SemanticFieldProjection(
+        ("primitive", "floating_rules", "mixed_zeros"),
+        "enum-scalar",
+        "mixed-zeros-rule",
+        "enumMember",
+        mixed_zeros_rule_values,
+        "floating rules field",
+        "mixed zeros rule",
+    ),
+    SemanticFieldProjection(
+        ("primitive", "floating_rules", "sum_order"),
+        "enum-scalar",
+        "sum-order-rule",
+        "enumMember",
+        sum_order_rule_values,
+        "floating rules field",
+        "sum order rule",
+    ),
+    SemanticFieldProjection(
+        ("primitive", "floating_rules", "operand_roles"),
+        "parameter-bindings",
+        "operand-role",
+        "enumMember",
+        operand_role_values,
+        "floating rules field",
+        "primitive parameter",
+        binding_symbol_kind="semantic-operand",
+        dynamic_value_source="primitive-parameters",
+        child_field_detail="floating rules operand role",
     ),
 )
 

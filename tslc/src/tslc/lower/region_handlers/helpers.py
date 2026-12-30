@@ -9,7 +9,7 @@ from tslc.ir.segments import Region
 from tslc.ir.text import split_selector_terms
 from tslc.lower.context import LoweringSession
 from tslc.lower.region_handlers.protocol import RenderBody
-from tslc.target_text import RenderField, render_text, trimmed_text
+from tslc.target_text import RenderField, render_sequence, trimmed_text
 
 _IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
@@ -41,13 +41,15 @@ class HelperLowerer:
             )
             return region.full_text
 
-        template_args = tuple(
-            render_text(trimmed_text(render(scan(term)))).strip()
-            for term in terms[1:]
-        )
+        template_args = tuple(trimmed_text(render(scan(term))) for term in terms[1:])
         if context.effects.unsupported or context.effects.has_errors:
             return region.full_text
-        template = "<" + ", ".join(template_args) + ">" if template_args else ""
+        # Keep the arguments as render text: a type such as `vector::imask` is spelled
+        # differently depending on where the backend places the body.
+        parts: list[RenderField] = []
+        for argument in template_args:
+            parts += (", " if parts else "<", argument)
+        template = render_sequence((*parts, ">")) if parts else ""
         return context.env.backend.templates.render_template(
             key,
             args=trimmed_text(render(region.body)),

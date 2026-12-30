@@ -198,7 +198,7 @@ def test_generated_profile_shards_preserve_exhaustive_and_coexistence_lanes(
     values_workflow = Path(".github/workflows/generated-values.yml").read_text(
         encoding="utf-8"
     )
-    assert 'quality_args+=(--quality)' in values_workflow
+    assert 'test_args+=(--quality --fuzz)' in values_workflow
     assert 'TSLC_QEMU_RISCV64="/usr/bin/qemu-riscv64"' in values_workflow
     assert "vlen=256,elen=64" not in values_workflow
     assert "timeout --signal=KILL 60s /usr/bin/qemu-riscv64" not in values_workflow
@@ -332,6 +332,12 @@ def test_package_and_docs_generate_contract_owned_reference_and_bundles() -> Non
     )
     assert "python -m tslc release contract --format json" in helper
     assert helper.count("./dev.sh generate") == 1
+    generate, formatting = helper.split("\nformat_output=", 1)
+    assert '"$report_peak_memory" generator ./dev.sh generate' in generate
+    assert "--no-format" in generate
+    assert "format_generated" in formatting
+    assert "refresh_artifact_manifest" in formatting
+    assert '"$report_peak_memory" formatters' in formatting
     assert '--backend-profiles "cpp=$cpp_profiles"' in helper
     assert '--backend-profiles "rust=$rust_profiles"' in helper
     assert '--profiles "$all_profiles"' in helper

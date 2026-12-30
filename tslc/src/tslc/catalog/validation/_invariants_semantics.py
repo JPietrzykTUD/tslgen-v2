@@ -7,8 +7,10 @@ from collections.abc import Hashable
 
 from tslc.catalog.arithmetic import ArithmeticOperandBinding
 from tslc.catalog.model import Catalog, Primitive
+from tslc.catalog.preconditions import PRECONDITION_DESCRIPTORS, PreconditionKind
 from tslc.catalog.semantics import OperandBinding, OperandRole, PrimitiveSemanticContract
 from tslc.diagnostics import Diagnostic, RelatedLocation, SourceSpan, diagnostic_at
+from tslc.support_policy import DEFAULT_SUPPORT_POLICY
 
 
 def validate_semantic_contracts(
@@ -22,6 +24,9 @@ def validate_semantic_contracts(
         declarations = _unique_source_declarations(expanded)
         first_declaration = declarations[0]
         for primitive in declarations[1:]:
+            _validate_domain_contract(
+                name, primitive, first_declaration, "floating_rules", diagnostics
+            )
             if primitive.portability is first_declaration.portability:
                 continue
             diagnostics.append(
@@ -39,6 +44,8 @@ def validate_semantic_contracts(
         if not contracted and not preconditioned:
             continue
         first = contracted[0] if contracted else preconditioned[0]
+        # An immediate overload cannot declare a runtime condition, so it cannot be the reference.
+        condition_owner = preconditioned[0] if preconditioned else first
         first_contract = first.operation
         for primitive in declarations:
             contract = primitive.operation
@@ -74,7 +81,8 @@ def validate_semantic_contracts(
                         first_contract,
                         diagnostics,
                     )
-            _validate_preconditions(name, primitive, first, diagnostics)
+            if not _has_static_operand(primitive, condition_owner):
+                _validate_preconditions(name, primitive, condition_owner, diagnostics)
             _validate_domain_contract(name, primitive, first, "memory", diagnostics)
             _validate_domain_contract(name, primitive, first, "conversion", diagnostics)
             _validate_domain_contract(name, primitive, first, "shift", diagnostics)
@@ -182,6 +190,8 @@ def _validate_domain_contract(
             expected.scalar_count_types,
         ):
             return
+        if field == "floating_rules" and actual.values == expected.values:
+            return
     diagnostics.append(
         _mismatch(
             name,
@@ -204,7 +214,7 @@ def _validate_preconditions(
         item.kind: tuple(
             sorted(
                 (
-                    _precondition_binding_identity(primitive, binding)
+                    _precondition_binding_identity(primitive, item.kind, binding)
                     for binding in item.operand_bindings
                 ),
                 key=lambda value: value,
@@ -216,7 +226,7 @@ def _validate_preconditions(
         item.kind: tuple(
             sorted(
                 (
-                    _precondition_binding_identity(first, binding)
+                    _precondition_binding_identity(first, item.kind, binding)
                     for binding in item.operand_bindings
                 ),
                 key=lambda value: value,
@@ -246,8 +256,24 @@ def _validate_preconditions(
     )
 
 
+def _has_static_operand(primitive: Primitive, reference: Primitive) -> bool:
+    """Whether an operand bound by the family's runtime precondition is a compile-time
+    immediate here. Such an overload cannot declare the condition; its value is static."""
+
+    if primitive.operation is None:
+        return False
+    return any(
+        (binding := primitive.operation.binding(role)) is not None
+        and binding.parameter_kind == DEFAULT_SUPPORT_POLICY.immediate_kind
+        for condition in reference.preconditions
+        if PRECONDITION_DESCRIPTORS[condition.kind].checkable_operand_binding_kinds
+        for role in PRECONDITION_DESCRIPTORS[condition.kind].required_roles
+    )
+
+
 def _precondition_binding_identity(
     primitive: Primitive,
+    condition: PreconditionKind,
     binding: OperandBinding | ArithmeticOperandBinding,
 ) -> tuple[str, str, int, str]:
     if isinstance(binding, ArithmeticOperandBinding):
@@ -255,11 +281,13 @@ def _precondition_binding_identity(
         return ("arithmetic", role.value, ordinal, kind)
     if primitive.operation is None:
         raise ValueError("operation operand binding requires an operation contract")
+    # Overloads may bind any kind the condition can check, such as a scalar or per-lane count.
+    checkable = PRECONDITION_DESCRIPTORS[condition].checkable_operand_binding_kinds
     return (
         "operation",
         binding.role.value,
         _logical_parameter_index(primitive.operation, binding.parameter_index),
-        binding.parameter_kind,
+        "" if binding.parameter_kind in checkable else binding.parameter_kind,
     )
 
 

@@ -8,6 +8,9 @@ from tslc.catalog.model import Catalog, Primitive, PrimitiveMaskMode
 from tslc.catalog.scalar_types import normalize_scalar_tag
 from tslc.catalog.signatures import parse_signature
 from tslc.lower.lowerer import LoweredSpecialization
+from tslc.value_tests._case_hardware_indexed import hardware_indexed_cases
+from tslc.value_tests._case_hardware_load import hardware_load_cases
+from tslc.value_tests._case_hardware_mask_memory import hardware_mask_store_cases
 from tslc.value_tests._case_memory import (
     indexed_load_case,
     indexed_store_case,
@@ -25,8 +28,13 @@ from tslc.value_tests._case_scalable_memory import (
 )
 from tslc.value_tests._pattern_base import (
     _BasePattern,
+    HardwareCaseBuilder,
     PointerLayoutCasePlanBuilder,
     ValueTestCaseContext,
+    ValueTestPrimitiveContext,
+    fixed_input_hardware_cases,
+    hardware_differential_cases,
+    hardware_fuzz_cases,
 )
 from tslc.value_tests.model import ValueTestCasePlan
 from tslc.value_tests.param_layouts import unsupported_param_layout_reason
@@ -39,6 +47,7 @@ class _PointerLayoutShapePattern(_BasePattern):
     param_kinds: tuple[str, ...]
     allow_axis: bool = False
     allow_generic_params: bool = False
+    build_hardware_cases: HardwareCaseBuilder | None = None
 
     def matches(self, specs: tuple[LoweredSpecialization, ...]) -> bool:
         spec = specs[0]
@@ -82,6 +91,13 @@ class _PointerLayoutShapePattern(_BasePattern):
         if primitive is None:
             return None
         return unsupported_param_layout_reason(primitive, "ptr", context.case, specs)
+
+    def hardware_cases(
+        self, context: ValueTestPrimitiveContext
+    ) -> tuple[ValueTestCasePlan, ...]:
+        if self.build_hardware_cases is None:
+            return ()
+        return fixed_input_hardware_cases(context, self.build_hardware_cases)
 
 
 class _MaskStorePattern(_BasePattern):
@@ -138,6 +154,11 @@ class _MaskStorePattern(_BasePattern):
         if primitive is None:
             return None
         return unsupported_param_layout_reason(primitive, "ptr", context.case, specs)
+
+    def hardware_cases(
+        self, context: ValueTestPrimitiveContext
+    ) -> tuple[ValueTestCasePlan, ...]:
+        return fixed_input_hardware_cases(context, hardware_mask_store_cases)
 
 
 def _masked_source_primitive(
@@ -202,6 +223,11 @@ class _MaskedPointerLoadPattern(_BasePattern):
         )
         return tuple(plans)
 
+    def hardware_cases(
+        self, context: ValueTestPrimitiveContext
+    ) -> tuple[ValueTestCasePlan, ...]:
+        return fixed_input_hardware_cases(context, hardware_load_cases)
+
 
 class _MaskedPointerStorePattern(_BasePattern):
     def matches(self, specs: tuple[LoweredSpecialization, ...]) -> bool:
@@ -232,6 +258,7 @@ class _MaskedPointerStorePattern(_BasePattern):
             context.specs,
         )
         plans = [plan] if plan is not None else []
+        plans.extend(hardware_differential_cases(context))
         plans.extend(
             scalable_masked_pointer_store_cases(
                 context.emitted_name,
@@ -244,6 +271,9 @@ class _MaskedPointerStorePattern(_BasePattern):
             )
         )
         return tuple(plans)
+
+    def fuzz_cases(self, context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
+        return hardware_fuzz_cases(context)
 
 
 class _PointerFreePattern(_BasePattern):
@@ -333,6 +363,11 @@ class _IndexedMemoryPattern(_BasePattern):
             )
         )
         return tuple(plans)
+
+    def hardware_cases(
+        self, context: ValueTestPrimitiveContext
+    ) -> tuple[ValueTestCasePlan, ...]:
+        return fixed_input_hardware_cases(context, hardware_indexed_cases)
 
 
 def _index_base_spelling(

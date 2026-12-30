@@ -574,7 +574,7 @@ def _render_primitive_call(
         literal_text(vector_spelling or _vector_spelling(source, context)),
         extra_args,
     )
-    if context.env.primitive_caller_unsafe.get(primitive_name, False):
+    if context.env.primitive_caller_unsafe.get(call_name, False):
         return unsafe_block(call)
     return call
 

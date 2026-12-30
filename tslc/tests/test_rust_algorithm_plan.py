@@ -366,7 +366,7 @@ def test_renamed_rust_algorithm_helpers_drive_traits_and_calls() -> None:
     assert "super::super::read_rows::<" in support
     assert "detail::primitives::Write_where_maskImpl<false>" in support
     assert "super::super::write_where_mask::<" in support
-    assert "detail::primitives::Write_denseImpl<true>" in support
+    assert "detail::primitives::Write_denseImpl<false>" in support
     assert "super::super::write_dense::<" in support
     assert "detail::primitives::Count_activeImpl" in support
     assert "super::super::count_active::<" in support

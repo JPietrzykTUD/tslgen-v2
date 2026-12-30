@@ -3,8 +3,14 @@
 from __future__ import annotations
 
 from tslc.catalog.model import TestComparison
+from tslc.backend.precondition_error_rendering import rust_precondition_error
 from tslc.backend.rust_translation import rust_raw_identifier
-from tslc.value_tests._render_rust_helpers import public_call, rust_extension_tag
+from tslc.value_tests._render_rust_helpers import (
+    plus_zero,
+    public_call,
+    replace_invalid_argument,
+    rust_extension_tag,
+)
 from tslc.value_tests.literals import rust_literal, rust_literal_list
 from tslc.value_tests.model import ValueTestCasePlan
 
@@ -371,17 +377,17 @@ def _extension_result(case: ValueTestCasePlan) -> str:
     return "\n".join(lines)
 
 
-def _differential(case: ValueTestCasePlan) -> str:
+def _append_differential_arguments(
+    lines: list[str],
+    case: ValueTestCasePlan,
+    *,
+    reference: bool,
+) -> tuple[list[str], list[str]]:
+    """Append the authored inputs as hardware and, on request, generic reference operands."""
+
     differential = case.differential
     assert differential is not None
     from_array = differential.from_array_name
-    to_array = _required_name(differential.to_array_name, "to_array_name")
-    lines = [
-        "    #[test]",
-        f"    fn {case.function_name}() {{",
-        f"        type Hw = Simd<{case.base_spelling}, {rust_extension_tag(differential.hardware_extension)}>;",
-        f"        type Ref = Simd<{case.base_spelling}, Generic<{case.lanes}>>;",
-    ]
     for position, values in enumerate(case.inputs.vectors):
         literals = rust_literal_list(values, case.type_tag)
         lines.append(
@@ -390,14 +396,13 @@ def _differential(case: ValueTestCasePlan) -> str:
         lines.append(
             f"        let mut hin{position}: <Hw as SimdVector>::Array = Default::default();"
         )
-        lines.append(
-            f"        let mut r{position}: <Ref as SimdVector>::RegisterType = Default::default();"
-        )
-        lines.append(
-            f"        for i in 0..{case.lanes} {{ "
-            f"hin{position}[i] = in{position}[i]; "
-            f"r{position}[i] = in{position}[i]; }}"
-        )
+        copies = f"hin{position}[i] = in{position}[i];"
+        if reference:
+            lines.append(
+                f"        let mut r{position}: <Ref as SimdVector>::RegisterType = Default::default();"
+            )
+            copies += f" r{position}[i] = in{position}[i];"
+        lines.append(f"        for i in 0..{case.lanes} {{ {copies} }}")
     mask_kinds = tuple(
         kind for kind in case.invocation.param_kinds if kind in {"m", "im"}
     )
@@ -411,17 +416,34 @@ def _differential(case: ValueTestCasePlan) -> str:
             f"        let hm{position} = {to_mask}::<Hw>("
             f"{mask}u64 as <Hw as SimdVector>::ImaskType);"
         )
-        lines.append(
-            f"        let rm{position} = {to_mask}::<Ref>("
-            f"{mask}u64 as <Ref as SimdVector>::ImaskType);"
-        )
+        if reference:
+            lines.append(
+                f"        let rm{position} = {to_mask}::<Ref>("
+                f"{mask}u64 as <Ref as SimdVector>::ImaskType);"
+            )
     hw_args: list[str] = []
     ref_args: list[str] = []
     vector_index = 0
     mask_index = 0
     scalar_index = 0
+    if "ptr" in case.invocation.param_kinds:
+        # Two equal destinations. Every lane that the store does not cover must survive.
+        canary = rust_literal("90", case.type_tag)
+        buffer = f"[{case.base_spelling}; {2 * case.lanes}]"
+        lines.extend(
+            (
+                "        #[repr(C, align(64))]",
+                f"        struct Destination({buffer});",
+                f"        let mut hw_out = Destination([{canary}; {2 * case.lanes}]);",
+                f"        let mut ref_out = Destination([{canary}; {2 * case.lanes}]);",
+            )
+        )
     for kind in case.invocation.param_kinds:
-        if kind == "v":
+        if kind == "ptr":
+            offset = case.memory.buffer_offset if case.memory is not None else 0
+            hw_args.append(f"hw_out.0[{offset}..].as_mut_ptr()")
+            ref_args.append(f"ref_out.0[{offset}..].as_mut_ptr()")
+        elif kind == "v":
             hw_args.append(f"{from_array}::<Hw>(&hin{vector_index})")
             ref_args.append(f"r{vector_index}")
             vector_index += 1
@@ -436,8 +458,10 @@ def _differential(case: ValueTestCasePlan) -> str:
             mask_index += 1
         elif kind == "s":
             value = rust_literal(case.inputs.scalars[scalar_index], case.type_tag)
-            hw_args.append(value)
-            ref_args.append(value)
+            # The type picks the scalar overload; a bare literal would be ambiguous.
+            lines.append(f"        let s{scalar_index}: {case.base_spelling} = {value};")
+            hw_args.append(f"s{scalar_index}")
+            ref_args.append(f"s{scalar_index}")
             scalar_index += 1
         elif kind == "usize":
             value = case.inputs.scalars[scalar_index]
@@ -446,8 +470,55 @@ def _differential(case: ValueTestCasePlan) -> str:
             scalar_index += 1
         elif kind != "sImm":
             raise ValueError(f"unsupported differential argument kind {kind!r}")
-    hw_template_args = ["Hw", *case.invocation.generic_defaults]
-    ref_template_args = ["Ref", *case.invocation.generic_defaults]
+    return hw_args, ref_args
+
+
+def _hardware_checked_precondition(case: ValueTestCasePlan) -> str:
+    """Give a checked call one invalid operand on the hardware type itself."""
+
+    checked = case.checked_precondition
+    differential = case.differential
+    assert checked is not None and differential is not None
+    lines = [
+        "    #[test]",
+        f"    fn {case.function_name}() {{",
+        f"        type Hw = Simd<{case.base_spelling}, {rust_extension_tag(differential.hardware_extension)}>;",
+    ]
+    args, _ = _append_differential_arguments(lines, case, reference=False)
+    replace_invalid_argument(args, checked, vector="Hw")
+    template_args = ", ".join(
+        (
+            "Hw",
+            *case.invocation.generic_defaults,
+            *("_" for _ in range(case.invocation.inferred_type_args)),
+        )
+    )
+    lines.extend(
+        (
+            f"        let result = {rust_raw_identifier(case.call_name + '_checked')}"
+            f"::<{template_args}>({', '.join(args)});",
+            f"        assert!(matches!(result, Err({rust_precondition_error(checked.error)})), "
+            f'"{case.function_name}: expected {checked.error.value}");',
+            "    }",
+        )
+    )
+    return "\n".join(lines)
+
+
+def _differential(case: ValueTestCasePlan) -> str:
+    differential = case.differential
+    assert differential is not None
+    to_array = _required_name(differential.to_array_name, "to_array_name")
+    lines = [
+        "    #[test]",
+        f"    fn {case.function_name}() {{",
+        f"        type Hw = Simd<{case.base_spelling}, {rust_extension_tag(differential.hardware_extension)}>;",
+        f"        type Ref = Simd<{case.base_spelling}, Generic<{case.lanes}>>;",
+    ]
+    hw_args, ref_args = _append_differential_arguments(lines, case, reference=True)
+    template_values = (*case.invocation.axis_args, *case.invocation.generic_defaults)
+    hw_template_args = ["Hw", *template_values]
+    ref_template_args = ["Ref", *template_values]
     if case.invocation.immediate is not None:
         hw_template_args.insert(1, case.invocation.immediate)
         ref_template_args.insert(1, case.invocation.immediate)
@@ -463,7 +534,16 @@ def _differential(case: ValueTestCasePlan) -> str:
     )
     hw_call = public_call(case, hw_call)
     ref_call = public_call(case, ref_call)
-    if case.invocation.result_kind == "m":
+    if case.invocation.result_kind == "void":
+        lines.append(f"        {hw_call};")
+        lines.append(f"        {ref_call};")
+        lines.append(
+            f"        for i in 0..{2 * case.lanes} {{ "
+            "assert!(hw_out.0[i].lane_eq(ref_out.0[i]), "
+            f'"{case.function_name} lane {{}}: expected {{:?}}, got {{:?}}", '
+            "i, ref_out.0[i], hw_out.0[i]); }"
+        )
+    elif case.invocation.result_kind == "m":
         to_integral = _required_name(
             differential.to_integral_name,
             "to_integral_name",
@@ -475,9 +555,14 @@ def _differential(case: ValueTestCasePlan) -> str:
             "mask_bit(hw as u64, i), mask_bit(reference as u64, i), "
             f'"{case.function_name} lane {{}}", i); }}'
         )
+        lines.append(
+            f"        assert!(!mask_has_excess_bits(hw as u64, {case.lanes}), "
+            f'"{case.function_name}: mask {{:#x}} sets bits above the lane count", hw as u64);'
+        )
     elif case.invocation.result_kind == "s":
-        lines.append(f"        let hw: {case.base_spelling} = {hw_call};")
-        lines.append(f"        let reference: {case.base_spelling} = {ref_call};")
+        zero = plus_zero(case)
+        lines.append(f"        let hw: {case.base_spelling} = {hw_call}{zero};")
+        lines.append(f"        let reference: {case.base_spelling} = {ref_call}{zero};")
         lines.append(
             "        assert!(hw.lane_eq(reference), "
             f'"{case.function_name}: expected {{:?}}, got {{:?}}", '
@@ -509,6 +594,7 @@ def _required_name(name: str | None, field_name: str) -> str:
 __all__ = (
     "_convert",
     "_differential",
+    "_hardware_checked_precondition",
     "_extension_extract",
     "_extension_insert",
     "_fixed_extension_repr_cast",

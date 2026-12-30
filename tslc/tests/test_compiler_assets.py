@@ -71,6 +71,9 @@ CPP_CORE_RUNTIME_SYMBOLS = {
         "ptr_add_mut(",
         "ptr_add(",
         "idx_offset(",
+        "store_prefix(",
+        "load_unaligned(",
+        "store_unaligned(",
     ),
     "tsl_core_detail_scalar.hpp": (
         "base_type_dispatch_key",
@@ -123,6 +126,9 @@ RUST_CORE_RUNTIME_SYMBOLS = {
         "pub unsafe fn mem_alloc(",
         "pub unsafe fn mem_alloc_aligned(",
         "pub unsafe fn mem_free(",
+        "pub unsafe fn store_prefix<",
+        "pub unsafe fn load_unaligned<",
+        "pub unsafe fn store_unaligned<",
     ),
     "tsl_core_scalar.rs": (
         "pub(crate) unsafe trait ValidBitPattern",
@@ -145,6 +151,7 @@ RUST_CORE_RUNTIME_SYMBOLS = {
         "pub fn ctz<",
         "pub fn clz<",
         "pub fn compress_lane_indices(",
+        "pub fn imask_low_bits(",
         "pub fn imask_insert<",
         "pub fn imask_extract<",
     ),

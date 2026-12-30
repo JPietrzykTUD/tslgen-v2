@@ -17,7 +17,7 @@ class CppCompilerOption:
 
 
 _FEATURE_FLAG_COMPILER_IDS = ("GNU", "Clang", "AppleClang", "IntelLLVM")
-_WRAPPING_ARITHMETIC_COMPILER_IDS = ("GNU", "Clang", "AppleClang")
+_WRAPPING_ARITHMETIC_COMPILER_IDS = ("GNU", "Clang", "AppleClang", "IntelLLVM")
 _MSVC_COMPILER_IDS = ("MSVC",)
 
 

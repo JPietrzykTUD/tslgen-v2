@@ -268,9 +268,9 @@ def _assert_preserve_sign_returns_use_closed_branches(
 @pytest.mark.parametrize(
     ("profile", "extension", "type_tag", "signature", "expected_count"),
     [
-        ("sse2", "sse", "si8", "v:=(v,s)", 2),
-        ("avx2", "avx2", "si8", "v:=(v,s)", 2),
-        ("skylake", "avx512", "si8", "v:=(v,s)", 2),
+        ("sse2", "sse", "si8", "v:=(v,s)", 1),
+        ("avx2", "avx2", "si8", "v:=(v,s)", 1),
+        ("skylake", "avx512", "si8", "v:=(v,s)", 1),
         ("avx2", "avx2", "si8", "v:=(v,v)", 1),
         ("avx2", "avx2", "si16", "v:=(v,v)", 1),
         ("skylake", "avx512", "si8", "v:=(v,v)", 1),
@@ -499,10 +499,9 @@ def test_clang_vector_shift_left_uses_builtin_vector_operator(
     ).specialization
 
     assert cpp is not None
-    assert "::tsl::min<" in cpp.body_text
-    assert "__builtin_elementwise_min" not in cpp.body_text
-    assert "bits << safe_counts" in cpp.body_text
-    assert "valid ? shifted" in cpp.body_text
+    assert "bits << counts" in cpp.body_text
+    assert "min" not in cpp.body_text
+    assert " ? " not in cpp.body_text
     assert "for (" not in cpp.body_text
     assert "to_array" not in cpp.body_text
 
@@ -627,7 +626,7 @@ def test_rvv_immediate_shift_bound_encloses_normal_path(
         _assert_preserve_sign_returns_use_closed_branches(lowered.body_text, 2)
 
 
-def test_rvv_runtime_shift_right_closes_large_count_branch(
+def test_rvv_runtime_shift_right_only_branches_on_preserve_sign(
     catalog: Catalog,
     machine_profiles,
 ) -> None:
@@ -644,7 +643,8 @@ def test_rvv_runtime_shift_right_closes_large_count_branch(
     ).specialization
 
     assert cpp is not None
-    _assert_preserve_sign_returns_use_closed_branches(cpp.body_text, 2)
+    _assert_preserve_sign_returns_use_closed_branches(cpp.body_text, 1)
+    assert ">= 32" not in cpp.body_text
 
 
 def test_clang_vector_shift_right_uses_builtin_vector_operator(
@@ -664,8 +664,8 @@ def test_clang_vector_shift_right_uses_builtin_vector_operator(
     ).specialization
 
     assert cpp is not None
-    assert "::tsl::min<" in cpp.body_text
-    assert "__builtin_elementwise_min" not in cpp.body_text
-    assert "data >> safe_counts" in cpp.body_text
+    assert "data >> counts" in cpp.body_text
+    assert "min" not in cpp.body_text
+    assert " ? " not in cpp.body_text
     assert "for (" not in cpp.body_text
     assert "to_array" not in cpp.body_text

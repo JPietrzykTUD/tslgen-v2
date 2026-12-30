@@ -45,6 +45,8 @@ pub enum ImplementationState {
     @{precondition_error_variant_address_overflow},
     /// Source and target SIMD types have different logical lane counts.
     @{precondition_error_variant_lane_count_mismatch},
+    /// A shift count is negative or not smaller than the lane width.
+    @{precondition_error_variant_shift_count_out_of_range},
 }
 
 mod checked_integer_lane_sealed {
@@ -305,8 +307,9 @@ pub(crate) use scalar::{bit_cast, reinterpret_unchecked, ValidBitPattern};
 pub mod detail {
     pub mod helpers {
         pub use super::super::mask::{
-            clz, compress_lane_indices, ctz, imask_extract, imask_insert, popcount,
+            clz, compress_lane_indices, ctz, imask_extract, imask_insert, imask_low_bits, popcount,
         };
+        pub use super::super::memory::{load_unaligned, store_prefix, store_unaligned};
         pub use super::super::scalar::{
             arith_add, arith_div, arith_mul, arith_rem, arith_sub, lane_get_unchecked,
             lane_set_unchecked, saturating_cast_value, scalar_as_cast_value,

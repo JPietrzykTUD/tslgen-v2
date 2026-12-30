@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from tslc.catalog.preconditions import PreconditionErrorKind, PreconditionKind
-from tslc.value_tests.case_components import ValueTestInvalidPreconditionValue
+from tslc.catalog.preconditions import PreconditionKind
 from tslc.value_tests.literals import cpp_literal, cpp_literal_list
 from tslc.value_tests.model import ValueTestCasePlan
 from tslc.value_tests.render_cpp_helpers import (
     append_call_args as _append_call_args,
     append_runtime_vector_input as _append_runtime_vector_input,
+    plus_zero as _plus_zero,
+    replace_invalid_argument as _replace_invalid_argument,
     scalable_header as _scalable_header,
     scalable_mask_from_bits as _scalable_mask_from_bits,
     scalar_expected as _scalar_expected,
@@ -110,19 +111,8 @@ def _checked_precondition(case: ValueTestCasePlan) -> str:
         f"  using Vec = tsl::simd<{case.base_spelling}, tsl::generic<{case.lanes}>>;",
     ]
     args = _append_call_args(lines, case)
-    if checked.invalid_value is not ValueTestInvalidPreconditionValue.ACTIVE_DIVISOR_ZERO:
-        args[checked.parameter_index] = {
-            ValueTestInvalidPreconditionValue.LANE_COUNT: "Vec::lane_count()",
-            ValueTestInvalidPreconditionValue.SIZE_MAX: (
-                "std::numeric_limits<std::size_t>::max()"
-            ),
-        }[checked.invalid_value]
-    error = {
-        PreconditionErrorKind.INDEX_OUT_OF_BOUNDS: (
-            "tsl::precondition_error::index_out_of_bounds"
-        ),
-        PreconditionErrorKind.ZERO_DIVISOR: "tsl::precondition_error::zero_divisor",
-    }[checked.error]
+    _replace_invalid_argument(args, checked)
+    error = f"tsl::precondition_error::{checked.error.value}"
     lines.extend(
         (
             "  tsl::precondition_error error = tsl::precondition_error::none;",
@@ -180,25 +170,8 @@ def _scalable_checked_precondition(case: ValueTestCasePlan) -> str:
                 "scalable checked-precondition test does not support argument kind "
                 f"{kind!r}"
             )
-    if checked.invalid_value not in {
-        ValueTestInvalidPreconditionValue.ACTIVE_DIVISOR_ZERO,
-        ValueTestInvalidPreconditionValue.LANE_COUNT_MISMATCH,
-    }:
-        args[checked.parameter_index] = {
-            ValueTestInvalidPreconditionValue.LANE_COUNT: "Vec::lane_count()",
-            ValueTestInvalidPreconditionValue.SIZE_MAX: (
-                "std::numeric_limits<std::size_t>::max()"
-            ),
-        }[checked.invalid_value]
-    error = {
-        PreconditionErrorKind.INDEX_OUT_OF_BOUNDS: (
-            "tsl::precondition_error::index_out_of_bounds"
-        ),
-        PreconditionErrorKind.ZERO_DIVISOR: "tsl::precondition_error::zero_divisor",
-        PreconditionErrorKind.LANE_COUNT_MISMATCH: (
-            "tsl::precondition_error::lane_count_mismatch"
-        ),
-    }[checked.error]
+    _replace_invalid_argument(args, checked)
+    error = f"tsl::precondition_error::{checked.error.value}"
     type_args = (
         "Vec, ToVec"
         if checked.kind is PreconditionKind.EQUAL_LANE_COUNT
@@ -379,10 +352,12 @@ def _scalar_result(case: ValueTestCasePlan) -> str:
         template_args.append(case.index.value)
     result_type = _scalar_result_type(case)
     expected = _scalar_expected(case, result_type)
+    zero = _plus_zero(case)
     lines.append(
-        f"  auto result = tsl::{case.call_name}<{', '.join(template_args)}>({', '.join(args)});"
+        f"  auto result = tsl::{case.call_name}<{', '.join(template_args)}>"
+        f"({', '.join(args)}){zero};"
     )
-    lines.append(f"  {result_type} expected = {expected};")
+    lines.append(f"  {result_type} expected = {expected}{zero};")
     lines.append(
         f'  return tsl::test::check_scalar<{result_type}>("{case.case_name}", result, expected);'
     )
@@ -392,14 +367,19 @@ def _scalar_result(case: ValueTestCasePlan) -> str:
 
 def _scalable_scalar_result(case: ValueTestCasePlan) -> str:
     lines = _scalable_header(case)
-    vector = _append_runtime_vector_input(lines, case, 0)
-    index = case.inputs.scalars[0]
+    args = [_append_runtime_vector_input(lines, case, 0)]
+    if case.inputs.masks:
+        lines.append(
+            f"  typename Vec::mask_type mask = {_scalable_mask_from_bits(case, 0)};"
+        )
+        args.insert(0, "mask")
+    args.extend(f"static_cast<std::size_t>({index})" for index in case.inputs.scalars)
     expected = cpp_literal(case.expectation.values[0], case.type_tag)
+    zero = _plus_zero(case)
     lines.extend(
         [
-            f"  auto result = tsl::{case.call_name}<Vec>("
-            f"{vector}, static_cast<std::size_t>({index}));",
-            f"  {case.base_spelling} expected = {expected};",
+            f"  auto result = tsl::{case.call_name}<Vec>({', '.join(args)}){zero};",
+            f"  {case.base_spelling} expected = {expected}{zero};",
             f'  return tsl::test::check_scalar<{case.base_spelling}>('
             f'"{case.case_name}", result, expected);',
             "}",
@@ -473,14 +453,15 @@ def _lane_list(case: ValueTestCasePlan) -> str:
 def _reduction(case: ValueTestCasePlan) -> str:
     literals = cpp_literal_list(case.inputs.vectors[0], case.type_tag)
     expected = cpp_literal(case.expectation.values[0], case.type_tag)
+    zero = _plus_zero(case)
     lines = [
         f"int {case.function_name}() {{",
         f"  using Vec = tsl::simd<{case.base_spelling}, tsl::generic<{case.lanes}>>;",
         f"  static const {case.base_spelling} in0[{case.lanes}] = {{{literals}}};",
         "  typename Vec::register_type v;",
         f"  for (std::size_t i = 0; i < {case.lanes}; ++i) v[i] = in0[i];",
-        f"  {case.base_spelling} result = tsl::{case.call_name}<Vec>(v);",
-        f"  static const {case.base_spelling} expected = {expected};",
+        f"  {case.base_spelling} result = tsl::{case.call_name}<Vec>(v){zero};",
+        f"  static const {case.base_spelling} expected = {expected}{zero};",
         f'  return tsl::test::check_scalar<{case.base_spelling}>('
         f'"{case.case_name}", result, expected);',
         "}",

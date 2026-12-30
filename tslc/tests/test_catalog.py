@@ -654,7 +654,7 @@ def test_overload_registry_promoted_from_source(catalog: Catalog) -> None:
 
 
 def test_overload_annotations_preserve_corpus_inventory(catalog: Catalog) -> None:
-    assert len(catalog.primitives) == 185
+    assert len(catalog.primitives) == 187
     authored_sources = {primitive.source for primitive in catalog.primitives}
     assert None not in authored_sources
     assert len(authored_sources) == 173

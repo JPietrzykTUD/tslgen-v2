@@ -583,7 +583,8 @@ def test_ambiguous_register_shape_without_metadata_omits_latency(
     } == {
         (primitive, type_tag)
         for primitive in ("max", "min")
-        for type_tag in ("si64", "ui64", "f32")
+        # Floating-point lanes have one body, so there is no variant to compare.
+        for type_tag in ("si64", "ui64")
     }
     assert all(
         [scenario.kind for scenario in candidate_set.scenarios] == ["throughput"]
@@ -624,12 +625,17 @@ def test_integral_mask_variants_get_resolved_density_scenarios(
         "cpp", "avx2"
     )
     assert profile is not None
-    assert {candidate_set.key.type_tag for candidate_set in profile.candidate_sets} == {
+    # Dependencies of the generated library may bring candidate sets of their own.
+    candidate_sets = [
+        candidate_set
+        for candidate_set in profile.candidate_sets
+        if candidate_set.key.primitive_name == "to_mask"
+    ]
+    assert {candidate_set.key.type_tag for candidate_set in candidate_sets} == {
         "si32",
         "ui32",
     }
-    for candidate_set in profile.candidate_sets:
-        assert candidate_set.key.primitive_name == "to_mask"
+    for candidate_set in candidate_sets:
         assert all(
             isinstance(scenario, BenchmarkMaskDensityScenario)
             for scenario in candidate_set.scenarios
@@ -652,6 +658,7 @@ def test_integral_mask_variants_get_resolved_density_scenarios(
     assert {
         scenario["family"]
         for candidate_set in manifest["candidate_sets"]
+        if candidate_set["key"]["primitive"] == "to_mask"
         for scenario in candidate_set["scenarios"]
     } == {"mask_density"}
     source = artifacts["cpp/bench/tsl_variant_bench_avx2.cpp"]
@@ -1836,10 +1843,12 @@ def test_neon_benchmark_cross_compiles_and_runs_functionally_under_qemu(
     )
     assert records
     assert {record["profile"] for record in records} == {"neon"}
-    assert {record["candidate"] for record in records} == {
-        "default",
-        "generic_fallback",
-    }
+    # Functions that the algorithms need may bring candidates of their own.
+    assert {
+        record["candidate"]
+        for record in records
+        if record["stable_id"].startswith("neon_div_")
+    } == {"default", "generic_fallback"}
 
     policy_build = tmp_path / "policy_build"
     rejected = _run(

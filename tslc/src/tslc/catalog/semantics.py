@@ -71,6 +71,7 @@ class OperandRole(StrEnum):
     MEMORY_SOURCE = "memory_source"
     PASS_THROUGH = "pass_through"
     PRIMARY = "primary"
+    RETURNED = "returned"
     SCALE = "scale"
     SECONDARY = "secondary"
     VALUE = "value"
@@ -251,6 +252,12 @@ COMPARE_EQUAL_REQUIREMENT = PrimitiveProviderRequirement(
     ("v", "v"),
     (OperandRole.PRIMARY, OperandRole.SECONDARY),
 )
+COMPARE_LESS_REQUIREMENT = PrimitiveProviderRequirement(
+    PrimitiveOperation.COMPARE_LESS,
+    "m",
+    ("v", "v"),
+    (OperandRole.PRIMARY, OperandRole.SECONDARY),
+)
 MASK_AND_REQUIREMENT = PrimitiveProviderRequirement(
     PrimitiveOperation.MASK_AND,
     "m",
@@ -286,6 +293,12 @@ VECTOR_ZERO_REQUIREMENT = PrimitiveProviderRequirement(
     "v",
     (),
     (),
+)
+VECTOR_SPLAT_REQUIREMENT = PrimitiveProviderRequirement(
+    PrimitiveOperation.VECTOR_SPLAT,
+    "v",
+    ("s",),
+    (OperandRole.VALUE,),
 )
 VECTOR_FROM_ARRAY_REQUIREMENT = PrimitiveProviderRequirement(
     PrimitiveOperation.VECTOR_FROM_ARRAY,
@@ -395,6 +408,9 @@ OPERAND_ROLE_DESCRIPTIONS: Mapping[OperandRole, str] = MappingProxyType(
         OperandRole.MEMORY_SOURCE: "The memory source read by the operation.",
         OperandRole.PASS_THROUGH: "The value preserved where a control mask is inactive.",
         OperandRole.PRIMARY: "The primary logical value and natural method receiver.",
+        OperandRole.RETURNED: (
+            "The operand whose lane is the result where floating rules return an operand."
+        ),
         OperandRole.SCALE: "The compile-time byte scale applied to indexed addresses.",
         OperandRole.SECONDARY: "The second logical value operand.",
         OperandRole.VALUE: "A scalar or vector value inserted or stored by the operation.",
@@ -412,6 +428,7 @@ def operand_role_values() -> tuple[str, ...]:
 
 __all__ = (
     "COMPARE_EQUAL_REQUIREMENT",
+    "COMPARE_LESS_REQUIREMENT",
     "COMPACTED_VECTOR_STORE_REQUIREMENT",
     "CONTIGUOUS_MASKED_VECTOR_STORE_REQUIREMENT",
     "CONTIGUOUS_VECTOR_LOAD_REQUIREMENT",
@@ -433,6 +450,7 @@ __all__ = (
     "ResolvedPrimitiveProvider",
     "RUNTIME_LANE_EXTRACT_REQUIREMENT",
     "VECTOR_FROM_ARRAY_REQUIREMENT",
+    "VECTOR_SPLAT_REQUIREMENT",
     "VECTOR_TO_ARRAY_REQUIREMENT",
     "VECTOR_ZERO_REQUIREMENT",
     "operand_role_values",

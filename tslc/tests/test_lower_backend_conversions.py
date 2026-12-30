@@ -80,12 +80,12 @@ def test_clang_same_width_cast_uses_builtin_convertvector(
             catalog,
             machine_profiles["avx2"],
             "cast",
-            ("f32",),
+            ("si32",),
             backend_id="cpp",
         )
         .selected
         if selected.extension.name == "clang_v256"
-        and selected.to_target == "si32"
+        and selected.to_target == "f32"
     )
 
     cpp = Lowerer().lower(
@@ -96,6 +96,38 @@ def test_clang_same_width_cast_uses_builtin_convertvector(
     assert "__builtin_convertvector(data," in cpp.body_text
     assert "to_array" not in cpp.body_text
     assert "from_array" not in cpp.body_text
+
+
+@pytest.mark.parametrize("profile", ["avx2", "rvv"])
+@pytest.mark.parametrize(
+    ("source_type", "target_type"), [("f32", "si32"), ("f64", "ui64")]
+)
+def test_clang_float_to_integer_cast_avoids_undefined_builtin(
+    catalog: Catalog,
+    machine_profiles,
+    profile: str,
+    source_type: str,
+    target_type: str,
+) -> None:
+    slot = next(
+        selected
+        for selected in Selector()
+        .select_profile(
+            catalog, machine_profiles[profile], "cast", (source_type,), backend_id="cpp"
+        )
+        .selected
+        if selected.extension.name == "clang_v256" and selected.to_target == target_type
+    )
+
+    cpp = Lowerer().lower(
+        slot, catalog, create_backend_dialect(catalog, "cpp")
+    ).specialization
+
+    assert cpp is not None
+    # __builtin_convertvector is undefined for NaN and values outside the integer range.
+    assert "__builtin_convertvector" not in cpp.body_text
+    if profile == "rvv":
+        assert "scalar_as_cast" in cpp.body_text
 
 
 @pytest.mark.parametrize(

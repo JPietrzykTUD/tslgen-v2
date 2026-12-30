@@ -362,6 +362,28 @@ def test_generic_vector_dependency_without_derived_bound_fails_closed(
     assert "missing that primitive" in lowered.diagnostics[0].message
 
 
+def test_checked_failure_value_adds_a_result_vector_bound(
+    catalog: Catalog,
+    machine_profiles,
+) -> None:
+    selected = next(
+        item
+        for item in Selector()
+        .select_profile(catalog, machine_profiles["rvv"], "convert_lanes", ("f32",))
+        .selected
+        if item.extension.name == "rvv"
+        and item.simd_type_base_bindings[0].base_tag == "si32"
+    )
+    specialization = Lowerer().lower(
+        selected, catalog, create_backend_dialect(catalog, "cpp")
+    ).specialization
+
+    assert specialization is not None
+    assert "set_zero<ToVec>" not in specialization.body_text
+    # The checked wrapper returns a zeroed ToVec, which the body itself never builds.
+    assert specialization.type_params[0].bounds == ("load", "set_zero")
+
+
 def test_scalar_lzc_and_cast_are_direct_scalar_operations(
     catalog: Catalog,
     machine_profiles,

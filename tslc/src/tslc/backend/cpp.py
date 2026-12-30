@@ -40,11 +40,14 @@ from tslc.backend.signature_types import CPP_SIGNATURE_TYPES
 from tslc.catalog.preconditions import PreconditionErrorKind, PreconditionKind
 from tslc.catalog.semantics import (
     COMPARE_EQUAL_REQUIREMENT,
+    COMPARE_LESS_REQUIREMENT,
     MASK_ALL_FALSE_REQUIREMENT,
     MASK_AND_REQUIREMENT,
     MASK_POPULATION_COUNT_REQUIREMENT,
     MASK_SET_LANE_REQUIREMENT,
     RUNTIME_LANE_EXTRACT_REQUIREMENT,
+    VECTOR_SPLAT_REQUIREMENT,
+    VECTOR_TO_ARRAY_REQUIREMENT,
     VECTOR_ZERO_REQUIREMENT,
     PrimitiveProviderRequirement,
 )
@@ -144,6 +147,67 @@ def _cpp_provider_name(
     return name
 
 
+def _cpp_shift_count_condition(
+    condition: CheckedConditionPlan,
+    plan: CppCheckedApiPlan,
+) -> str:
+    """Check a scalar or per-lane count; both share one overloaded wrapper.
+
+    A fixed vector applies the scalar rule to every lane. A scalable vector has no array
+    form, so it compares all lanes at once."""
+
+    count = condition.parameter_name
+    lines = [
+        "    bool in_range = true;",
+        "    if constexpr (decltype(::tsl::detail::is_scalar_argument<Vec>("
+        f"{count}, 0))::value) {{",
+        "        in_range = ::tsl::detail::scalar_shift_count_in_range<Vec>("
+        f"{count});",
+    ]
+    to_array = condition.provider_name(VECTOR_TO_ARRAY_REQUIREMENT)
+    if to_array is not None:
+        lines.extend(
+            (
+                "    } else if constexpr (Vec::has_static_lane_count_v) {",
+                f"        auto const counts = ::tsl::{to_array}<Vec>({count});",
+                "        for (std::size_t lane = 0; lane < Vec::lane_count(); ++lane) {",
+                "            in_range &= ::tsl::detail::scalar_shift_count_in_range<Vec>("
+                "counts[lane]);",
+                "        }",
+            )
+        )
+    if condition.provider_name(COMPARE_LESS_REQUIREMENT) is not None:
+        splat = _cpp_provider_name(condition, VECTOR_SPLAT_REQUIREMENT)
+        zero = _cpp_provider_name(condition, VECTOR_ZERO_REQUIREMENT)
+        less = _cpp_provider_name(condition, COMPARE_LESS_REQUIREMENT)
+        population = _cpp_provider_name(condition, MASK_POPULATION_COUNT_REQUIREMENT)
+        lines.extend(
+            (
+                "    } else {",
+                f"        auto const below_width = ::tsl::{less}<Vec>({count}, "
+                f"::tsl::{splat}<Vec>(",
+                "            static_cast<typename Vec::base_type>("
+                "8 * sizeof(typename Vec::base_type))));",
+                f"        in_range = ::tsl::{population}<Vec>(below_width) == "
+                "Vec::lane_count();",
+                "        if constexpr (std::is_signed_v<typename Vec::base_type>) {",
+                f"            auto const negative = ::tsl::{less}<Vec>({count}, "
+                f"::tsl::{zero}<Vec>());",
+                f"            in_range &= ::tsl::{population}<Vec>(negative) == 0;",
+                "        }",
+            )
+        )
+    lines.extend(
+        (
+            "    }",
+            "    if (!in_range) {",
+            _cpp_checked_failure(condition, plan, indent="        "),
+            "    }",
+        )
+    )
+    return "\n".join(lines)
+
+
 def _cpp_checked_condition(
     condition: CheckedConditionPlan,
     plan: CppCheckedApiPlan,
@@ -163,6 +227,8 @@ def _cpp_checked_condition(
             f"{_cpp_checked_failure(condition, plan, indent='        ')}\n"
             "    }"
         )
+    if condition.kind is PreconditionKind.SHIFT_COUNT_IN_RANGE:
+        return _cpp_shift_count_condition(condition, plan)
     if condition.kind is not PreconditionKind.ACTIVE_DIVISOR_NONZERO:
         if condition.kind is PreconditionKind.CONTIGUOUS_MEMORY_EXTENT:
             if (
@@ -1605,24 +1671,21 @@ def _implementation_state_query(
         variant_states = "".join(
             f"        if constexpr ({selector}::value == "
             f"detail::variants::{variant_enum_name(primitive_name)}::{name}) {{\n"
-            f"            return detail::primitives::{_impl_name(primitive_name, name)}"
-            f"<{', '.join(impl_args)}>::implementation_state;\n"
+            f"            return {_state_or_unknown(primitive_name, impl_args, name)};\n"
             "        }\n"
             for name in variants
         )
         value_body = (
             "    static constexpr implementation_state selected_value() {\n"
             f"{variant_states}"
-            f"        return detail::primitives::{_impl_name(primitive_name)}"
-            f"<{', '.join(impl_args)}>::implementation_state;\n"
+            f"        return {_state_or_unknown(primitive_name, impl_args)};\n"
             "    }\n"
             "    static constexpr implementation_state value = selected_value();\n"
         )
     else:
         value_body = (
             "    static constexpr implementation_state value = "
-            f"detail::primitives::{_impl_name(primitive_name)}"
-            f"<{', '.join(impl_args)}>::implementation_state;\n"
+            f"{_state_or_unknown(primitive_name, impl_args)};\n"
         )
     query = (
         f"template <{', '.join(params)}>\n"
@@ -1636,8 +1699,7 @@ def _implementation_state_query(
         f"template <{', '.join(params)}>\n"
         f"struct implementation_state_of<{', '.join(query_args)}> {{\n"
         "    static constexpr implementation_state value = "
-        f"detail::primitives::{_impl_name(primitive_name)}"
-        f"<{', '.join(impl_args)}>::implementation_state;\n"
+        f"{_state_or_unknown(primitive_name, impl_args)};\n"
         "};"
     )
     overload_params = (*params, *(f"class {name}" for name in selector_params))
@@ -1649,6 +1711,16 @@ def _implementation_state_query(
         "};"
     )
     return default_query + "\n\n" + overload_query
+
+
+def _state_or_unknown(
+    primitive_name: str, impl_args: list[str], variant_name: str | None = None
+) -> str:
+    implementation = _impl_name(primitive_name, variant_name)
+    return (
+        "detail::state_or_unknown_v<"
+        f"detail::primitives::{implementation}<{', '.join(impl_args)}>>"
+    )
 
 
 def _group_implementation_state(

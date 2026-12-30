@@ -357,7 +357,7 @@ prim<im:=m> to_integral(mask):
           tsil """
             let<type>(UVec, vector::as_base(scalar::ui8));
             var<const_infer>(unsigned_mask, call<primitive=reinterpret[Vec, UVec]>(mask));
-            var<const_infer>(bits, call<primitive=shift_right[UVec, false]>(unsigned_mask, 7));
+            var<const_infer>(bits, call<primitive=shift_right[UVec, false], discharge[shift_count_in_range]>(unsigned_mask, 7));
             var<const_infer>(weights8, intrin<vcreate_u8>(cast<static>(scalar::ui64, 0x8040201008040201)));
             var<const_infer>(weighted, call<primitive=mul[UVec]>(bits, intrin<vcombine_u8>(weights8, weights8)));
             var<const_infer>(low, cast<static>(vector::imask, intrin<vaddv_u8>(intrin<vget_low_u8>(weighted))));
@@ -374,7 +374,7 @@ prim<im:=m> to_integral(mask):
           tsil """
             let<type>(UVec, vector::as_base(scalar::ui16));
             var<const_infer>(unsigned_mask, call<primitive=reinterpret[Vec, UVec]>(mask));
-            var<const_infer>(bits, call<primitive=shift_right[UVec, false]>(unsigned_mask, 15));
+            var<const_infer>(bits, call<primitive=shift_right[UVec, false], discharge[shift_count_in_range]>(unsigned_mask, 15));
             var<const_infer>(weights, intrin<vcombine_u16>(
               intrin<vcreate_u16>(cast<static>(scalar::ui64, 0x0008000400020001)),
               intrin<vcreate_u16>(cast<static>(scalar::ui64, 0x0080004000200010))
@@ -391,7 +391,7 @@ prim<im:=m> to_integral(mask):
           tsil """
             let<type>(UVec, vector::as_base(scalar::ui32));
             var<const_infer>(unsigned_mask, call<primitive=reinterpret[Vec, UVec]>(mask));
-            var<const_infer>(bits, call<primitive=shift_right[UVec, false]>(unsigned_mask, 31));
+            var<const_infer>(bits, call<primitive=shift_right[UVec, false], discharge[shift_count_in_range]>(unsigned_mask, 31));
             var<const_infer>(weights, intrin<vcombine_u32>(
               intrin<vcreate_u32>(cast<static>(scalar::ui64, 0x0000000200000001)),
               intrin<vcreate_u32>(cast<static>(scalar::ui64, 0x0000000800000004))
@@ -408,7 +408,7 @@ prim<im:=m> to_integral(mask):
           tsil """
             let<type>(UVec, vector::as_base(scalar::ui64));
             var<const_infer>(unsigned_mask, call<primitive=reinterpret[Vec, UVec]>(mask));
-            var<const_infer>(bits, call<primitive=shift_right[UVec, false]>(unsigned_mask, 63));
+            var<const_infer>(bits, call<primitive=shift_right[UVec, false], discharge[shift_count_in_range]>(unsigned_mask, 63));
             var<const_infer>(low, cast<static>(vector::imask, call<primitive=extract_value[UVec, 0]>(bits)));
             var<const_infer>(high, cast<static>(vector::imask, call<primitive=extract_value[UVec, 1]>(bits)));
             complete(cast<static>(vector::imask, low | (high << 1)));

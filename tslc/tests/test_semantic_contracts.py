@@ -21,6 +21,7 @@ from tslc.catalog.conversion import (
     NumericConversionMode,
 )
 from tslc.catalog.conversion_promotion import KNOWN_CONVERSION_FIELDS
+from tslc.catalog.floating_promotion import KNOWN_FLOATING_RULES_FIELDS
 from tslc.catalog.memory import MemoryAccess, MemoryAddressing
 from tslc.catalog.memory_promotion import KNOWN_MEMORY_FIELDS
 from tslc.catalog.model import Catalog
@@ -123,6 +124,7 @@ def test_semantic_authoring_descriptors_cover_every_validated_closed_field() -> 
         ("memory", KNOWN_MEMORY_FIELDS),
         ("conversion", KNOWN_CONVERSION_FIELDS),
         ("shift", KNOWN_SHIFT_FIELDS),
+        ("floating_rules", KNOWN_FLOATING_RULES_FIELDS),
     ):
         validated_paths.update(("primitive", contract, name) for name in fields)
 
@@ -574,6 +576,37 @@ def test_same_name_wrapping_shift_family_rejects_different_count_vocabularies() 
     )
 
     assert diagnostic.related
+
+
+def _shift_overload(count_kind: str, *, checked: bool) -> str:
+    return (
+        f"prim<v:=(v,{count_kind})> shift(data, count):\n"
+        "  operation shift_left\n"
+        "  operand_roles:\n"
+        "    count count\n"
+        "    primary data\n"
+        + ("  preconditions [shift_count_in_range]\n" if checked else "")
+    )
+
+
+@pytest.mark.parametrize("immediate_first", (False, True))
+def test_same_name_shift_family_exempts_only_the_compile_time_count(
+    immediate_first: bool,
+) -> None:
+    def precondition_mismatches(*overloads: str) -> int:
+        ordered = overloads if immediate_first else overloads[::-1]
+        return sum(
+            item.code == "TSL-CATALOG-INCONSISTENT-OPERATION-FAMILY"
+            and "precondition contract" in item.message
+            for item in _all_diagnostics("".join(ordered))
+        )
+
+    immediate = _shift_overload("sImm", checked=False)
+    scalar = _shift_overload("s", checked=True)
+
+    assert precondition_mismatches(immediate, scalar, _shift_overload("v", checked=True)) == 0
+    # A runtime overload that forgets the condition is still an error.
+    assert precondition_mismatches(immediate, scalar, _shift_overload("v", checked=False)) == 1
 
 
 def test_same_name_family_rejects_different_portability_contracts() -> None:

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from tslc.catalog.arithmetic import ArithmeticContract
 from tslc.catalog.conversion import PrimitiveConversionContract
+from tslc.catalog.floating import PrimitiveFloatingRules
 from tslc.catalog.memory import MemoryAlignment, PrimitiveMemoryContract
 from tslc.catalog.overloads import ResolvedPrimitiveOverload
 from tslc.catalog.preconditions import PrimitivePrecondition
@@ -42,6 +43,7 @@ class LoweredPrimitiveSemantics:
     memory_alignment: LoweredMemoryAlignment | None = None
     conversion: PrimitiveConversionContract | None = None
     shift: PrimitiveShiftContract | None = None
+    floating_rules: PrimitiveFloatingRules | None = None
 
 
 __all__ = ("LoweredMemoryAlignment", "LoweredPrimitiveSemantics")

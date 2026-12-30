@@ -35,6 +35,7 @@ _ROLE_KINDS: dict[OperandRole, frozenset[str]] = {
     OperandRole.MEMORY_SOURCE: frozenset({"cptr", "cptr+"}),
     OperandRole.PASS_THROUGH: frozenset({"v"}),
     OperandRole.PRIMARY: _VECTOR_VALUES,
+    OperandRole.RETURNED: frozenset({"v"}),
     OperandRole.SCALE: frozenset({"sImm"}),
     OperandRole.SECONDARY: _VECTOR_VALUES,
     OperandRole.VALUE: frozenset({"s", "s[]", "v", "im", "usize"}),
@@ -427,7 +428,7 @@ def build_semantic_contract(
 
     start_diagnostics = len(diagnostics)
     bindings = (
-        _operand_bindings(declaration, role_fields[0].field, diagnostics)
+        operand_bindings(declaration, role_fields[0].field, diagnostics)
         if role_fields
         else ()
     )
@@ -517,11 +518,13 @@ def build_semantic_contract(
     )
 
 
-def _operand_bindings(
+def operand_bindings(
     declaration: ParsedPrimitiveDeclaration,
     field: ParsedTslField,
     diagnostics: list[Diagnostic],
 ) -> tuple[OperandBinding, ...]:
+    """Resolve one ``operand_roles`` block to the declared parameters it names."""
+
     members = children(field)
     _duplicate_members(
         declaration,
@@ -614,4 +617,4 @@ def _operand_bindings(
     return tuple(bindings)
 
 
-__all__ = ("build_semantic_contract",)
+__all__ = ("build_semantic_contract", "operand_bindings")
