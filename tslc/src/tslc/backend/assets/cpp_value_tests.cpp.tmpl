@@ -9,6 +9,12 @@
 #include <string>
 #include <vector>
 
+// Intel's compiler optimizes by default and takes over an hour for this many test functions.
+// Library templates are defined outside this file and stay optimized.
+#if defined(__INTEL_LLVM_COMPILER)
+#pragma clang optimize off
+#endif
+
 namespace {
 
 @{body}

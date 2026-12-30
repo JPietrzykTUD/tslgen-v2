@@ -425,7 +425,7 @@ def test_representative_project_shape_is_byte_stable(
         backends=["cpp", "rust"],
     )
     expected = {
-        "cpp/CMakeLists.txt": "04d75f6a6cbd5fd3981acdc3ae1400aec9ee20581ee54bb56066d7c5dfd6738e",
+        "cpp/CMakeLists.txt": "f096373317dac48c61f2a4bc183e5a360cccb50dc74c403e7e11fc530eb8738c",
         "cpp/docs/input/tsl_api_docs.hpp": "3b7898a9e436f5325651d31f71447662d9504af61bbf1fe66e0fb793fc117d5c",
         "cpp/include/tsl.hpp": "fdebd390b5777e6806b13f994ec33e3289bbf163cd91f9a3a6b183bbbc5ae5cb",
         "cpp/include/tsl_algorithm_detail_aggregate.hpp": "97520ffd902fbf7408cfe97de238b03dc3bb4ff4fa181f5d2a3d6623fdb91be8",
@@ -631,6 +631,10 @@ def test_clang_vector_overlay_is_split_guarded_and_uses_hardware_facade(
     ) in cmake
     assert (
         "target_compile_options(tsl_smoke PRIVATE $<$<CXX_COMPILER_ID:GNU>:-O1>)"
+    ) in cmake
+    assert (
+        "target_compile_options(tsl_values PRIVATE "
+        "$<$<CXX_COMPILER_ID:GNU,Clang,AppleClang,IntelLLVM>:-fwrapv>)"
     ) in cmake
     assert (
         "target_compile_options(tsl_consumer PRIVATE "

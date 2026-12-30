@@ -436,6 +436,11 @@ def test_reductions_run_on_hardware_types(
         for artifact in result.artifacts.artifacts
         if artifact.logical_path == "cpp/tests/values_avx2.cpp"
     )
+    # Intel's compiler optimizes by default and does not finish these files in CI's time.
+    prologue = values.split("\nnamespace {\n", 1)[0]
+    assert (
+        "#if defined(__INTEL_LLVM_COMPILER)\n#pragma clang optimize off\n#endif" in prologue
+    )
     sum_fuzz = values.split("int fuzz_diff_avx2_hadd_f32()", 1)[1].split("\nint ", 1)[0]
     assert "tsl::test::fuzz_exact_summand<float>(rng)" in sum_fuzz
     assert "fuzz_next<float>" not in sum_fuzz
