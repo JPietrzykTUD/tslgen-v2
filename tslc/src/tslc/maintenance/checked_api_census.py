@@ -114,7 +114,7 @@ def canonical_baseline_path(context: RepoContext) -> Path:
 
 
 def canonical_report_path(context: RepoContext) -> Path:
-    return context.root / "research" / "tsl-v1-checked-api-census.md"
+    return context.root / "docs" / "evidence" / "tsl-v1-checked-api-census.md"
 
 
 def build_census(context: RepoContext) -> Census:
@@ -697,7 +697,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--report",
         default=None,
-        help="Markdown report path (default: research/tsl-v1-checked-api-census.md)",
+        help="Markdown report path (default: docs/evidence/tsl-v1-checked-api-census.md)",
     )
     parser.add_argument(
         "--update",

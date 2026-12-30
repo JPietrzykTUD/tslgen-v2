@@ -7,7 +7,7 @@ Status: final Slice 13 measurement; informational and non-gating
 ## Scope and method
 
 The repository-local, non-networked measurement script is
-[`supplementary/benchmarks/measure_support_compile_cost.py`](../supplementary/benchmarks/measure_support_compile_cost.py).
+[`supplementary/benchmarks/measure_support_compile_cost.py`](../../supplementary/benchmarks/measure_support_compile_cost.py).
 It compares the frozen Slice 0 scalar/AVX2 project with a freshly
 generated scalar/AVX2 project. Baseline and candidate clean builds are
 interleaved; every C++ object and Cargo target directory is removed
@@ -131,7 +131,7 @@ at the recorded baseline revision, then run:
 ```bash
 python supplementary/benchmarks/measure_support_compile_cost.py \
   --baseline-root ./tslctmp/support-file-baseline-snapshot/generated \
-  --markdown-output research/tsl-v1-support-file-compile-cost.md
+  --markdown-output docs/evidence/tsl-v1-support-file-compile-cost.md
 ```
 
 The complete per-repetition JSON remains under

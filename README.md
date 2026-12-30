@@ -87,7 +87,7 @@ overlay.
 - Repository charter: [CHARTER.md](CHARTER.md)
 - Compiler charter: [tslc/CHARTER.md](tslc/CHARTER.md)
 - Architecture narrative: [tslc/DESCRIPTION.md](tslc/DESCRIPTION.md)
-- Support-file compile-cost evidence: [research/tsl-v1-support-file-compile-cost.md](research/tsl-v1-support-file-compile-cost.md)
+- Support-file compile-cost evidence: [docs/evidence/tsl-v1-support-file-compile-cost.md](docs/evidence/tsl-v1-support-file-compile-cost.md)
 - Active planning guide: [PLANS.md](PLANS.md)
 - Repository instructions: [AGENTS.md](AGENTS.md)
 - Claude Code import bridge: [CLAUDE.md](CLAUDE.md)

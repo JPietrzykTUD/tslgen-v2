@@ -6,7 +6,7 @@ Branch: `tsl-v1-release`
 
 ## Overview
 
-This session moved TSL from an initial funding and product investigation to a
+This session moved TSL from an initial product investigation to a
 locally release-ready v1.0.0 candidate with an explicit checked-API contract,
 complete declared C++ SVE/RVV coverage, a frozen stable Rust surface, exact
 support evidence, editor support, deterministic release packaging, and
@@ -33,61 +33,10 @@ authorized or justified: native SVE evidence, native RVV evidence against the
 packaged RVV artifact, and the remote release-candidate run remain release
 gates.
 
-## 1. Funding research and proposal drafts
-
-The session began by becoming familiar with the TSL source corpus and the
-`tslc` compiler, then examining public DFG and EU funding routes for research
-that extends the existing CHORYS work on RISC-V integration through TSL.
-
-Separate proposal directories were created:
-
-- [`research/proposals/dfg/`](research/proposals/dfg/README.md)
-- [`research/proposals/eu/`](research/proposals/eu/README.md)
-
-The DFG drafts cover:
-
-- a kernel-evidence observatory through a KoFI-coordinated Research Grant and
-  Research Software Infrastructures route;
-- a high-risk, long-horizon one-bit database direction under the Koselleck
-  programme; and
-- a Research Grant proposal on vector-length-independent query execution.
-
-The EU drafts cover:
-
-- an EIC proof-of-market route for CHORYS-derived RVV readiness;
-- an ERC proposal on the portability frontier;
-- a Horizon Europe Cluster 4 data call;
-- an MSCA Doctoral Network on vector-length-agnostic execution; and
-- an MSCA Postdoctoral Fellowship on portable vector-length-independent
-  execution.
-
-Each proposal explains the tender fit, the research question, the relationship
-to TSL and CHORYS, the expected foreground, and the double-funding boundary.
-The shortlist files also record eligibility questions, deadlines known at the
-time of research, and source links that must be revalidated before submission.
-
-### Showcase experiments
-
-Every proposal contains a concrete `Showcase experiment` section. These are
-falsifiable microbenchmarks rather than generic dissemination demonstrations.
-They specify:
-
-- a real workload or kernel;
-- scalar, compiler-autovectorized, hand-written ISA, and/or TSL variants;
-- target machines and vector-length variants where relevant;
-- correctness, throughput, latency, code-size, compilation, and portability
-  measurements; and
-- a decision rule that can show either that TSL provides leverage or that the
-  proposed abstraction does not pay for itself.
-
-The EU proposals explicitly build on the existing CHORYS/TSL/RISC-V baseline
-while requiring new research results and experiments. They do not describe
-the already-funded integration work as new foreground.
-
 ## 2. Generated API and documentation audit
 
 The four requested product surfaces were audited in
-[`research/tsl-v1-generated-api-docs-audit.md`](research/tsl-v1-generated-api-docs-audit.md):
+[`docs/evidence/tsl-v1-generated-api-docs-audit.md`](docs/evidence/tsl-v1-generated-api-docs-audit.md):
 
 1. generated C++ API quality;
 2. generated Rust API quality;
@@ -109,10 +58,10 @@ documentation and tools one source of truth.
 
 The design and implementation record is in:
 
-- [`research/tsl-v1-checked-api-refactor-plan.md`](research/tsl-v1-checked-api-refactor-plan.md)
-- [`research/tsl-v1-checked-api-post-implementation-review.md`](research/tsl-v1-checked-api-post-implementation-review.md)
-- [`research/tsl-v1-checked-api-release-evidence.md`](research/tsl-v1-checked-api-release-evidence.md)
-- [`research/tsl-v1-checked-api-census.md`](research/tsl-v1-checked-api-census.md)
+- [`docs/evidence/tsl-v1-checked-api-refactor-plan.md`](docs/evidence/tsl-v1-checked-api-refactor-plan.md)
+- [`docs/evidence/tsl-v1-checked-api-post-implementation-review.md`](docs/evidence/tsl-v1-checked-api-post-implementation-review.md)
+- [`docs/evidence/tsl-v1-checked-api-release-evidence.md`](docs/evidence/tsl-v1-checked-api-release-evidence.md)
+- [`docs/evidence/tsl-v1-checked-api-census.md`](docs/evidence/tsl-v1-checked-api-census.md)
 
 ### Product rule
 
@@ -555,9 +504,7 @@ modified, staged, or committed by this work.
 The most useful handoff documents are:
 
 - [`todo/v1-0.md`](todo/v1-0.md) — authoritative release progress and gates;
-- [`research/tsl-v1-generated-api-docs-audit.md`](research/tsl-v1-generated-api-docs-audit.md) — four-surface quality audit;
-- [`research/tsl-v1-checked-api-refactor-plan.md`](research/tsl-v1-checked-api-refactor-plan.md) — checked-API decision record and slice plan;
-- [`research/tsl-v1-checked-api-post-implementation-review.md`](research/tsl-v1-checked-api-post-implementation-review.md) — architectural review;
-- [`research/tsl-v1-checked-api-release-evidence.md`](research/tsl-v1-checked-api-release-evidence.md) — detailed verification evidence;
-- [`research/proposals/dfg/`](research/proposals/dfg/README.md) — DFG opportunity shortlist and drafts; and
-- [`research/proposals/eu/`](research/proposals/eu/README.md) — EU opportunity shortlist and drafts.
+- [`docs/evidence/tsl-v1-generated-api-docs-audit.md`](docs/evidence/tsl-v1-generated-api-docs-audit.md) — four-surface quality audit;
+- [`docs/evidence/tsl-v1-checked-api-refactor-plan.md`](docs/evidence/tsl-v1-checked-api-refactor-plan.md) — checked-API decision record and slice plan;
+- [`docs/evidence/tsl-v1-checked-api-post-implementation-review.md`](docs/evidence/tsl-v1-checked-api-post-implementation-review.md) — architectural review;
+- [`docs/evidence/tsl-v1-checked-api-release-evidence.md`](docs/evidence/tsl-v1-checked-api-release-evidence.md) — detailed verification evidence.

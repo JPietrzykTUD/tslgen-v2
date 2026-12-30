@@ -594,17 +594,17 @@ slice that validates and consumes each condition. A provenance condition may
 remain documentation-only when no backend signature can discharge it.
 
 This separation is necessary because the current
-[`ImplementationSafety`](../tslc/src/tslc/catalog/model.py#L149) is
+[`ImplementationSafety`](../../tslc/src/tslc/catalog/model.py#L149) is
 implementation-local and its reasons are free-form labels such as `intrinsic`,
 `raw_pointer`, and `raw_memory`. It does not model every public invalid-call
 domain: runtime lane access has a prose precondition in
-[`array.tsl`](../tsldata/primitives/load_store/array.tsl#L791) while its
+[`array.tsl`](../../tsldata/primitives/load_store/array.tsl#L791) while its
 implementations currently say `caller_unsafe false`. Conversely, intrinsic use
 alone does not imply that a public checked companion is useful.
 
 The Rust facade currently derives bounds checks by recognizing typed operation
 identities in
-[`rust_api_comprehensive.py`](../tslc/src/tslc/backend/rust_api_comprehensive.py#L295).
+[`rust_api_comprehensive.py`](../../tslc/src/tslc/backend/rust_api_comprehensive.py#L295).
 That proves the required facts already exist in part, but the public precondition
 should be promoted once and shared rather than remaining a Rust-only policy.
 Existing `ImplementationSafety` remains a conservative eligibility constraint;

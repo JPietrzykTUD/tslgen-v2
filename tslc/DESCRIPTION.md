@@ -868,7 +868,7 @@ generates a fixed scalar/AVX2 project, then compares frozen generated roots by
 invoking GCC, Clang, the declared Rust MSRV, and current stable directly. It
 records preprocessing volume, compiler-reported token records, and interleaved
 clean-build wall/CPU samples without interpreting target text. The durable
-[Slice 0/final report](../research/tsl-v1-support-file-compile-cost.md) is
+[Slice 0/final report](../docs/evidence/tsl-v1-support-file-compile-cost.md) is
 informational until a stable runner and noise band exist; it does not alter
 backend admission, artifact layout, or the public packaging contract.
 

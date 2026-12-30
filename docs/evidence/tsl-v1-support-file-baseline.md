@@ -11,7 +11,7 @@ The final same-host comparison and reproducible method are recorded in the
 ## Compatibility authority
 
 The reviewed compatibility authority is
-[`coverage/tsl-v1-public-api.json`](../coverage/tsl-v1-public-api.json), whose
+[`coverage/tsl-v1-public-api.json`](../../coverage/tsl-v1-public-api.json), whose
 current schema is version 4. It contains 8,001 exact C++ declaration records
 (7,275 stable) and 7,194 exact Rust declaration records (6,978 stable). This
 supersedes historical references to the earlier schema-v3 baseline without

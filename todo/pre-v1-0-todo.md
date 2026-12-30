@@ -805,7 +805,7 @@ TODO:
 
 Structural realization facts only matter if they correlate with real portability/performance cliffs.
 
-Use the `research/realization-aware-selection-src` pilot as the first experiment.
+Use the existing pilot as the first experiment.
 
 Core hypothesis:
 

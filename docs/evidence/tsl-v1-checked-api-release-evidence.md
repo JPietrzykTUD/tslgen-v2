@@ -102,9 +102,9 @@ not publishable package inputs.
 ## Mechanism showcase
 
 The maintained consumers are
-[`checked_api_showcase.cpp`](../supplementary/benchmarks/checked_api_showcase.cpp)
+[`checked_api_showcase.cpp`](../../supplementary/benchmarks/checked_api_showcase.cpp)
 and
-[`checked_api_showcase.rs`](../supplementary/benchmarks/checked_api_showcase.rs).
+[`checked_api_showcase.rs`](../../supplementary/benchmarks/checked_api_showcase.rs).
 They benchmark runtime lane extraction, signed `i32` division, and aligned
 contiguous load. Each runs a handwritten/raw path, the unsuffixed TSL path, a
 checked valid path, and a checked failure path. Inputs pass through a compiler
