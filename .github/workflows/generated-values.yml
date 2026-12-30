@@ -422,6 +422,75 @@ jobs:
             --no-format \
             --output-root ./tslctmp/gcc13
 
+  generated-arm-native:
+    name: Generated values on ARM hardware
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    needs:
+      - scope
+    if: needs.scope.outputs.generated_profiles == 'true'
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            tslc/pyproject.toml
+
+      - name: Install compiler dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install --no-deps -e ./tslc
+
+      - name: Require SVE with 128 bits
+        run: |
+          lscpu
+          mkdir -p tslctmp
+          cat > tslctmp/vector_length.cpp <<'CPP'
+          #include <cstdio>
+          int main() {
+              unsigned long bytes;
+              __asm__ volatile("rdvl %0, #1" : "=r"(bytes));
+              std::printf("%lu\n", bytes * 8);
+          }
+          CPP
+          g++-14 -march=armv8.2-a+sve tslctmp/vector_length.cpp -o tslctmp/vector_length
+          bits="$(tslctmp/vector_length)"
+          echo "SVE vector length: ${bits} bits"
+          if [[ "${bits}" != 128 ]]; then
+            echo "::error::this runner has SVE vectors of ${bits} bits; test the matching sve<bits> profile"
+            exit 1
+          fi
+
+      - name: Build and run the NEON and SVE tests on this processor
+        run: |
+          bash .github/scripts/run_with_log.sh \
+            tslctmp/ci-logs/arm-native/value-tests.log \
+            ./dev.sh test \
+              --backends cpp \
+              --profiles neon,sve,sve128 \
+              --native-run \
+              --compiler cpp=g++-14 \
+              --fuzz \
+              --no-format \
+              --output-root ./tslctmp/arm-native
+
+      - name: Upload ARM hardware logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ci-logs-arm-native
+          path: tslctmp/ci-logs/arm-native
+          if-no-files-found: ignore
+          retention-days: 14
+
   generated-rust-release-quality:
     name: Generated Rust quality (${{ matrix.toolchain.label }}, ${{ matrix.profile_shard.name }})
     runs-on: ubuntu-latest
@@ -684,6 +753,7 @@ jobs:
       - generated-clang-overlay
       - generated-clang-quality
       - generated-gcc13-quality
+      - generated-arm-native
       - generated-msvc-quality
       - generated-rust-release-quality
       - generated-scalable-showcase
@@ -703,6 +773,7 @@ jobs:
             generated-value-tests "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['generated-value-tests'].result }}" \
             generated-clang-quality "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['generated-clang-quality'].result }}" \
             generated-gcc13-quality "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['generated-gcc13-quality'].result }}" \
+            generated-arm-native "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['generated-arm-native'].result }}" \
             generated-msvc-quality "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['generated-msvc-quality'].result }}" \
             generated-rust-release-quality "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['generated-rust-release-quality'].result }}" \
             generated-scalable-showcase "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['generated-scalable-showcase'].result }}" \

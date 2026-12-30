@@ -1,6 +1,6 @@
 # Backlog: test runs on real SVE and RISC-V hardware
 
-Status: SVE part approved, planned for rc.4. The RISC-V trial on the board passed for all seven builds.
+Status: the CI job for SVE is written for rc.4 and not run yet. The RISC-V trial on the board passed for all seven builds.
 
 **Need:** 1.0.0 is not published without one record of a passed test run on real SVE and one on real RISC-V hardware
 (`docs/releasing-tsl-v1.md`). A record names the exact release files, so it can only be made with the final ones. It
@@ -44,6 +44,7 @@ the emulator before. No test failed.
 ## Steps
 
 1. RISC-V: build here, run on the board (no compiler is installed there).
-2. SVE: let TSL's test command run programs directly on an ARM machine and not only in the emulator, then add a CI job on
-   GitHub's ARM runner. First print its processor and vector length.
+2. SVE: done in code, waits for its first run on GitHub. `./dev.sh test --native-run` runs the test programs directly. The
+   CI job "Generated values on ARM hardware" uses it for `neon`, `sve` and `sve128`. It first prints the processor, and
+   stops if the vector length is not 128 bits.
 3. Before 1.0.0: repeat both with the final release files and write the records.

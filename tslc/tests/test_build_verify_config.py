@@ -1526,6 +1526,65 @@ def test_cpp_runner_variants_execute_one_built_binary_for_every_vector_length(
     assert [record["vector_bits"] for record in runner_records] == [128, 256, 512]
 
 
+def test_a_native_run_uses_neither_the_emulator_nor_the_cross_compiler(
+    tmp_path: Path,
+) -> None:
+    project = VerifyProject(
+        backends=(
+            VerifyBackend(
+                backend_id="cpp",
+                root_path="cpp",
+                profiles=(
+                    VerifyProfile(
+                        profile_name="sve",
+                        file_stem="sve",
+                        family="aarch64",
+                        target="aarch64-linux-gnu",
+                        cmake_system_name="Linux",
+                        cmake_system_processor="aarch64",
+                        runner=VerifyRunner(
+                            kind="qemu-aarch64",
+                            name="vl128",
+                            profile="max,sve128=on,sve256=off",
+                            vector_bits=128,
+                            variants=(
+                                VerifyRunnerVariant("vl256", "max,sve256=on", vector_bits=256),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        )
+    )
+    seen: list[BuildCommand] = []
+
+    def runner(command: BuildCommand) -> BuildCommandResult:
+        seen.append(command)
+        return BuildCommandResult(command=command, returncode=0)
+
+    report = verify_generated_project(
+        tmp_path,
+        project.for_this_machine(),
+        runner,
+        config=_config(
+            cpp_compiler="c++", run_value_tests=True, qemu_aarch64_path=sys.executable
+        ),
+    )
+
+    assert report.diagnostics == ()
+    assert report.skipped == ()
+    configure = next(command for command in seen if command.step == "configure")
+    assert not any(
+        argument.startswith(
+            ("-DCMAKE_SYSTEM_", "-DCMAKE_CROSSCOMPILING", "-DTSL_TEST_LAUNCHER")
+        )
+        for argument in configure.argv
+    )
+    (test,) = (command for command in seen if command.step == "test")
+    assert test.argv[0] == "ctest"
+    assert test.runner_kind is None and test.runner_variant is None
+
+
 def test_cpp_qemu_value_tests_fall_back_to_clang_target_when_cross_gpp_missing(
     tmp_path: Path,
     monkeypatch,

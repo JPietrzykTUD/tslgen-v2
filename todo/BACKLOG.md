@@ -22,7 +22,7 @@ The order was agreed on 29 December 2026. The rule behind it: what changes users
 | Item | Note |
 | --- | --- |
 | `to_integral` gives a number, new `store_lane_bits`, and a type for the bits of a mask | Changes public types. `store_lane_bits` should take a span, so that it can have a `_checked` version, which the mask functions lack today. Findings 1 and 2 in [the findings for rc.3](tsl-rc3-findings.md) |
-| [Tests on real ARM hardware](native-hardware-runs.md) with SVE | Run test programs directly and not only in the emulator, then a CI job on GitHub's ARM machine |
+| [Tests on real ARM hardware](native-hardware-runs.md) with SVE | The CI job is written. Watch its first run on GitHub, because nobody has checked yet that the processor there has SVE with 128 bits |
 | A second form of the headers without comments | They take 6 to 8 seconds to compile. Measure first whether comments matter. Finding 7 in [the findings for rc.3](tsl-rc3-findings.md) |
 | Less memory for generating the documentation reference | A GitHub runner has 16 GB. The generator needs 10.6 GB for all 54 profile builds and `rustfmt` 10.2 GB for the combined Rust crate, where one file has 415 MB. Together they ran out of memory before rc.3, so formatting is now a step of its own. Split that file, or generate the two languages one after the other |
 | Smaller documentation package | In rc.3 it unpacks to 2.1 GB (rc.2: 1.0 GB). One page, the source view of the combined Rust crate, has 1.95 GB (rc.2: 0.85 GB), because that file is now really formatted: 16.4 million lines instead of 0.6 million. It is also on the website, where GitHub allows 1 GB in total. Leave the source view of this file out |

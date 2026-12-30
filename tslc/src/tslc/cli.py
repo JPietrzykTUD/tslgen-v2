@@ -282,6 +282,12 @@ def _generation_parser(
         help="value-test runner path; repeat for multiple runner kinds",
     )
     parser.add_argument(
+        "--native-run",
+        action="store_true",
+        help="build with the native compiler and run the tests on this machine, without "
+        "an emulator; the machine needs the features of every tested profile",
+    )
+    parser.add_argument(
         "--coverage", action="store_true", help="print a behavior-coverage report"
     )
     parser.add_argument(
@@ -361,6 +367,7 @@ def _generation_command_settings(
             split_csv(args.verify_profiles) if args.verify_profiles is not None else None
         ),
         fuzz=args.fuzz,
+        native_run=args.native_run,
         coverage=args.coverage,
         value_test_warnings=args.value_test_warnings,
         format_artifacts=args.format,

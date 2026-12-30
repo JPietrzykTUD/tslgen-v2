@@ -48,6 +48,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--linker", action="append", default=[], metavar="BACKEND=EXECUTABLE")
     parser.add_argument("--runner", action="append", default=[], metavar="KIND=EXECUTABLE")
     parser.add_argument("--run", action="store_true", help="require selected profiles to be runnable")
+    parser.add_argument(
+        "--native-run",
+        action="store_true",
+        help="probe a run on this machine with the native compiler and without an emulator",
+    )
     parser.add_argument("--format", choices=("text", "json"), default="text")
     parser.add_argument("--work-root", default=None, help="compiler-preflight scratch root")
     args = parser.parse_args(argv)
@@ -66,6 +71,7 @@ def main(argv: list[str] | None = None) -> int:
         runner_paths=settings.runner_paths,
         tool_paths=settings.tool_paths,
         run_value_tests=args.run,
+        native_run=args.native_run,
     )
     if args.format == "json":
         print(json.dumps(report, indent=2, sort_keys=True))
@@ -164,6 +170,7 @@ def diagnose(
     tool_paths: Mapping[str, str] | None = None,
     runner: BuildCommandRunner = run_subprocess_build_command,
     run_value_tests: bool = False,
+    native_run: bool = False,
 ) -> dict[str, Any]:
     checked = check_catalog(sources, backends=backends)
     diagnostics = [f"{item.code}: {item.message}" for item in checked.diagnostics]
@@ -208,6 +215,10 @@ def diagnose(
             )
             is not None
         )
+        if native_run:
+            verify_profiles = tuple(
+                profile.for_this_machine() for profile in verify_profiles
+            )
         backend = VerifyBackend(
             backend_id=capability.backend_id,
             root_path=capability.root_path,

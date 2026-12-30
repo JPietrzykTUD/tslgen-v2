@@ -59,6 +59,7 @@ class GenerationCommandSettings:
     tool_paths: Mapping[str, str]
     render_config: ProjectRenderConfig = DEFAULT_PROJECT_RENDER_CONFIG
     verify_profiles: tuple[str, ...] | None = None
+    native_run: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -185,7 +186,9 @@ def run_generation_command(
         ) and result.rendered is not None:
             if settings.run_value_tests:
                 runners = _configured_runner_labels(settings.runner_paths)
-                if runners:
+                if settings.native_run:
+                    print("building and running generated value tests on this machine")
+                elif runners:
                     print(
                         "building and running generated value tests through "
                         + ", ".join(runners)
@@ -202,6 +205,8 @@ def run_generation_command(
                     print(f"[error] --verify-profiles: {error}", file=sys.stderr)
                     write_summary_once()
                     return 1
+            if settings.native_run:
+                verify_project = verify_project.for_this_machine()
             verify_report = pipeline.verify(
                 settings.output_root,
                 verify_project,

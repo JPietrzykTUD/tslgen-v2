@@ -108,6 +108,19 @@ class VerifyProfile:
     runner: VerifyRunner | None = None
     compile_failures: tuple[VerifyCompileFailure, ...] = ()
 
+    def for_this_machine(self) -> VerifyProfile:
+        """The profile built by the native compiler and run without an emulator."""
+
+        return replace(
+            self,
+            native_without_runner=True,
+            runner=None,
+            target=None,
+            linker=None,
+            cmake_system_name=None,
+            cmake_system_processor=None,
+        )
+
 
 @dataclass(frozen=True, slots=True)
 class VerifyBackend:
@@ -141,6 +154,22 @@ class VerifyProject:
                         profile
                         for profile in backend.profiles
                         if profile.profile_name in wanted
+                    ),
+                )
+                for backend in self.backends
+            ),
+        )
+
+    def for_this_machine(self) -> VerifyProject:
+        """The same project run by this machine, whatever its profiles normally run on."""
+
+        return replace(
+            self,
+            backends=tuple(
+                replace(
+                    backend,
+                    profiles=tuple(
+                        profile.for_this_machine() for profile in backend.profiles
                     ),
                 )
                 for backend in self.backends
