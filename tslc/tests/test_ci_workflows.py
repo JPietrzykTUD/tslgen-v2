@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 import subprocess
 
@@ -31,6 +32,48 @@ def test_generated_workflows_reuse_content_addressed_images() -> None:
         assert "needs.scope.outputs.ci_image" in workflow
         assert 'reuse-existing: "true"' in workflow
         assert "-tslc-ci:${GITHUB_SHA}" not in workflow
+
+
+def test_image_downloads_go_through_the_script_that_repeats_them() -> None:
+    for path in sorted(Path(".github/workflows").glob("*.yml")):
+        assert "docker pull" not in path.read_text(encoding="utf-8"), path
+
+
+def test_image_download_is_repeated_until_it_works_or_gives_up(tmp_path: Path) -> None:
+    calls = tmp_path / "calls"
+    docker = tmp_path / "docker"
+
+    def pull(failures: int) -> subprocess.CompletedProcess[str]:
+        calls.write_text("", encoding="utf-8")
+        docker.write_text(
+            "#!/usr/bin/env bash\n"
+            f'echo "$*" >> "{calls}"\n'
+            f'(( $(wc -l < "{calls}") > {failures} ))\n',
+            encoding="utf-8",
+        )
+        docker.chmod(0o755)
+        return subprocess.run(
+            ["bash", ".github/scripts/pull_ci_image.sh", "example/image:tag"],
+            env={
+                **os.environ,
+                "PATH": f"{tmp_path}:{os.environ['PATH']}",
+                "TSLC_PULL_WAIT_SECONDS": "0",
+            },
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    assert pull(failures=0).returncode == 0
+    assert calls.read_text(encoding="utf-8") == "pull example/image:tag\n"
+
+    assert pull(failures=2).returncode == 0
+    assert len(calls.read_text(encoding="utf-8").splitlines()) == 3
+
+    gave_up = pull(failures=9)
+    assert gave_up.returncode == 1
+    assert "failed 4 times" in gave_up.stderr
+    assert len(calls.read_text(encoding="utf-8").splitlines()) == 4
 
 
 def test_generated_package_runs_reference_and_bundle_work_in_parallel() -> None:

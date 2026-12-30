@@ -137,7 +137,7 @@ jobs:
         run: |
           bash .github/scripts/run_with_log.sh \
             "tslctmp/ci-logs/generated-values-${{ matrix.profile_shard.name }}/docker-pull.log" \
-            docker pull "${TSLC_CI_IMAGE}"
+            bash .github/scripts/pull_ci_image.sh "${TSLC_CI_IMAGE}"
 
       - name: Run generated value-test shard
         run: |
@@ -229,7 +229,7 @@ jobs:
         run: |
           bash .github/scripts/run_with_log.sh \
             "tslctmp/ci-logs/generated-clang-overlay/docker-pull.log" \
-            docker pull "${TSLC_CI_IMAGE}"
+            bash .github/scripts/pull_ci_image.sh "${TSLC_CI_IMAGE}"
 
       - name: Verify generated Clang overlay toolchain
         run: |
@@ -359,7 +359,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Pull CI image
-        run: docker pull "${TSLC_CI_IMAGE}"
+        run: bash .github/scripts/pull_ci_image.sh "${TSLC_CI_IMAGE}"
 
       - name: Compile normal-include consumers with strict Clang warnings
         run: |
@@ -453,7 +453,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Pull CI image
-        run: docker pull "${TSLC_CI_IMAGE}"
+        run: bash .github/scripts/pull_ci_image.sh "${TSLC_CI_IMAGE}"
 
       - name: Build, test, lint, document, and package the stable Rust surface
         run: |
@@ -514,7 +514,7 @@ jobs:
         run: |
           bash .github/scripts/run_with_log.sh \
             "tslctmp/ci-logs/scalable-showcase/docker-pull.log" \
-            docker pull "${TSLC_CI_IMAGE}"
+            bash .github/scripts/pull_ci_image.sh "${TSLC_CI_IMAGE}"
 
       - name: Run SVE and RVV generated consumers
         run: |
@@ -567,7 +567,7 @@ jobs:
         run: |
           bash .github/scripts/run_with_log.sh \
             "tslctmp/ci-logs/generated-benchmarks/docker-pull.log" \
-            docker pull "${TSLC_CI_IMAGE}"
+            bash .github/scripts/pull_ci_image.sh "${TSLC_CI_IMAGE}"
 
       - name: Build and execute generated benchmark paths
         run: |
@@ -632,7 +632,7 @@ jobs:
         run: |
           bash .github/scripts/run_with_log.sh \
             "tslctmp/ci-logs/generated-api-contracts/docker-pull.log" \
-            docker pull "${TSLC_CI_IMAGE}"
+            bash .github/scripts/pull_ci_image.sh "${TSLC_CI_IMAGE}"
 
       - name: Build and execute the API contract tests
         run: |

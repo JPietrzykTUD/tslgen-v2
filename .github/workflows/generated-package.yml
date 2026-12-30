@@ -84,7 +84,7 @@ jobs:
         run: |
           bash .github/scripts/run_with_log.sh \
             "tslctmp/ci-logs/generated-reference/docker-pull.log" \
-            docker pull "${TSLC_CI_IMAGE}"
+            bash .github/scripts/pull_ci_image.sh "${TSLC_CI_IMAGE}"
 
       - name: Generate full documentation and validation reference
         run: |
@@ -169,7 +169,7 @@ jobs:
         run: |
           bash .github/scripts/run_with_log.sh \
             "tslctmp/ci-logs/generated-package/docker-pull.log" \
-            docker pull "${TSLC_CI_IMAGE}"
+            bash .github/scripts/pull_ci_image.sh "${TSLC_CI_IMAGE}"
 
       - name: Generate deployment-oriented release bundles
         run: |
@@ -289,7 +289,7 @@ jobs:
         run: |
           bash .github/scripts/run_with_log.sh \
             "tslctmp/ci-logs/docs/docker-pull.log" \
-            docker pull "${TSLC_CI_IMAGE}"
+            bash .github/scripts/pull_ci_image.sh "${TSLC_CI_IMAGE}"
 
       - name: Build generated documentation
         run: |
