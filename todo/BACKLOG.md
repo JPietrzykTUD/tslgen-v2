@@ -30,7 +30,7 @@ Nothing at the moment.
 | [Tests on real ARM hardware](native-hardware-runs.md) with SVE | Run test programs directly and not only in the emulator, then a CI job on GitHub's ARM machine |
 | A second form of the headers without comments | They take 6 to 8 seconds to compile. Measure first whether comments matter. Finding 7 in [the findings for rc.3](tsl-rc3-findings.md) |
 | Split the longest CI job (all Rust versions of the library together) | It takes 1 hour 41 minutes on our machine and decides how long a full run on GitHub takes; the other jobs run side by side |
-| Less memory for generating the release packages | One process holds all 54 profile builds: more than 11 GB, a GitHub runner has 16. rc.3 logs the real number. Only if that is close to the limit |
+| Less memory for generating the documentation reference | A GitHub runner has 16 GB. The generator needs 10.6 GB for all 54 profile builds and `rustfmt` 10.2 GB for the combined Rust crate, where one file has 415 MB. Together they ran out of memory before rc.3, so formatting is now a step of its own. Split that file, or generate the two languages one after the other |
 | Say in the user guide that `native` is no safe replacement for a missing `fixed<N>`, and explain `generic<N>`, which has N lanes in every build | A user's fallback read 16 bytes past a 16-byte array on RISC-V with 256 bits |
 | Say clearly in the user guide that a build with a fixed vector length needs a processor with exactly that length, and consider a check at program start | On the RISC-V board, `rvv1024m1` on a 256-bit core gave wrong values and then crashed. The guide does not warn |
 

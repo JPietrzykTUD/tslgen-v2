@@ -332,7 +332,12 @@ def test_package_and_docs_generate_contract_owned_reference_and_bundles() -> Non
     )
     assert "python -m tslc release contract --format json" in helper
     assert helper.count("./dev.sh generate") == 1
-    assert "peak memory of the generator" in helper
+    generate, formatting = helper.split("\nformat_output=", 1)
+    assert '"$report_peak_memory" generator ./dev.sh generate' in generate
+    assert "--no-format" in generate
+    assert "format_generated" in formatting
+    assert "refresh_artifact_manifest" in formatting
+    assert '"$report_peak_memory" formatters' in formatting
     assert '--backend-profiles "cpp=$cpp_profiles"' in helper
     assert '--backend-profiles "rust=$rust_profiles"' in helper
     assert '--profiles "$all_profiles"' in helper
