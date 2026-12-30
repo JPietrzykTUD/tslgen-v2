@@ -284,6 +284,16 @@ def test_named_stream_suffix_resolves_per_extension(catalog: Catalog) -> None:
     assert ev.evaluate('intrin::suffix("stream")', _ctx(catalog, "sse", "si32")) == TextValue("si128")
 
 
+def test_suffix_of_a_vector_uses_that_vectors_extension(catalog: Catalog) -> None:
+    ev = QueryEvaluator()
+    context = _ctx(catalog, "rvv256m1", "ui16")
+
+    assert ev.evaluate("intrin::suffix", context) == TextValue("u16m1")
+    assert ev.evaluate(
+        "intrin::suffix(vector::as_extension(rvv128mf2))", context
+    ) == TextValue("u16mf2")
+
+
 def test_query_evaluator_returns_source_identities_for_type_and_vector_terms(catalog: Catalog) -> None:
     ev = QueryEvaluator()
     ctx = LoweringSession(

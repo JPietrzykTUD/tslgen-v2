@@ -206,6 +206,7 @@ def concrete_target_candidates(
                 target
                 for target in targets
                 if (candidate := catalog.extensions.get(target)) is not None
+                and catalog.extension_offers_type(candidate, type_tag)
                 and (
                     profile is None
                     or candidate.active_when.is_satisfied_by(

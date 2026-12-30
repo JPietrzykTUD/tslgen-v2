@@ -18,7 +18,8 @@ from tslc.lower._query_model import (
     query_argument,
     query_function,
 )
-from tslc.lower.context import LoweringSession
+from tslc.lower._query_vector import catalog_extension
+from tslc.lower.context import LoweringSession, VectorValue
 
 
 class BaseInQuery:
@@ -148,12 +149,16 @@ class IntrinPrefixQuery:
 
 
 class IntrinSuffixQuery:
-    """``intrin::suffix(x)`` -> the composed intrinsic suffix fragment."""
+    """``intrin::suffix(x)`` -> the composed intrinsic suffix fragment.
+
+    A type keeps the selected extension; a vector brings its own, so a body that reads one
+    register width and writes another can name both.
+    """
 
     head = "intrin::suffix"
     descriptor = query_function(
         "text",
-        arguments=(query_argument("type", "text"),),
+        arguments=(query_argument("type", "text", "vector"),),
         min_arguments=0,
     )
 
@@ -172,6 +177,12 @@ class IntrinSuffixQuery:
             fragment = context.env.extension.intrinsic_composition.suffix_by_type.get(
                 arg.type_tag
             )
+            return TextValue(fragment) if fragment is not None else None
+        if isinstance(arg, VectorValue):
+            extension = catalog_extension(arg.extension_isa, context)
+            if extension is None:
+                return None
+            fragment = extension.intrinsic_composition.suffix_by_type.get(arg.base_tag)
             return TextValue(fragment) if fragment is not None else None
         if isinstance(arg, TextValue):
             key = f"intrinsic_suffix_{arg.as_text()}_{context.env.extension.name}"
