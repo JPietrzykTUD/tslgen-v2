@@ -33,6 +33,9 @@ The trial added the compile mode `rvv_vlen256_lmulf2` to the machine profile `rv
 - The same for 1,024 bits: `rvv512mf2` in `rvv1024m1`. The builds with register groups (`rvv512m2`, `rvv1024m4`) can
   follow when somebody needs them.
 
+The user's program [tsl-rc3-fixed16.cpp](tsl-rc3-fixed16.cpp) prints the widths of a build and compares 16 bytes at the
+end of a page. After this change it must list 16 for `uint8` on `rvv256m1`. Run with `native`, it still has to crash.
+
 ## What stays open
 
 - 64-bit types have no half register on RISC-V, so `fixed<2>` stays missing.
