@@ -8,12 +8,12 @@ Status: no high-severity API or documentation finding remains
 
 Related material:
 
-- [TSL v1 user guide](../docs/tsl-v1-user-guide.md)
-- [exact generated support contract](../docs/tsl-v1-support.md)
-- [pre-v1 migration guide](../docs/migrating-to-tsl-v1.md)
+- [TSL v1 user guide](../tsl-v1-user-guide.md)
+- [exact generated support contract](../tsl-v1-support.md)
+- [pre-v1 migration guide](../migrating-to-tsl-v1.md)
 - [checked-API design review](tsl-v1-checked-api-post-implementation-review.md)
-- [C++ quality evidence](../supplementary/release/tsl-v1-cpp-consumer-quality.md)
-- [Rust quality evidence](../supplementary/release/tsl-v1-rust-quality.md)
+- [C++ quality evidence](../../supplementary/release/tsl-v1-cpp-consumer-quality.md)
+- [Rust quality evidence](../../supplementary/release/tsl-v1-rust-quality.md)
 
 ## Executive verdict
 
@@ -322,7 +322,7 @@ Slice 12 additionally reruns the focused release-contract, Rust facade,
 documentation, declaration-manifest, generated quality, doctest, C++ documented
 example, corpus, type-checking, and full Python gates after the documentation
 changes. The committed slice records the final command results in
-[`todo/v1-0.md`](../todo/v1-0.md).
+[`todo/v1-0.md`](../../todo/v1-0.md).
 
 ## Recommendation
 

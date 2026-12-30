@@ -306,7 +306,6 @@ def _is_unclassified(path: str) -> bool:
         "docs/",
         "editors/vscode-tsl/",
         "examples/",
-        "research/",
         "supplementary/buildsystem/",
         "supplementary/ci/",
         "supplementary/docs/",

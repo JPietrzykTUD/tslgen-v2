@@ -28,23 +28,23 @@ full-header warning debt or unsupported-platform work from the broader v1 audit.
 
 ### R-01 — High, fixed: transitive callee preconditions have typed dispositions
 
-Before Slice 9, [`CallDependency`](../tslc/src/tslc/lower/dependencies.py#L38)
+Before Slice 9, [`CallDependency`](../../tslc/src/tslc/lower/dependencies.py#L38)
 recorded the callee, mask policy, source vector, and optional target vector, but
 not an applicable catastrophic callee condition, the caller condition that
 forwarded it, or an implementation-author assertion that discharged it.
 
 The old call lowerer recorded that edge and locally framed a caller-unsafe Rust
 call in `unsafe` at
-[`calls.py`](../tslc/src/tslc/lower/region_handlers/calls.py#L118). Dependency
+[`calls.py`](../../tslc/src/tslc/lower/region_handlers/calls.py#L118). Dependency
 closure then propagated an internal `unsafe_callee` reason, but deliberately
 did not make every caller publicly unsafe, at
-[`_pipeline_closure.py`](../tslc/src/tslc/_pipeline_closure.py#L480). That is the
+[`_pipeline_closure.py`](../../tslc/src/tslc/_pipeline_closure.py#L480). That is the
 right behavior for compiler-sized local arrays and sanitized operands, but the
 compiler could not distinguish those sound abstractions from an accidentally
 lost caller obligation.
 
 The direct checked-memory admission guard was intentionally conservative in
-[`checked_api.py`](../tslc/src/tslc/backend/checked_api.py#L468), but had admitted
+[`checked_api.py`](../../tslc/src/tslc/backend/checked_api.py#L468), but had admitted
 the compiler-derived internal `unsafe_callee` framing label so existing sound
 masked/composed wrappers would not be deleted. That label was not a transitive
 proof.
@@ -69,7 +69,7 @@ arithmetic semantics, precondition descriptors, error spellings, algorithm
 contracts, and stable root identities. It also says explicitly that selected
 per-profile safety and exact emitted declarations are outside its identity level
 in
-[`public_api_baseline.py`](../tslc/src/tslc/maintenance/public_api_baseline.py#L298).
+[`public_api_baseline.py`](../../tslc/src/tslc/maintenance/public_api_baseline.py#L298).
 
 Consequently, before Slice 10 a renderer could change `noexcept`,
 `[[nodiscard]]`, `unsafe`,
@@ -120,11 +120,11 @@ operation.
 
 The source contract now requires `memory.indexed_lanes`, with the closed
 `vector` and `index_vector` meanings owned by
-[`catalog/memory.py`](../tslc/src/tslc/catalog/memory.py#L39). Promotion requires
+[`catalog/memory.py`](../../tslc/src/tslc/catalog/memory.py#L39). Promotion requires
 the field exactly for indexed memory and reports source-located errors in
-[`memory_promotion.py`](../tslc/src/tslc/catalog/memory_promotion.py#L32).
+[`memory_promotion.py`](../../tslc/src/tslc/catalog/memory_promotion.py#L32).
 Normal gather/scatter declarations select `vector`, while
-[`gather_narrow_partial`](../tsldata/primitives/load_store/rnd_access.tsl#L627)
+[`gather_narrow_partial`](../../tsldata/primitives/load_store/rnd_access.tsl#L627)
 selects `index_vector`.
 
 C++ and Rust checks now validate the appropriate lane-count relation before
@@ -140,10 +140,10 @@ a misaligned range through its supposedly checked API.
 
 Both source declarations now carry `compacted_memory_extent` and
 `selected_memory_alignment`, for example
-[`pack_expand.tsl`](../tsldata/primitives/load_store/pack_expand.tsl#L1). The
+[`pack_expand.tsl`](../../tsldata/primitives/load_store/pack_expand.tsl#L1). The
 descriptor explicitly states that alignment applies only when the operation
 accesses at least one element in
-[`preconditions.py`](../tslc/src/tslc/catalog/preconditions.py#L227). C++ and
+[`preconditions.py`](../../tslc/src/tslc/catalog/preconditions.py#L227). C++ and
 Rust guards skip alignment for an all-inactive mask and otherwise validate
 vector alignment before dispatch. Tests exercise undersized, misaligned,
 aligned, and empty/all-inactive ranges and verify output canaries.
@@ -154,7 +154,7 @@ The initial admission rule treated a complete memory-range check as sufficient
 whenever a specialization was caller-unsafe. That could silently bless a new
 authored reason unrelated to extent or alignment.
 
-[`_caller_unsafety_is_range_only`](../tslc/src/tslc/backend/checked_api.py#L468)
+[`_caller_unsafety_is_range_only`](../../tslc/src/tslc/backend/checked_api.py#L468)
 now requires the exact discharged `raw_pointer` obligation and a closed set of
 reviewed implementation-only labels. Unknown labels, `unchecked_index`, and
 generic `unsafe_operation` reasons fail closed. Collision validation uses the
@@ -173,9 +173,9 @@ formatting module and allowed compacted payload alignment to drift.
 
 The duplicate record was removed. `RustComprehensiveMethod` now carries the
 shared finalized `CheckedConditionPlan`; Rust translation lives in
-[`backend/rust_facade_checked.py`](../tslc/src/tslc/backend/rust_facade_checked.py#L1);
+[`backend/rust_facade_checked.py`](../../tslc/src/tslc/backend/rust_facade_checked.py#L1);
 and
-[`render/rust_facade_comprehensive.py`](../tslc/src/tslc/render/rust_facade_comprehensive.py#L48)
+[`render/rust_facade_comprehensive.py`](../../tslc/src/tslc/render/rust_facade_comprehensive.py#L48)
 formats those decisions. Scalar payloads use scalar alignment, vector and
 active-lane payloads use the selected representation's vector alignment, and
 all-inactive compacted calls skip the alignment test.
@@ -187,7 +187,7 @@ direction, range count, or selected-kernel shape from names such as `output`,
 `indices`, and `masks`. A harmless source rename could therefore change
 semantics.
 
-[`AlgorithmRangeRole`](../tslc/src/tslc/backend/algorithm_contracts.py#L92) now
+[`AlgorithmRangeRole`](../../tslc/src/tslc/backend/algorithm_contracts.py#L92) now
 owns those meanings. C++ and Rust algorithm translation dispatch on the role;
 names are used only for public spelling. Additive rename tests show that changed
 names preserve check and forwarding behavior in both backends.
@@ -202,12 +202,12 @@ regressed ordinary SVE `scatter` and AVX/AVX-512 division/remainder coverage and
 violated the central contract that checked companions are optional additions to
 the direct API.
 
-[`pipeline.py`](../tslc/src/tslc/pipeline.py) now discovers both edge kinds but
+[`pipeline.py`](../../tslc/src/tslc/pipeline.py) now discovers both edge kinds but
 passes only implementation-body edges into pruning and transitive propagation.
 After ordinary closure stabilizes,
-[`_pipeline_closure.py`](../tslc/src/tslc/_pipeline_closure.py) records missing
+[`_pipeline_closure.py`](../../tslc/src/tslc/_pipeline_closure.py) records missing
 checked-guard dependencies on the surviving lowered specialization, and
-[`checked_api.py`](../tslc/src/tslc/backend/checked_api.py) suppresses only that
+[`checked_api.py`](../../tslc/src/tslc/backend/checked_api.py) suppresses only that
 companion. `tslc explain` presents body and checked-guard callees separately.
 Focused generation proves that SVE `scatter` remains callable while its
 currently unrepresentable checked twin is absent; focused AVX2 C++ and Rust
@@ -236,7 +236,7 @@ and documentation sometimes re-looked up prose from the global descriptor
 registry after planning. The shared plan now owns finalized descriptions,
 unchecked consequences, applicable type tags, error sets, operand positions,
 mask/index/scale bindings, and complete memory facts in
-[`checked_api.py`](../tslc/src/tslc/backend/checked_api.py#L52).
+[`checked_api.py`](../../tslc/src/tslc/backend/checked_api.py#L52).
 
 Cross-condition memory identity now includes every relevant binding, including
 the compacted mask and indexed operands. Documentation consumes a small protocol
@@ -249,7 +249,7 @@ disagreeing shared memory bindings.
 The first baseline was largely a name inventory while its prose implied a
 stronger compatibility guarantee. Version 2 now records typed source-family
 semantics and states its exact limitation at
-[`public_api_baseline.py`](../tslc/src/tslc/maintenance/public_api_baseline.py#L310).
+[`public_api_baseline.py`](../../tslc/src/tslc/maintenance/public_api_baseline.py#L310).
 The checked census likewise distinguishes exact typed caller-unsafe identities,
 honest omissions, and lexical runtime-site evidence. It does not present text
 scanning as compiler semantics.
@@ -259,7 +259,7 @@ scanning as compiler semantics.
 The Python authoring path now derives completion, hover, references, semantic
 tokens, stage dumps, and explorer precondition names from the parser/schema and
 typed catalog registries. When an overlay parses but fails semantic validation,
-[`workspace.py`](../tslc/src/tslc/lsp/workspace.py#L220) rebuilds occurrence
+[`workspace.py`](../../tslc/src/tslc/lsp/workspace.py#L220) rebuilds occurrence
 locations against the last valid typed catalog rather than presenting stale
 spans.
 
@@ -273,7 +273,7 @@ TSIL keyword grammar.
 The C++ algorithm helper classified masks with `std::is_integral` on intrinsic
 vector types, which GCC diagnoses as ignored attributes. It now uses the
 compiler-owned `Vec::mask_is_bitset` representation fact in
-[`tsl_algorithm_detail_core.hpp`](../tslc/src/tslc/backend/assets/tsl_algorithm_detail_core.hpp#L230).
+[`tsl_algorithm_detail_core.hpp`](../../tslc/src/tslc/backend/assets/tsl_algorithm_detail_core.hpp#L230).
 A native-mask code-generation fixture compiles the affected public header with
 warnings as errors.
 
