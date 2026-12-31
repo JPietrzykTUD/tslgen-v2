@@ -1309,10 +1309,8 @@ prim<m:=cbptr> load_lane_bits(bytes):
     [avx2, sse, neon, wasm128]:
       arith:
         requires:
-          avx2 [avx, avx2]
-          sse:
-            [si8, ui8, si16, ui16, si32, ui32, f32, f64] [sse, sse2]
-            [si64, ui64] [sse, sse2, sse4_1]
+          avx2 [avx]
+          sse [sse2]
           neon [neon]
           wasm128 [simd128]
         safety:
