@@ -34,6 +34,9 @@ from tslc.output.verify_model import (
     VerifyProfile,
 )
 
+# Only a hanging program should reach this. Tests of Clang vectors take over a minute in an emulator.
+_TEST_TIMEOUT_SECONDS = 180
+
 
 def create_cpp_verify_driver() -> VerifyBackendDriver:
     return VerifyBackendDriver(
@@ -247,7 +250,7 @@ def _cpp_value_test_commands(
                 severity_on_failure="warning",
                 runner_kind=runner.kind,
                 runner_variant=variant,
-                timeout_seconds=60,
+                timeout_seconds=_TEST_TIMEOUT_SECONDS,
             )
             for variant in runner.executions
         )
@@ -262,7 +265,7 @@ def _cpp_value_test_commands(
                 str(build_dir),
                 "--output-on-failure",
                 "--timeout",
-                "60",
+                str(_TEST_TIMEOUT_SECONDS),
             ),
             cwd=root,
             env=env,

@@ -139,6 +139,9 @@ VS Code extension have independent version lines.
 - The release archive provides one standalone project per C++ profile and one
   combined Rust crate, with a contract-bound bundle index. The monolithic
   all-profile tree remains only an internal documentation and stress reference.
+- The source of the combined Rust crate is much smaller. The file with its safe
+  interface had 415 MB and is now split into files of 27 MB together. `rustc`
+  needs less than half the memory for it.
 
 ### Explicitly unsupported in v1
 

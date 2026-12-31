@@ -10,6 +10,7 @@ The order was agreed on 29 December 2026. The rule behind it: what changes users
 | Item | Note |
 | --- | --- |
 | Should the library offer a function that checks the vector length? | The user guide now warns that a build with a fixed SVE or RISC-V length needs a processor with exactly that length, and shows how to ask the processor. The obvious way, `svcntb()` or `__riscv_vlenb()`, gives the length of the build and not of the processor. A check that runs by itself at program start would break programs that hold several builds and choose one at run time |
+| Should CI also run the SVE and RISC-V tests with Clang? | Today only GCC runs them. On our machine Clang needs 3 to 9 minutes for one build, with random tests. No wrapper is needed: `./dev.sh test --compiler 'cpp=clang++-22 --target=riscv64-linux-gnu'` |
 
 ## Waits for a machine
 
@@ -22,8 +23,6 @@ The order was agreed on 29 December 2026. The rule behind it: what changes users
 | Item | Note |
 | --- | --- |
 | [Tests on real ARM hardware](native-hardware-runs.md) with SVE | The CI job is written. Watch its first run on GitHub, because nobody has checked yet that the processor there has SVE with 128 bits |
-| Less memory for generating the documentation reference | A GitHub runner has 16 GB. The generator needs 10.6 GB for all 54 profile builds and `rustfmt` 10.2 GB for the combined Rust crate, where one file has 415 MB. Together they ran out of memory before rc.3, so formatting is now a step of its own. Split that file, or generate the two languages one after the other |
-| Smaller documentation package | In rc.3 it unpacks to 2.1 GB (rc.2: 1.0 GB). One page, the source view of the combined Rust crate, has 1.95 GB (rc.2: 0.85 GB), because that file is now really formatted: 16.4 million lines instead of 0.6 million. It is also on the website, where GitHub allows 1 GB in total. Leave the source view of this file out |
 
 ## rc.5
 
