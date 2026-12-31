@@ -160,6 +160,30 @@
       "reason": "An integral mask is one integer with a bit for every lane, and these registers have 128 lanes of 8 bits."
     },
     {
+      "profiles": ["rvv1024m4", "rvv1024m1"],
+      "backend": "cpp",
+      "callable_identities": ["extract_imask#im:=(im,usize)->base:ToBase"],
+      "type_tags": ["si8", "ui8"],
+      "reason_id": "TSL-V1-NO-INTEGRAL-MASK-ABOVE-64-LANES",
+      "reason": "An integral mask is one integer with a bit for every lane, and these registers have 128 lanes of 8 bits."
+    },
+    {
+      "profiles": ["rvv1024m1"],
+      "backend": "cpp",
+      "callable_identities": ["extract_imask#im:=(im,usize)->extension:ToExtension"],
+      "type_tags": ["si8", "ui8"],
+      "reason_id": "TSL-V1-NO-INTEGRAL-MASK-ABOVE-64-LANES",
+      "reason": "An integral mask is one integer with a bit for every lane, and these registers have 128 lanes of 8 bits."
+    },
+    {
+      "profiles": ["rvv1024m4", "rvv1024m1"],
+      "backend": "cpp",
+      "callable_identities": ["insert_imask#im:=(imt,im,usize)->base:ToBase"],
+      "type_tags": ["si16", "ui16"],
+      "reason_id": "TSL-V1-NO-INTEGRAL-MASK-ABOVE-64-LANES",
+      "reason": "An integral mask is one integer with a bit for every lane, and these registers have 128 lanes of 8 bits."
+    },
+    {
       "profiles": ["sve128", "sve256", "sve512"],
       "backend": "cpp",
       "callable_identities": [

@@ -2456,64 +2456,47 @@
         "source_contract_sha256": "6e16abcd54343102c6a767fb0606d0f737fc8ab72b979d4e2004125a6a674c58"
       },
       {
-        "identity": "load_mask_repr[aligned=false,packed=false]#m:=cptr",
-        "name": "load_mask_repr",
-        "signature": "m:=cptr",
-        "attributes": {
-          "aligned": "false",
-          "packed": "false"
-        },
+        "identity": "load_lane_bits#m:=cbptr",
+        "name": "load_lane_bits",
+        "signature": "m:=cbptr",
+        "attributes": {},
         "result_target": [],
         "overload": null,
-        "checked_companion": false,
-        "semantic_categories": [],
+        "checked_companion": true,
+        "semantic_categories": [
+          "operation",
+          "memory"
+        ],
         "fixed_shape_only": false,
-        "source_contract_sha256": "02140cd3cabbd47469424e6bb0173b25d66e262a9c193d865c5d5381d704e13f"
+        "source_contract_sha256": "5ed3407f75726802995047d14479d7b65bb3e8fe2d21c3dfb4b09253534579e3"
       },
       {
-        "identity": "load_mask_repr[aligned=false,packed=true]#m:=cptr",
+        "identity": "load_mask_repr[aligned=false]#m:=cptr",
         "name": "load_mask_repr",
         "signature": "m:=cptr",
         "attributes": {
-          "aligned": "false",
-          "packed": "true"
+          "aligned": "false"
         },
         "result_target": [],
         "overload": null,
         "checked_companion": false,
         "semantic_categories": [],
         "fixed_shape_only": false,
-        "source_contract_sha256": "7957c8864a8608d1ca1d5bb47e9f431670e6a3620c75dd4e81171b38f7443228"
+        "source_contract_sha256": "f7973a22e94f1ca525fd08be49a7e93bccda4785899d9a489c11d0738209ea24"
       },
       {
-        "identity": "load_mask_repr[aligned=true,packed=false]#m:=cptr",
+        "identity": "load_mask_repr[aligned=true]#m:=cptr",
         "name": "load_mask_repr",
         "signature": "m:=cptr",
         "attributes": {
-          "aligned": "true",
-          "packed": "false"
+          "aligned": "true"
         },
         "result_target": [],
         "overload": null,
         "checked_companion": false,
         "semantic_categories": [],
         "fixed_shape_only": false,
-        "source_contract_sha256": "0ce15bc251b210de886ec5b9d386392501c9f20913dd30beb8beed23bffbca13"
-      },
-      {
-        "identity": "load_mask_repr[aligned=true,packed=true]#m:=cptr",
-        "name": "load_mask_repr",
-        "signature": "m:=cptr",
-        "attributes": {
-          "aligned": "true",
-          "packed": "true"
-        },
-        "result_target": [],
-        "overload": null,
-        "checked_companion": false,
-        "semantic_categories": [],
-        "fixed_shape_only": false,
-        "source_contract_sha256": "c7c9c5e4c6a41257be5d46e2a54e3f1831265d3f42a7b93e1fd9c477f9451457"
+        "source_contract_sha256": "bc896c8fd807b7e55975a9629aa65ac9c49ff59951424079c2467ff6a3d6125e"
       },
       {
         "identity": "load_scalar[aligned=false]#s:=cptr",
@@ -3658,64 +3641,47 @@
         "source_contract_sha256": "5196aafb8450a8e093f1f90d6182dafd10f26a7a2ba1ae9045eeda48cb803bc2"
       },
       {
-        "identity": "store_mask_repr[aligned=false,packed=false]#void:=(ptr,m)",
-        "name": "store_mask_repr",
-        "signature": "void:=(ptr,m)",
-        "attributes": {
-          "aligned": "false",
-          "packed": "false"
-        },
+        "identity": "store_lane_bits#void:=(bptr,m)",
+        "name": "store_lane_bits",
+        "signature": "void:=(bptr,m)",
+        "attributes": {},
         "result_target": [],
         "overload": null,
-        "checked_companion": false,
-        "semantic_categories": [],
+        "checked_companion": true,
+        "semantic_categories": [
+          "operation",
+          "memory"
+        ],
         "fixed_shape_only": false,
-        "source_contract_sha256": "df789a3c78f4614228dbe07c7603dd2aef51529995182de9a66b7c7063b5122d"
+        "source_contract_sha256": "69192dd525528e066c75bbc275a8fa4f9eaa2393a780f35af6f7c70c67fa63c0"
       },
       {
-        "identity": "store_mask_repr[aligned=false,packed=true]#void:=(ptr,m)",
+        "identity": "store_mask_repr[aligned=false]#void:=(ptr,m)",
         "name": "store_mask_repr",
         "signature": "void:=(ptr,m)",
         "attributes": {
-          "aligned": "false",
-          "packed": "true"
+          "aligned": "false"
         },
         "result_target": [],
         "overload": null,
         "checked_companion": false,
         "semantic_categories": [],
         "fixed_shape_only": false,
-        "source_contract_sha256": "85ed71a1ef69221e5ce272cda9f21d153d13f219a8f697e88523a272d94da8c7"
+        "source_contract_sha256": "924c2a313b2f46cabbe52c3905b313ffc5d63e7aa71c680ba5fdd48e6c96b9a9"
       },
       {
-        "identity": "store_mask_repr[aligned=true,packed=false]#void:=(ptr,m)",
+        "identity": "store_mask_repr[aligned=true]#void:=(ptr,m)",
         "name": "store_mask_repr",
         "signature": "void:=(ptr,m)",
         "attributes": {
-          "aligned": "true",
-          "packed": "false"
+          "aligned": "true"
         },
         "result_target": [],
         "overload": null,
         "checked_companion": false,
         "semantic_categories": [],
         "fixed_shape_only": false,
-        "source_contract_sha256": "093ebf4c619339e4a2f4652260b2e72573299ce09a5a268ea8578b0a4ab9d4d1"
-      },
-      {
-        "identity": "store_mask_repr[aligned=true,packed=true]#void:=(ptr,m)",
-        "name": "store_mask_repr",
-        "signature": "void:=(ptr,m)",
-        "attributes": {
-          "aligned": "true",
-          "packed": "true"
-        },
-        "result_target": [],
-        "overload": null,
-        "checked_companion": false,
-        "semantic_categories": [],
-        "fixed_shape_only": false,
-        "source_contract_sha256": "a3d1fec32df7e5551d86bca2c958d6d9d6b719bd346f46ed5be00c936b912695"
+        "source_contract_sha256": "2511c356decd9ac08714a7484b20a478233b404e9c41366aab67ad90436df52f"
       },
       {
         "identity": "sub#v:=(v,v)",
@@ -3950,18 +3916,104 @@
         "callable_identities": [
           "concat#v:=(v,v)->extension:ToExtension",
           "extract[cast=reinterpret]#v:=(v,sImm)->extension:ToExtension",
-          "extract_imask#im:=(im,usize)->base:ToBase",
-          "extract_imask#im:=(im,usize)->extension:ToExtension",
           "insert[cast=reinterpret]#v:=(vt,v,sImm)->extension:ToExtension",
-          "insert_imask#im:=(imt,im,usize)->base:ToBase",
-          "insert_imask#im:=(imt,im,usize)->extension:ToExtension",
           "resize_down#v:=v->extension:ToExtension",
           "resize_up_undef[value=undef]#v:=v->extension:ToExtension",
           "resize_up_zero[value=zero]#v:=v->extension:ToExtension"
         ],
         "type_tags": [],
         "reason_id": "TSL-V1-RUNTIME-SCALABLE-FIXED-WIDTH-REPRESENTATION",
-        "reason": "The callable changes between statically ordered register widths or fixed mask windows and has no truthful meaning for one runtime-scalable register type."
+        "reason": "The callable changes between statically ordered register widths and has no truthful meaning for one runtime-scalable register type."
+      },
+      {
+        "profiles": [
+          "sve",
+          "rvv"
+        ],
+        "backend": "cpp",
+        "callable_identities": [
+          "extract_imask#im:=(im,usize)->base:ToBase",
+          "extract_imask#im:=(im,usize)->extension:ToExtension",
+          "insert_imask#im:=(imt,im,usize)->base:ToBase",
+          "insert_imask#im:=(imt,im,usize)->extension:ToExtension",
+          "overlay_imask#im:=(im,im,usize)",
+          "shift_left_imask#im:=(im,usize)",
+          "shift_right_imask#im:=(im,usize)",
+          "test_imask#im:=(im,usize)",
+          "to_integral#im:=m",
+          "to_mask#m:=im"
+        ],
+        "type_tags": [],
+        "reason_id": "TSL-V1-RUNTIME-SCALABLE-NO-INTEGRAL-MASK",
+        "reason": "An integral mask is one integer with a bit for every lane, and no integer is sure to have enough bits for a register whose size is known only at run time."
+      },
+      {
+        "profiles": [
+          "rvv1024m4",
+          "rvv1024m1"
+        ],
+        "backend": "cpp",
+        "callable_identities": [
+          "overlay_imask#im:=(im,im,usize)",
+          "shift_left_imask#im:=(im,usize)",
+          "shift_right_imask#im:=(im,usize)",
+          "test_imask#im:=(im,usize)",
+          "to_integral#im:=m",
+          "to_mask#m:=im"
+        ],
+        "type_tags": [
+          "si8",
+          "ui8"
+        ],
+        "reason_id": "TSL-V1-NO-INTEGRAL-MASK-ABOVE-64-LANES",
+        "reason": "An integral mask is one integer with a bit for every lane, and these registers have 128 lanes of 8 bits."
+      },
+      {
+        "profiles": [
+          "rvv1024m4",
+          "rvv1024m1"
+        ],
+        "backend": "cpp",
+        "callable_identities": [
+          "extract_imask#im:=(im,usize)->base:ToBase"
+        ],
+        "type_tags": [
+          "si8",
+          "ui8"
+        ],
+        "reason_id": "TSL-V1-NO-INTEGRAL-MASK-ABOVE-64-LANES",
+        "reason": "An integral mask is one integer with a bit for every lane, and these registers have 128 lanes of 8 bits."
+      },
+      {
+        "profiles": [
+          "rvv1024m1"
+        ],
+        "backend": "cpp",
+        "callable_identities": [
+          "extract_imask#im:=(im,usize)->extension:ToExtension"
+        ],
+        "type_tags": [
+          "si8",
+          "ui8"
+        ],
+        "reason_id": "TSL-V1-NO-INTEGRAL-MASK-ABOVE-64-LANES",
+        "reason": "An integral mask is one integer with a bit for every lane, and these registers have 128 lanes of 8 bits."
+      },
+      {
+        "profiles": [
+          "rvv1024m4",
+          "rvv1024m1"
+        ],
+        "backend": "cpp",
+        "callable_identities": [
+          "insert_imask#im:=(imt,im,usize)->base:ToBase"
+        ],
+        "type_tags": [
+          "si16",
+          "ui16"
+        ],
+        "reason_id": "TSL-V1-NO-INTEGRAL-MASK-ABOVE-64-LANES",
+        "reason": "An integral mask is one integer with a bit for every lane, and these registers have 128 lanes of 8 bits."
       },
       {
         "profiles": [
@@ -4248,10 +4300,9 @@
       "load[aligned=true,mask=zero]#v:=(m,cptr)",
       "load[aligned=true]#v:=cptr",
       "load_convert_up#v:=cptr+->base:ToBase",
-      "load_mask_repr[aligned=false,packed=false]#m:=cptr",
-      "load_mask_repr[aligned=false,packed=true]#m:=cptr",
-      "load_mask_repr[aligned=true,packed=false]#m:=cptr",
-      "load_mask_repr[aligned=true,packed=true]#m:=cptr",
+      "load_lane_bits#m:=cbptr",
+      "load_mask_repr[aligned=false]#m:=cptr",
+      "load_mask_repr[aligned=true]#m:=cptr",
       "load_scalar[aligned=false]#s:=cptr",
       "lzc#v:=v",
       "lzc_imask#usize:=m",
@@ -4323,10 +4374,9 @@
       "store[aligned=true,mask=pass_through]#void:=(m,ptr,v)@payload_extent=vector",
       "store[aligned=true]#void:=(ptr,s)@payload_extent=scalar",
       "store[aligned=true]#void:=(ptr,v)@payload_extent=vector:primary",
-      "store_mask_repr[aligned=false,packed=false]#void:=(ptr,m)",
-      "store_mask_repr[aligned=false,packed=true]#void:=(ptr,m)",
-      "store_mask_repr[aligned=true,packed=false]#void:=(ptr,m)",
-      "store_mask_repr[aligned=true,packed=true]#void:=(ptr,m)",
+      "store_lane_bits#void:=(bptr,m)",
+      "store_mask_repr[aligned=false]#void:=(ptr,m)",
+      "store_mask_repr[aligned=true]#void:=(ptr,m)",
       "sub#v:=(v,v)",
       "sub[mask=pass_through]#v:=(m,v,v)",
       "sub[mask=zero]#v:=(m,v,v)",
@@ -4351,10 +4401,10 @@
     "public_api_baseline": {
       "path": "coverage/tsl-v1-public-api.json",
       "schema_version": 4,
-      "sha256": "54372aa15e0bba9dc0ca45a89a7643dc93bd8f8968487345a1d6c477eebbf7ca",
+      "sha256": "e28f7388786decb0fb3222b5a06637bcfbbb2c71b581ce62f03697122fced8c8",
       "exact_declaration_counts": {
-        "cpp": 9647,
-        "rust": 13151
+        "cpp": 9794,
+        "rust": 13311
       }
     }
   },
