@@ -390,7 +390,7 @@ def test_boolean_wildcard_attributes_expand_to_concrete_variants() -> None:
             "extension scalar:\n"
             '  extension_name "scalar"\n'
             '  family "scalar"\n'
-            "prim<v:=v>[aligned=*, packed=*, value=zero] wtest(data):\n"
+            "prim<v:=v>[aligned=*, value=zero] wtest(data):\n"
             "  impls:\n"
             "    scalar:\n"
             "      ints:\n"
@@ -406,16 +406,7 @@ def test_boolean_wildcard_attributes_expand_to_concrete_variants() -> None:
     assert result.catalog is not None
 
     variants = result.catalog.primitives_named("wtest")
-    combos = {
-        (p.attributes["aligned"], p.attributes["packed"]) for p in variants
-    }
-    assert combos == {
-        ("true", "true"),
-        ("true", "false"),
-        ("false", "true"),
-        ("false", "false"),
-    }
-    assert len(variants) == 4
+    assert sorted(p.attributes["aligned"] for p in variants) == ["false", "true"]
     assert all(p.attributes["value"] == "zero" for p in variants)
     assert all(p.value_mode is PrimitiveValueMode.ZERO for p in variants)
     bodies = {

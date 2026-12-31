@@ -137,9 +137,9 @@ prim<im:=m> to_integral(mask):
       ?i8:
         requires [sve]
         safety:
-          internal_unsafe false
+          internal_unsafe true
           caller_unsafe false
-          reasons []
+          reasons [value_reinterpretation]
         implementation:
           tsil """
             complete(cast<reinterpret>(vector::imask, mask));
@@ -149,7 +149,7 @@ prim<im:=m> to_integral(mask):
         safety:
           internal_unsafe true
           caller_unsafe false
-          reasons [intrinsic]
+          reasons [intrinsic, value_reinterpretation]
         implementation:
           tsil """
             // A predicate has a bit for each byte of the register, and the first bit of a lane counts.
@@ -165,7 +165,7 @@ prim<im:=m> to_integral(mask):
         safety:
           internal_unsafe true
           caller_unsafe false
-          reasons [intrinsic]
+          reasons [intrinsic, value_reinterpretation]
         implementation:
           tsil """
             let<type>(MaskT, vector::mask);
@@ -181,7 +181,7 @@ prim<im:=m> to_integral(mask):
         safety:
           internal_unsafe true
           caller_unsafe false
-          reasons [intrinsic]
+          reasons [intrinsic, value_reinterpretation]
         implementation:
           tsil """
             let<type>(MaskT, vector::mask);
@@ -883,9 +883,9 @@ prim<m:=im> to_mask(mask):
       ?i8:
         requires [sve]
         safety:
-          internal_unsafe false
+          internal_unsafe true
           caller_unsafe false
-          reasons []
+          reasons [value_reinterpretation]
         implementation:
           tsil """
             complete(cast<reinterpret>(vector::mask, mask));
@@ -895,7 +895,7 @@ prim<m:=im> to_mask(mask):
         safety:
           internal_unsafe true
           caller_unsafe false
-          reasons [intrinsic]
+          reasons [intrinsic, value_reinterpretation]
         implementation:
           tsil """
             let<type>(MaskT, vector::mask);
@@ -910,7 +910,7 @@ prim<m:=im> to_mask(mask):
         safety:
           internal_unsafe true
           caller_unsafe false
-          reasons [intrinsic]
+          reasons [intrinsic, value_reinterpretation]
         implementation:
           tsil """
             let<type>(MaskT, vector::mask);
@@ -926,7 +926,7 @@ prim<m:=im> to_mask(mask):
         safety:
           internal_unsafe true
           caller_unsafe false
-          reasons [intrinsic]
+          reasons [intrinsic, value_reinterpretation]
         implementation:
           tsil """
             let<type>(MaskT, vector::mask);

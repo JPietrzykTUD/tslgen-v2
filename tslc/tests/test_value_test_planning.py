@@ -1858,24 +1858,24 @@ def test_pointer_layout_planning_consumes_param_types() -> None:
         ("ptr", "mask"),
         (),
         (),
-        attributes={"aligned": "true", "packed": "false"},
+        attributes={"aligned": "true"},
         param_type_rules=(
             ParamTypeRule(
                 parameter_name="ptr",
-                attribute_name="packed",
-                attribute_value="false",
+                attribute_name="aligned",
+                attribute_value="true",
                 type_expr=ParamTypeExpression("mutable", "type(base::in)"),
             ),
         ),
         tests=(
             TslTestCase(
-                name="store_mask_repr_si32_packed_false_layout",
+                name="store_mask_repr_si32_layout",
                 type_tag="si32",
                 tags=("layout",),
                 lanes=4,
                 inputs=(TslTestArg("mask", mask_bits="5"),),
                 expected=("1", "0", "1", "0"),
-                attrs={"aligned": "true", "packed": "false"},
+                attrs={"aligned": "true"},
             ),
         ),
     )
@@ -1885,7 +1885,7 @@ def test_pointer_layout_planning_consumes_param_types() -> None:
         "store_mask_repr",
         param_kinds=("ptr", "m"),
         result_kind="void",
-        axis=(("aligned", "true"), ("packed", "false")),
+        axis=(("aligned", "true"),),
     )
     profile = _profile(cpp={"store_mask_repr": (spec,)})
 
@@ -1979,11 +1979,11 @@ def test_pointer_layout_warning_names_unsupported_param_types_expression() -> No
         ("ptr", "mask"),
         (),
         (),
-        attributes={"packed": "false"},
+        attributes={"aligned": "false"},
         param_type_rules=(
             ParamTypeRule(
                 parameter_name="ptr",
-                attribute_name="packed",
+                attribute_name="aligned",
                 attribute_value="false",
                 type_expr=ParamTypeExpression(
                     "mutable",
@@ -1999,7 +1999,7 @@ def test_pointer_layout_warning_names_unsupported_param_types_expression() -> No
                 lanes=4,
                 inputs=(TslTestArg("mask", mask_bits="5"),),
                 expected=("1", "0", "1", "0"),
-                attrs={"packed": "false"},
+                attrs={"aligned": "false"},
             ),
         ),
     )
@@ -2009,7 +2009,7 @@ def test_pointer_layout_warning_names_unsupported_param_types_expression() -> No
         "store_mask_repr",
         param_kinds=("ptr", "m"),
         result_kind="void",
-        axis=(("packed", "false"),),
+        axis=(("aligned", "false"),),
     )
     profile = _profile(cpp={"store_mask_repr": (spec,)})
 

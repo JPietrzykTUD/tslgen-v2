@@ -168,21 +168,34 @@ def _diagnostics_for_source(source: str) -> set[str]:
     return {d.code for d in diagnostics}
 
 
+def test_removed_packed_attribute_is_rejected() -> None:
+    codes = _diagnostics_for_source(
+        "prim<m:=cptr>[packed=true] load_mask_repr(ptr):\n"
+        "  impls:\n"
+        "    scalar:\n"
+        "      anyint:\n"
+        "        implementation:\n"
+        '          tsil "complete(*ptr);"\n'
+    )
+
+    assert codes == {"TSL-CATALOG-UNKNOWN-ATTRIBUTE"}
+
+
 def test_param_type_rules_are_validated() -> None:
     codes = _diagnostics_for_source(
-        "prim<v:=ptr>[packed=*] id(ptr):\n"
+        "prim<v:=ptr>[aligned=*] id(ptr):\n"
         "  param_types:\n"
         "    missing:\n"
-        '      "if packed=true" "ptr(type(base::in))"\n'
+        '      "if aligned=true" "ptr(type(base::in))"\n'
         "    ptr:\n"
         '      default "ptr(type(base::in))"\n'
         '      default "type(base::in) const*"\n'
         '      "if unknown=true" "ptr(type(base::in))"\n'
-        '      "when packed=true" "ptr(type(base::in))"\n'
-        '      "if packed=maybe" "ptr(type(base::in))"\n'
-        '      "if packed=false" "ptr(type(base::in))"\n'
-        '      "if packed=false" "ptr(type(base::in))"\n'
-        '      "if packed=true" ""\n'
+        '      "when aligned=true" "ptr(type(base::in))"\n'
+        '      "if aligned=maybe" "ptr(type(base::in))"\n'
+        '      "if aligned=false" "ptr(type(base::in))"\n'
+        '      "if aligned=false" "ptr(type(base::in))"\n'
+        '      "if aligned=true" ""\n'
         "  impls:\n"
         "    scalar:\n"
         "      anyint:\n"

@@ -51,7 +51,7 @@ _InnerV = TypeVar("_InnerV")
 # Boolean attributes whose `*` value is a generation axis: a `[aligned=*]` primitive
 # expands into concrete `true`/`false` variants, each an independent generation, and the
 # emitted API gains a bool axis parameter so both variants coexist as distinct callables.
-BOOLEAN_WILDCARD_ATTRIBUTES = frozenset({"aligned", "packed"})
+BOOLEAN_WILDCARD_ATTRIBUTES = frozenset({"aligned"})
 
 # The dimensions a `return_type` can select on a representation-change primitive. Base and
 # extension are concrete selector axes. Vector names a caller-supplied `simd_type` generic and
@@ -338,7 +338,7 @@ class Primitive:
     attribute_keys: tuple[str, ...]  # e.g. () for unmasked, ("mask",) for masked
     implementations: tuple[Implementation, ...]
     # attribute key -> value (e.g. {"aligned": "false"}). A `*`-valued boolean wildcard
-    # (aligned/packed) is expanded by the builder into concrete-value copies, so here the
+    # (aligned) is expanded by the builder into concrete-value copies, so here the
     # value is always concrete. `attribute_keys` is kept for the masked-variant filter.
     attributes: Mapping[str, str] = field(default_factory=dict)
     # Semantic meanings promoted once from the source attribute spelling.
@@ -560,7 +560,7 @@ class TestCase:
     ``index`` (compile-time lane index), ``index_type`` (the scalar type tag of a ``vidx``
     test vector when it differs from the result vector base), ``scale``/``alignment`` and
     ``offset``/``src_offset``/``dst_offset`` (gather/scatter and load/store buffer placement),
-    ``attrs`` (the ``aligned``/``packed`` axes). Runtime and compile failure
+    ``attrs`` (the ``aligned`` axis). Runtime and compile failure
     roles carry a typed ``failure`` reason instead of an expected value. ``comparison`` defaults
     to NaN-aware value comparison; ``bitwise`` requests exact lane representations, including
     floating-point NaN sign and payload bits.
