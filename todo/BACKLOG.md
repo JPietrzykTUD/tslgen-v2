@@ -9,8 +9,8 @@ The order was agreed on 29 December 2026. The rule behind it: what changes users
 
 | Item | Note |
 | --- | --- |
-| [A faster `compress_store`](processor-specific-versions.md) for AVX2 on Zen 4 | Decided for rc.5 on 31 December 2026. Up to 1.5 times as fast in the measurement |
-| Measure `gather`, `scatter`, `expand_load`, and the masked `store` on AVX2 per processor | Decided for rc.5 on 31 December 2026. The masked `store` uses the instruction that made `compress_store` slow on Zen 1 and Zen 4. The other three are only a suspicion. Each one against a simple loop; rc.5 fixes what is at least twice as slow |
+| `expand_load` without jumps for AVX2, SSE, NEON, and WebAssembly | Measured on 31 December 2026: with AVX2 and SSE it is 2 to 3 times as slow as a simple loop on Zen 1, Zen 4, Cascade Lake, and Sapphire Rapids, because it tests every lane. A table can order the lanes, as in `compress`. The code of `expand` and of NEON and WebAssembly has to be checked for the same |
+| A `gather` for `intel::cascade_lake` | Measured on 31 December 2026: with 256 bits it is 2.3 to 3.8 times as slow as a simple loop there |
 | [Fuzzing](stack-buffers-and-fuzzing.md) for variable-length SVE and RISC-V, and for Rust | It may still find wrong results. The stack buffers of the same plan are done |
 | Run the authored tests of `store` with one scalar value | No test pattern fits them, so its 40 cases for each language never run. Two tests that CI does not run fail because of it, and pytest then needs more than 9 GB to print why |
 | Run all of `test_value_tests.py` in CI | CI runs one of its 14 tests. Two of the others fail until the next item is done |
@@ -28,6 +28,7 @@ The order was agreed on 29 December 2026. The rule behind it: what changes users
 
 | Item | Note |
 | --- | --- |
+| Functions that are 1.2 to 2 times as slow as a simple loop on some processors | Measured on 31 December 2026: `gather` with 256 bits on Zen 1 and with 512 bits on Cascade Lake, the masked `store` with AVX2 on Zen 4, `scatter` with AVX-512 on Zen 4 |
 | The compiler check should reject `#` comments inside a function body | They end up in the C++ code, where only the C++ compiler complains. The body needs `//` |
 | The compiler check should reject a bare `sizeof` where Rust is generated, and `type::size_bytes` should know the integral mask type | Today only the Rust build notices |
 | Keep the headers free of Clang's conversion warnings | No test yet. Clang 21 also gives about 500 warnings about signs |
