@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import subprocess
+import sys
 
 
 _PR_WORKFLOWS = (
@@ -185,6 +186,59 @@ def test_a_job_runs_every_test_file_that_builds_generated_code() -> None:
 
     assert "tslc/tests/test_checked_api_generation.py" in marked
     assert not {path for path in marked if path not in workflows}
+
+
+def test_build_tests_run_completely_and_without_skips() -> None:
+    section = _workflow("generated-values.yml").split(
+        "\n  generated-build-tests:\n", 1
+    )[1].split("\n  required-generated:\n", 1)[0]
+
+    assert "shard: [0, 1, 2, 3]" in section
+    assert '--shard "${{ matrix.shard }}/4"' in section
+    assert "--run-generated-builds" in section
+    assert "--forbid-skips" in section
+    assert "tslc/tests/test_build_verify.py\n" in section
+
+
+def test_pytest_options_split_a_run_and_turn_skips_into_failures(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "test_sample.py"
+    source.write_text(
+        "import pytest\n"
+        "@pytest.mark.parametrize('number', range(5))\n"
+        "def test_number(number):\n"
+        "    if number == 4:\n"
+        "        pytest.skip('no tool')\n",
+        encoding="utf-8",
+    )
+
+    def run(*options: str) -> str:
+        return subprocess.run(
+            (
+                sys.executable,
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "-p",
+                "conftest",
+                *options,
+                str(source),
+            ),
+            env={**os.environ, "PYTHONPATH": "tslc/src:tslc/tests"},
+            capture_output=True,
+            text=True,
+            check=False,
+        ).stdout
+
+    assert "4 passed, 1 skipped" in run()
+    assert "2 passed" in run("--shard", "1/2")
+    assert "2 passed, 1 skipped" in run("--shard", "0/2")
+    forbidden = run("--forbid-skips")
+    assert "1 failed, 4 passed" in forbidden
+    assert "no tool" in forbidden
 
 
 def test_python_shard_paths_are_not_interpolated_as_shell_code() -> None:

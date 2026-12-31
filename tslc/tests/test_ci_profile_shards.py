@@ -97,6 +97,35 @@ def test_generated_profile_shards_preserve_exhaustive_and_coexistence_lanes(
         tuple(shard["profiles"].split(","))
         for shard in rust_release_quality_shards
     ] == expected_quality_profiles
+    clang_shards = [shard for shard in shards if shard.get("purpose") == "clang"]
+    for family, target in (
+        ("aarch64", "aarch64-linux-gnu"),
+        ("riscv", "riscv64-linux-gnu"),
+    ):
+        family_shards = [
+            shard
+            for shard in clang_shards
+            if shard["name"].startswith(f"cpp-clang-{family}-")
+        ]
+        assert all(
+            shard["compiler"] == f"cpp=clang++-22 --target={target}"
+            for shard in family_shards
+        )
+        assert [
+            profile
+            for shard in family_shards
+            for profile in shard["profiles"].split(",")
+        ] == [
+            profile["name"]
+            for profile in json.loads(
+                machine_profiles_path.read_text(encoding="utf-8")
+            )[family]
+            if _supports_backend(profile, "cpp")
+        ]
+    assert {shard["name"].split("-")[2] for shard in clang_shards} == {
+        "aarch64",
+        "riscv",
+    }
     exhaustive_shards = [
         shard for shard in shards if "purpose" not in shard
     ]
@@ -206,6 +235,8 @@ def test_generated_profile_shards_preserve_exhaustive_and_coexistence_lanes(
         encoding="utf-8"
     )
     assert 'test_args+=(--quality --fuzz)' in values_workflow
+    assert 'TSLC_COMPILER="${{ matrix.profile_shard.compiler }}"' in values_workflow
+    assert 'test_args+=(--compiler "${TSLC_COMPILER}" --fuzz)' in values_workflow
     assert 'TSLC_QEMU_RISCV64="/usr/bin/qemu-riscv64"' in values_workflow
     assert "vlen=256,elen=64" not in values_workflow
     assert "timeout --signal=KILL 60s /usr/bin/qemu-riscv64" not in values_workflow

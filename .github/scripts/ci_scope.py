@@ -36,6 +36,7 @@ class CiScope:
     clang_overlay: bool = False
     benchmarks: bool = False
     api_contracts: bool = False
+    build_tests: bool = False
     package: bool = False
     docs: bool = False
     changed_python_tests: tuple[str, ...] = ()
@@ -53,6 +54,7 @@ class CiScope:
             clang_overlay=True,
             benchmarks=True,
             api_contracts=True,
+            build_tests=True,
             package=True,
             docs=True,
         )
@@ -130,6 +132,11 @@ def classify_paths(paths: tuple[str, ...]) -> CiScope:
         ),
     )
 
+    build_tests = generated_profiles or _any_path(
+        changed,
+        exact=("tslc/tests/test_build_verify.py",),
+    )
+
     coverage = shared_ci or compiler or profiles or _any_path(
         changed,
         prefixes=("coverage/",),
@@ -178,6 +185,7 @@ def classify_paths(paths: tuple[str, ...]) -> CiScope:
         clang_overlay=clang_overlay,
         benchmarks=benchmarks,
         api_contracts=api_contracts,
+        build_tests=build_tests,
         package=package,
         docs=docs,
         changed_python_tests=changed_python_tests,

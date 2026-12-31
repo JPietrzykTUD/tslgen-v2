@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 90
     needs:
       - scope
-    if: needs.scope.outputs.generated_profiles == 'true' || needs.scope.outputs.clang_overlay == 'true' || needs.scope.outputs.benchmarks == 'true' || needs.scope.outputs.api_contracts == 'true'
+    if: needs.scope.outputs.generated_profiles == 'true' || needs.scope.outputs.clang_overlay == 'true' || needs.scope.outputs.benchmarks == 'true' || needs.scope.outputs.api_contracts == 'true' || needs.scope.outputs.build_tests == 'true'
     concurrency:
       group: tslc-ci-image-${{ needs.scope.outputs.ci_image }}
       cancel-in-progress: false
@@ -151,6 +151,7 @@ jobs:
               -e TSLC_BACKENDS="${{ matrix.profile_shard.backend }}" \
               -e TSLC_PROFILES="${{ matrix.profile_shard.profiles }}" \
               -e TSLC_VERIFY_PROFILES="${{ matrix.profile_shard.verify_profiles }}" \
+              -e TSLC_COMPILER="${{ matrix.profile_shard.compiler }}" \
               -e TSLC_CI_OUTPUT="./tslctmp/ci-values-${{ matrix.profile_shard.name }}" \
               -e TSLC_SUMMARY_FILE="./${summary_file}" \
               -e TSLC_SDE="/opt/intel-sde/sde64" \
@@ -161,7 +162,9 @@ jobs:
               bash -lc '
                 set -e
                 test_args=()
-                if [[ "${TSLC_BACKENDS}" == "cpp" ]]; then
+                if [[ -n "${TSLC_COMPILER}" ]]; then
+                  test_args+=(--compiler "${TSLC_COMPILER}" --fuzz)
+                elif [[ "${TSLC_BACKENDS}" == "cpp" ]]; then
                   test_args+=(--quality --fuzz)
                 fi
                 if [[ -n "${TSLC_VERIFY_PROFILES}" ]]; then
@@ -743,6 +746,71 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  generated-build-tests:
+    name: Generated build tests (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    needs:
+      - scope
+      - ci-image
+    if: needs.scope.outputs.build_tests == 'true'
+
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+
+    env:
+      TSLC_CI_IMAGE: ${{ needs.scope.outputs.ci_image }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull CI image
+        run: |
+          bash .github/scripts/run_with_log.sh \
+            "tslctmp/ci-logs/generated-build-tests-${{ matrix.shard }}/docker-pull.log" \
+            bash .github/scripts/pull_ci_image.sh "${TSLC_CI_IMAGE}"
+
+      - name: Build and run the generated projects
+        run: |
+          # The image has every tool these tests need, so a skipped test is an error.
+          bash .github/scripts/run_with_log.sh \
+            "tslctmp/ci-logs/generated-build-tests-${{ matrix.shard }}/tests.log" \
+            bash supplementary/ci/run_tslc_ci_container.sh \
+              --cap-add=SYS_PTRACE \
+              --security-opt seccomp=unconfined \
+              -- \
+              bash -lc '
+                set -e
+                trap "rm -rf tslctmp/pytest" EXIT
+                PYTHONPATH=tslc/src python -m pytest -v \
+                  --run-generated-builds \
+                  --forbid-skips \
+                  --shard "${{ matrix.shard }}/4" \
+                  --assert=plain \
+                  --tb=short \
+                  --durations=10 \
+                  tslc/tests/test_build_verify.py
+              '
+
+      - name: Upload generated build test logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ci-logs-generated-build-tests-${{ matrix.shard }}
+          path: tslctmp/ci-logs/generated-build-tests-${{ matrix.shard }}
+          if-no-files-found: ignore
+          retention-days: 14
+
   required-generated:
     name: Required generated CI
     runs-on: ubuntu-latest
@@ -759,6 +827,7 @@ jobs:
       - generated-scalable-showcase
       - generated-benchmarks
       - generated-api-contracts
+      - generated-build-tests
       - generated-value-tests
     if: always()
     steps:
@@ -768,7 +837,7 @@ jobs:
         run: |
           bash .github/scripts/require_ci_results.sh \
             scope true "${{ needs.scope.result }}" \
-            ci-image "${{ needs.scope.outputs.generated_profiles == 'true' || needs.scope.outputs.clang_overlay == 'true' || needs.scope.outputs.benchmarks == 'true' || needs.scope.outputs.api_contracts == 'true' }}" "${{ needs['ci-image'].result }}" \
+            ci-image "${{ needs.scope.outputs.generated_profiles == 'true' || needs.scope.outputs.clang_overlay == 'true' || needs.scope.outputs.benchmarks == 'true' || needs.scope.outputs.api_contracts == 'true' || needs.scope.outputs.build_tests == 'true' }}" "${{ needs['ci-image'].result }}" \
             profile-shards "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['profile-shards'].result }}" \
             generated-value-tests "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['generated-value-tests'].result }}" \
             generated-clang-quality "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['generated-clang-quality'].result }}" \
@@ -779,4 +848,5 @@ jobs:
             generated-scalable-showcase "${{ needs.scope.outputs.generated_profiles }}" "${{ needs['generated-scalable-showcase'].result }}" \
             generated-clang-overlay "${{ needs.scope.outputs.clang_overlay }}" "${{ needs['generated-clang-overlay'].result }}" \
             generated-benchmarks "${{ needs.scope.outputs.benchmarks }}" "${{ needs['generated-benchmarks'].result }}" \
-            generated-api-contracts "${{ needs.scope.outputs.api_contracts }}" "${{ needs['generated-api-contracts'].result }}"
+            generated-api-contracts "${{ needs.scope.outputs.api_contracts }}" "${{ needs['generated-api-contracts'].result }}" \
+            generated-build-tests "${{ needs.scope.outputs.build_tests }}" "${{ needs['generated-build-tests'].result }}"

@@ -5,15 +5,6 @@ dropped. Last review: 29 December 2026.
 
 The order was agreed on 29 December 2026. The rule behind it: what changes users' code comes before 1.0.0.
 
-## Waits for a decision
-
-| Item | Note |
-| --- | --- |
-| Should the library offer a function that checks the vector length? | The user guide now warns that a build with a fixed SVE or RISC-V length needs a processor with exactly that length, and shows how to ask the processor. The obvious way, `svcntb()` or `__riscv_vlenb()`, gives the length of the build and not of the processor. A check that runs by itself at program start would break programs that hold several builds and choose one at run time |
-| Should CI also run the SVE and RISC-V tests with Clang? | Today only GCC runs them. On our machine Clang needs 3 to 9 minutes for one build, with random tests. No wrapper is needed: `./dev.sh test --compiler 'cpp=clang++-22 --target=riscv64-linux-gnu'` |
-| Should CI run all tests that build generated projects? | It runs one of the 75 in `test_build_verify.py`. One of the others failed on `main` since the shifts got a precondition for rc.3, and nobody noticed. It is repaired |
-| Should CMake compare the vector length when it chooses the SVE build? | With `TSL_PROFILE=auto` and a fixed `-msve-vector-bits`, it only checks that the processor has SVE. A 256-bit build is therefore chosen on a 128-bit processor. The test program already runs there and could ask for the length. RISC-V has no automatic choice at all. Belongs to the length check above |
-
 ## Waits for a machine
 
 | Item | Machine |
@@ -49,6 +40,8 @@ The order was agreed on 29 December 2026. The rule behind it: what changes users
 | The compiler check should reject a bare `sizeof` where Rust is generated, and `type::size_bytes` should know the integral mask type | Today only the Rust build notices |
 | Keep the headers free of Clang's conversion warnings | No test yet. Clang 21 also gives about 500 warnings about signs |
 | [Tuner support for stores](tuning-stores.md) | For cases that nobody can predict |
+| Choose the RISC-V build by itself in CMake | `TSL_PROFILE=auto` never picks an `rvv` build, because the RISC-V family has no test program for it. It would also have to compare the vector length |
+| Run all of `test_value_tests.py` in CI | CI runs one of its 14 tests. Two of the others fail until the next item is done |
 | Run the authored tests of `store` with one scalar value | No test pattern fits them, so its 40 cases for each language never run. Two tests that CI does not run fail because of it, and pytest then needs more than 9 GB to print why |
 | [Load tests on variable-length SVE and RVV](scalable-load-value-tests.md) | Three functions have no test of their own there |
 | Headers split by function group, and an archive for each profile | Findings 7 and 8 in [the findings for rc.3](tsl-rc3-findings.md). Headers without comments are not worth it: measured on 30 December 2026, they compile no faster. The user guide shows precompiled headers instead, which save about 85 percent |

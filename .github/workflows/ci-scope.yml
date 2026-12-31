@@ -23,6 +23,8 @@ on:
         value: ${{ jobs.scope.outputs.benchmarks }}
       api_contracts:
         value: ${{ jobs.scope.outputs.api_contracts }}
+      build_tests:
+        value: ${{ jobs.scope.outputs.build_tests }}
       package:
         value: ${{ jobs.scope.outputs.package }}
       docs:
@@ -50,6 +52,7 @@ jobs:
       clang_overlay: ${{ steps.scope.outputs.clang_overlay }}
       benchmarks: ${{ steps.scope.outputs.benchmarks }}
       api_contracts: ${{ steps.scope.outputs.api_contracts }}
+      build_tests: ${{ steps.scope.outputs.build_tests }}
       package: ${{ steps.scope.outputs.package }}
       docs: ${{ steps.scope.outputs.docs }}
       changed_python_tests: ${{ steps.scope.outputs.changed_python_tests }}
