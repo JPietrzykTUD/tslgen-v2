@@ -14,10 +14,10 @@ applicable**.
 ## Summary
 
 - **35 C++ machine profiles** are probed.
-- **15934 selected variant slots** are accounted for.
+- **16498 selected variant slots** are accounted for.
 - **3217 candidate sets** are emitted; compile-time immediate cases may fan one slot out into several sets.
-- **6 signature shapes benchmarked**, **55 not applicable**, **8 gaps**.
-- **12096 strict audit issues**.
+- **6 signature shapes benchmarked**, **54 not applicable**, **9 gaps**.
+- **12660 strict audit issues**.
 
 ## Signature shapes
 
@@ -84,7 +84,7 @@ applicable**.
 | `v:=s[]` | 1 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `v:=v` | 11 | 2 | 24 | 28 | 496 | 496 | benchmarked |
 | `void:=(bptr,m)` | 1 | 0 | 0 | 0 | 0 | 0 | not applicable |
-| `void:=(m,ptr,v)` | 4 | 0 | 0 | 0 | 0 | 0 | not applicable |
+| `void:=(m,ptr,v)` | 4 | 2 | 14 | 14 | 564 | 0 | gap |
 | `void:=(m,ptr,vidx,v,sImm)` | 1 | 1 | 1 | 1 | 40 | 0 | gap |
 | `void:=(ptr)` | 1 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `void:=(ptr,cptr,s,s)` | 1 | 0 | 0 | 0 | 0 | 0 | not applicable |
@@ -103,12 +103,12 @@ benchmark workload.
 |---|---:|---:|---:|---:|---|
 | masked primitive | 52 | 1 | 40 | 0 | gap |
 | representation-changing result | 16 | 0 | 0 | 0 | not applicable |
-| cross-lane semantics | 22 | 7 | 11155 | 364 | gap |
-| caller-unsafe implementation | 33 | 3 | 112 | 32 | gap |
+| cross-lane semantics | 22 | 9 | 11719 | 364 | gap |
+| caller-unsafe implementation | 33 | 5 | 676 | 32 | gap |
 | compile-time immediate operand | 21 | 6 | 5102 | 221 | gap |
 | lane-list operand | 1 | 0 | 0 | 0 | not applicable |
 | generic SIMD-type parameter | 11 | 5 | 1874 | 32 | gap |
-| boolean attribute axis | 21 | 0 | 0 | 0 | not applicable |
+| boolean attribute axis | 21 | 2 | 564 | 0 | gap |
 | sized-vector implementation | 176 | 0 | 0 | 0 | not applicable |
 | scalable-vector implementation | 174 | 6 | 9483 | 517 | gap |
 | opt-in compiler header implementation | 181 | 5 | 11823 | 688 | gap |
@@ -120,4 +120,4 @@ Exact stable issue identities are stored in
 
 | Kind | Count |
 |---|---:|
-| `coverage-gap` | 12096 |
+| `coverage-gap` | 12660 |
