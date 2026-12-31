@@ -309,7 +309,9 @@ pub mod detail {
         pub use super::super::mask::{
             clz, compress_lane_indices, ctz, imask_extract, imask_insert, imask_low_bits, popcount,
         };
-        pub use super::super::memory::{load_unaligned, store_prefix, store_unaligned};
+        pub use super::super::memory::{
+            load_unaligned, store_prefix, store_prefix_halves, store_unaligned,
+        };
         pub use super::super::scalar::{
             arith_add, arith_div, arith_mul, arith_rem, arith_sub, lane_get_unchecked,
             lane_set_unchecked, saturating_cast_value, scalar_as_cast_value,

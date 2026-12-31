@@ -91,6 +91,7 @@ translation rust:
   helper_ctz "crate::tsl_core::detail::helpers::ctz({args})"
   helper_compress_lane_indices "crate::tsl_core::detail::helpers::compress_lane_indices({args})"
   helper_store_prefix "unsafe { crate::tsl_core::detail::helpers::store_prefix({args}) }"
+  helper_store_prefix_halves "unsafe { crate::tsl_core::detail::helpers::store_prefix_halves({args}) }"
   helper_load_unaligned "crate::tsl_core::detail::helpers::load_unaligned::{template}({args})"
   helper_store_unaligned "crate::tsl_core::detail::helpers::store_unaligned({args})"
   helper_clz "crate::tsl_core::detail::helpers::clz({args})"

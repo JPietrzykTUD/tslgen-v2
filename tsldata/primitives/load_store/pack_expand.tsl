@@ -277,18 +277,43 @@ prim<void:=(m,ptr,v)>[aligned=*, op=pack] compress_store(m, ptr, a):
             );
           """
         variants:
-          copy_in_pieces:
+          store_halves:
             tailored_for [amd::zen1, amd::zen2, amd::zen3, amd::zen4]
-            reason "a masked store takes 6 to 12 cycles there and made it up to 3 times as slow"
+            reason "a masked store is slow there, and jumps are slow if the number of lanes is hard to predict"
             safety:
               internal_unsafe true
-              reasons [raw_pointer]
+              reasons [intrinsic, raw_pointer]
             tsil """
+              let<type>(HalfVec, vector::as_extension(sse));
+              let<type>(IndexVec, vector::as_base(si32));
               var<const_infer>(active, call<primitive=mask_population_count[Vec]>(m));
-              if (active != 0) {
-                var<const_infer>(packed, call<primitive=to_array[Vec]>(call<primitive=compress[Vec]>(m, a)));
-                helper<store_prefix>(ptr, packed, active);
-              }
+              var<const_infer>(rows, helper<compress_lane_indices>(cast<static>(
+                scalar::ui64,
+                call<primitive=to_integral[IndexVec]>(call<primitive=reinterpret[Vec, IndexVec]>(m))
+              )));
+              var<const_infer>(packed, call<primitive=permute_lanes[IndexVec, IndexVec]>(
+                call<primitive=reinterpret[Vec, IndexVec]>(a),
+                intrin<_mm256_cvtepi8_epi32>(intrin<_mm_cvtsi64_si128>(cast<static>(scalar::si64, rows)))
+              ));
+              // Moves the lanes that end at the count to the lower half. Indexes wrap around.
+              var<const_infer>(shift, cast<static>(scalar::si32, active * (value(type::size_bytes(base::in)) / 4)) - 4);
+              var<const_infer>(last, call<primitive=permute_lanes[IndexVec, IndexVec]>(
+                packed,
+                call<primitive=add[IndexVec]>(
+                  call<primitive=sequence[IndexVec]>(),
+                  call<primitive=set1[IndexVec]>(shift)
+                )
+              ));
+              helper<store_prefix_halves>(
+                ptr,
+                call<primitive=to_array[HalfVec]>(call<primitive=extract[Vec, sse, 0]>(
+                  call<primitive=reinterpret[IndexVec, Vec]>(packed)
+                )),
+                call<primitive=to_array[HalfVec]>(call<primitive=extract[Vec, sse, 0]>(
+                  call<primitive=reinterpret[IndexVec, Vec]>(last)
+                )),
+                active
+              );
             """
       [?i8, ?i16]:
         requires [avx, avx2]

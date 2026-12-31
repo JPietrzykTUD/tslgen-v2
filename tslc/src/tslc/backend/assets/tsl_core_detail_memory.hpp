@@ -176,6 +176,43 @@ inline void store_prefix(T *out, const array_type<T, Lanes, Align> &lanes, std::
     }
 }
 
+// For each count of lanes, all bits set if a block of 1, 2, or 4 lanes fits into it.
+// `store_prefix_halves` chooses its targets with this table. Compilers turn a comparison with the
+// count into a jump, which is slow if the count is hard to predict.
+inline constexpr std::uintptr_t fits = ~std::uintptr_t{0};
+alignas(32) inline constexpr std::uintptr_t block_fits[9][4] = {
+    {0, 0, 0, 0},       {fits, 0, 0, 0},       {fits, fits, 0, 0},
+    {fits, fits, 0, 0}, {fits, fits, fits, 0}, {fits, fits, fits, 0},
+    {fits, fits, fits, 0}, {fits, fits, fits, 0}, {fits, fits, fits, 0},
+};
+
+// Store `Lanes` lanes at the address `out` if all bits of `due` are set, and to `scratch` if none.
+template <std::size_t Lanes, class T>
+inline void store_if(std::uintptr_t due, std::uintptr_t out, T *scratch, const T *lanes) {
+    const std::uintptr_t other = reinterpret_cast<std::uintptr_t>(scratch);
+    std::memcpy(reinterpret_cast<void *>(other ^ ((out ^ other) & due)), lanes, Lanes * sizeof(T));
+}
+
+// Store the first `count` lanes of a register that comes as two halves, and touch no memory beyond
+// them: `first` holds the first lanes, and `last` the lanes that end at `count`. Two overlapping
+// blocks cover every count. The halves can stay in registers, as each block reads fixed lanes.
+template <class T, std::size_t Lanes, std::size_t Align>
+inline void store_prefix_halves(T *out, const array_type<T, Lanes, Align> &first,
+                                const array_type<T, Lanes, Align> &last, std::size_t count) {
+    static_assert(Lanes == 2 || Lanes == 4, "store_prefix_halves covers halves of 2 or 4 lanes");
+    T scratch[Lanes];
+    const std::uintptr_t *due = block_fits[count];
+    const std::uintptr_t begin = reinterpret_cast<std::uintptr_t>(out);
+    const std::uintptr_t end = begin + count * sizeof(T);
+    if constexpr (Lanes == 4) {
+        store_if<4>(due[2], begin, scratch, first.data());
+        store_if<4>(due[2], end - 4 * sizeof(T), scratch, last.data());
+    }
+    store_if<2>(due[1], begin, scratch, first.data());
+    store_if<2>(due[1], end - 2 * sizeof(T), scratch, last.data() + (Lanes - 2));
+    store_if<1>(due[0], begin, scratch, first.data());
+}
+
 // Read or write a value at an address that need not be aligned for its type.
 template <class T>
 inline T load_unaligned(const void *ptr) {
