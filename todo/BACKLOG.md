@@ -9,7 +9,6 @@ The order was agreed on 29 December 2026. The rule behind it: what changes users
 
 | Item | Note |
 | --- | --- |
-| A `gather` for `intel::cascade_lake` | Measured on 31 December 2026: with 256 bits it is 2.3 to 3.8 times as slow as a simple loop there |
 | [Fuzzing](stack-buffers-and-fuzzing.md) for variable-length SVE and RISC-V, and for Rust | It may still find wrong results. The stack buffers of the same plan are done |
 | Run the authored tests of `store` with one scalar value | No test pattern fits them, so its 40 cases for each language never run. Two tests that CI does not run fail because of it, and pytest then needs more than 9 GB to print why |
 | Run all of `test_value_tests.py` in CI | CI runs one of its 14 tests. Two of the others fail until the next item is done |
@@ -27,6 +26,7 @@ The order was agreed on 29 December 2026. The rule behind it: what changes users
 
 | Item | Note |
 | --- | --- |
+| `gather` for other Intel processors with the protection against gather data sampling | `intel::cascade_lake` has its own version since 31 December 2026. Intel lists more processors before Sapphire Rapids. None of them has a name in TSL yet, and none was measured |
 | Functions that are 1.2 to 2 times as slow as a simple loop on some processors | Measured on 31 December 2026: `gather` with 256 bits on Zen 1 and with 512 bits on Cascade Lake, the masked `store` with AVX2 on Zen 4, `scatter` with AVX-512 on Zen 4 |
 | `expand_load` where it is still about twice as slow as a simple loop | Measured on 31 December 2026: with 64-bit lanes on Zen 1, because one masked load takes 12 cycles there, with 8-bit lanes in 128 bits on all x86 processors, and with 32- and 64-bit lanes on a Cortex-A73. For Zen 1, loading lane by lane without jumps takes 1.2 to 1.3 ns for each value instead of 1.8 to 2.1. It needs a helper that reads a zero for inactive lanes, and a version for `amd::zen1` |
 | The compiler check should reject `#` comments inside a function body | They end up in the C++ code, where only the C++ compiler complains. The body needs `//` |

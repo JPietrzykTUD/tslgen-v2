@@ -50,6 +50,7 @@ only choose by instruction set today.
 | --- | --- | --- |
 | `compress_store`, AVX2, 32- and 64-bit lanes, one masked store | Intel, AMD Zen 5 | AMD Zen 1 to Zen 4: up to 1.9 times as slow as copying in pieces on Zen 1 and about twice on Zen 4 (both measured) |
 | `compress_store`, AVX-512, 32- and 64-bit lanes, packing into memory | Intel | AMD Zen 4: 10 to 19 times as slow as packing in the register ([measured](zen4-measurement.md)), which costs Intel up to 1.5 times |
+| `gather`, 256 bits, 32- and 64-bit lanes, one instruction | AMD Zen 4, Intel Sapphire Rapids | Intel Cascade Lake: 2.9 to 4.1 times as slow as loading lane by lane, because its microcode protects against gather data sampling. The version `load_lanes` does that |
 
 **Requirements from the user:**
 

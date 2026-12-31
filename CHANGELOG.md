@@ -42,7 +42,7 @@ VS Code extension have independent version lines.
   needs only one register of stack for runtime-sized vectors.
 - A build can name its processor, for example with `-march=znver4`,
   `TSL_PROCESSOR=amd::zen4`, or the profile `zen4`. Functions with a faster version
-  for that processor then use it. The first one is `compress_store`. CMake prints
+  for that processor then use it. These are `compress_store` and `gather`. CMake prints
   the processor, and `tsl::active_processor` in C++ and `ACTIVE_PROCESSOR` in Rust
   hold its name.
 - `tsl::vector_length_matches()` in C++ tells whether the processor has the
@@ -110,6 +110,10 @@ VS Code extension have independent version lines.
   shuffles for 8-bit lanes on SSSE3 and for all lane types on NEON.
 - Counting the bits of a mask in C++ needs no jump any more, also for an empty
   mask.
+- `gather` with 256 bits loads its lanes one after the other in builds that name
+  `intel::cascade_lake`. The gather instruction is slow there, because the
+  microcode protects against gather data sampling. For 32-bit lanes this is 2.9
+  times as fast, and for 64-bit lanes 4.1 times.
 - `expand` and `expand_load` on AVX2, SSE, NEON, and WebAssembly no longer make a
   jump for every lane. With half of the lanes active, `expand` is 5 to 50 times
   and `expand_load` 2.8 to 25 times as fast on four x86 processors. If all lanes
