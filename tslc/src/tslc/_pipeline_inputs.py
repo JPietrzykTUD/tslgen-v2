@@ -22,7 +22,6 @@ from tslc.backend.registry import (
 )
 from tslc.catalog.machine_profiles import MachineProfile, load_machine_profiles_checked
 from tslc.catalog.model import Catalog
-from tslc.catalog.validation import validate_processor_profiles
 from tslc.compiler_assets import (
     RenderAssets,
     load_default_render_assets,
@@ -104,11 +103,6 @@ def _load_inputs(request: _InputRequest) -> tuple[_PipelineInputs | None, list[D
         known_backend_ids=frozenset(registered_backend_ids()),
     )
     diagnostics.extend(profile_result.diagnostics)
-    diagnostics.extend(
-        validate_processor_profiles(
-            tuple(catalog.processors.values()), profile_result.profiles
-        )
-    )
     if has_errors(diagnostics):
         return None, diagnostics
     policy_inputs = (

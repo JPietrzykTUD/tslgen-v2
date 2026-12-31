@@ -75,7 +75,6 @@ def test_sve_gather_prefers_native_indexed_load_with_runtime_fallback(
     assert "svld1_gather_index" in lowered.body_text
     assert "if constexpr ((scale) == 4)" in lowered.body_text
     assert "IndicesType::extension_type" in lowered.body_text
-    assert "index_lanes" in lowered.body_text
     assert "idx_array_storage" in lowered.body_text
     assert ("active_array_storage" in lowered.body_text) is masked
 
@@ -124,7 +123,6 @@ def test_sve_scatter_prefers_native_indexed_store_with_runtime_fallback(
     assert "svst1_scatter_index" in lowered.body_text
     assert "if constexpr ((scale) == 4)" in lowered.body_text
     assert "IndicesType::extension_type" in lowered.body_text
-    assert "index_lanes" in lowered.body_text
     assert "idx_array_storage" in lowered.body_text
     assert "val_array_storage" in lowered.body_text
     assert ("active_array_storage" in lowered.body_text) is masked

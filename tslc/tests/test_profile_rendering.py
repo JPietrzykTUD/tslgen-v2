@@ -426,7 +426,7 @@ def test_representative_project_shape_is_byte_stable(
         backends=["cpp", "rust"],
     )
     expected = {
-        "cpp/CMakeLists.txt": "f096373317dac48c61f2a4bc183e5a360cccb50dc74c403e7e11fc530eb8738c",
+        "cpp/CMakeLists.txt": "ad8328a4f98633dd7ab152ac58536ae86d6ae9a4d3ad643ee339847e38a4f8f3",
         "cpp/docs/input/tsl_api_docs.hpp": "3b7898a9e436f5325651d31f71447662d9504af61bbf1fe66e0fb793fc117d5c",
         "cpp/include/tsl.hpp": "fdebd390b5777e6806b13f994ec33e3289bbf163cd91f9a3a6b183bbbc5ae5cb",
         "cpp/include/tsl_algorithm_detail_aggregate.hpp": "97520ffd902fbf7408cfe97de238b03dc3bb4ff4fa181f5d2a3d6623fdb91be8",
@@ -439,7 +439,7 @@ def test_representative_project_shape_is_byte_stable(
         "cpp/include/tsl_algorithm_detail_select.hpp": "ddc7036aff252135e6f312b3b37726504bced2791f32ac263c14568bc338c9d5",
         "cpp/include/tsl_algorithm_detail_transform.hpp": "bae76ac37791a9be0ee51e59bb925da891e4b55208533cd6053196cc4cac1434",
         "cpp/include/tsl_primitives.hpp": "f46e96ae1f6b9c380454ab088c2c79031f7de0b9985e8f400868fb65dcd1cdda",
-        "cpp/include/tsl_scalar.hpp": "20224bca2bd82bc0f2b020eec142d31ca63a8e1a65b6f077b648006ad2bdf9ef",
+        "cpp/include/tsl_scalar.hpp": "3ee61efaa757754b45e0eb9f7b7e35e68f9fd479568b1709f254576a2532fdfa",
         "cpp/tests/smoke_scalar.cpp": "a6ca86174b06389d9674c9f4aca347213d1774df171e1ef237aca7182e1dfccb",
         "rust/Cargo.toml": "994e9d912db23d0ba8d6f4763b54bdea83c838f6b8427af8e038be42b2f5f860",
         "rust/src/lib.rs": "c93adfa1f81739dcce7fcb241aa0cc7bb3720bb0bedb092cabd9b3bd28d1268f",
@@ -1205,7 +1205,7 @@ def test_fixed_sve_profile_registers_guarded_static_cpp_simd_types(
     cpp = by_path[f"cpp/include/tsl_{profile}.hpp"]
     cmake = by_path["cpp/CMakeLists.txt"]
     dispatch = by_path["cpp/include/tsl.hpp"]
-    assert "#include <vector>" in cpp
+    assert "#include <vector>" not in cpp
     assert cpp.startswith(
         f"#if (defined(__ARM_FEATURE_SVE_BITS) && "
         f"(__ARM_FEATURE_SVE_BITS == {width}))\n"
@@ -1715,9 +1715,9 @@ def test_rvv_core_operations_lower_exact_intrinsics_and_emits_no_rust_profile(
     assert "::tsl::less_than<Vec>(data, zero)" in header
     assert "::tsl::neg<Vec>(data),\n" in header
     assert "::tsl::set_zero<Vec>()" in header
-    assert "#include <vector>" in header
-    assert "std::vector<float> dividends_storage" in header
-    assert "std::vector<double> divisors_storage" in header
+    assert "std::vector" not in header
+    assert "typename Vec::register_type dividends_storage;" in header
+    assert "typename Vec::register_type divisors_storage;" in header
     assert "::tsl::mod<tsl::simd<float, tsl::scalar>>" in header
     assert "::tsl::mod<tsl::simd<double, tsl::scalar>>" in header
     assert header.count("return ::tsl::select<Vec>(") >= 40
@@ -1854,7 +1854,7 @@ def test_rvv_core_operations_lower_exact_intrinsics_and_emits_no_rust_profile(
     assert cpp_verify.cmake_system_name == "Linux"
     assert cpp_verify.cmake_system_processor == "riscv64"
     assert not cpp_verify.pass_target_to_compiler
-    assert cpp_verify.preflight_headers == ("riscv_vector.h", "vector")
+    assert cpp_verify.preflight_headers == ("riscv_vector.h",)
 
 
 @pytest.fixture(scope="module")

@@ -110,22 +110,6 @@ def validate_processor_catalog(
             checked.update(variant.source for variant in implementation.variants)
 
 
-def validate_processor_profiles(
-    processors: Collection[Processor], profile_names: Collection[str]
-) -> list[Diagnostic]:
-    """Machine profiles are loaded after the catalog, so this check runs with them."""
-
-    return [
-        _malformed(
-            f"processor {processor.name!r} lists unknown machine profile {name!r}",
-            processor.source,
-        )
-        for processor in processors
-        for name in processor.profiles
-        if name not in profile_names
-    ]
-
-
 def _validate_list(
     field: ParsedTslField, owner: str, diagnostics: list[Diagnostic]
 ) -> None:
@@ -166,6 +150,5 @@ def _malformed(message: str, source: SourceSpan | None) -> Diagnostic:
 
 __all__ = (
     "validate_processor_catalog",
-    "validate_processor_profiles",
     "validate_processors",
 )

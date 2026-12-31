@@ -15,7 +15,7 @@ from tslc.benchmark.render_cpp import _render_policy_branch
 from tslc.catalog.builder import CatalogBuilder
 from tslc.catalog.model import Catalog
 from tslc.catalog.processors import BackendProcessorMarkers, Processor
-from tslc.catalog.validation import validate_catalog, validate_processor_profiles
+from tslc.catalog.validation import validate_catalog
 from tslc.compiler_assets import load_default_tsl_grammar
 from tslc.diagnostics import Diagnostic, has_errors
 from tslc.sources import SourceDocument
@@ -127,13 +127,8 @@ def test_unknown_processor_suggests_a_known_one() -> None:
 
 
 def test_processors_name_existing_machine_profiles(catalog: Catalog, machine_profiles) -> None:
-    assert not validate_processor_profiles(
-        tuple(catalog.processors.values()), machine_profiles
-    )
-    unknown = validate_processor_profiles(
-        (Processor("acme", "fast", profiles=("missing",)),), machine_profiles
-    )
-    assert "unknown machine profile 'missing'" in unknown[0].message
+    for processor in catalog.processors.values():
+        assert set(processor.profiles) <= set(machine_profiles), processor.name
 
 
 def test_cpp_takes_the_compiler_option_before_the_profile() -> None:

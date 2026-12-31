@@ -67,7 +67,7 @@ prim<void:=(m,ptr,v)>[aligned=*, op=pack] compress_store(m, ptr, a):
     - {tags [store, wide, full_register], type "f32", case {inputs [[1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0], 56173], expected [1.0, 3.0, 4.0, 6.0, 7.0, 9.0, 10.0, 12.0, 13.0, 15.0, 16.0, 0.0, 0.0, 0.0, 0.0, 0.0]}}
     - {tags [store, wide, full_register], type "f64", case {inputs [[-1.0, -2.0, -3.0, -4.0, -5.0, -6.0, -7.0, -8.0], 109], expected [-1.0, -3.0, -4.0, -6.0, -7.0, 0.0, 0.0, 0.0]}}
   impls:
-    # Compressing in the register and storing with a mask is never far from the best choice.
+    # Compressing in the register and storing with a mask is at most about 1.5 times as slow as the best choice.
     # Compressing into memory is one instruction, but a very slow one on some processors.
     [avx512, avx2_vl, sse_vl]:
       [?i32, ?i64]:
