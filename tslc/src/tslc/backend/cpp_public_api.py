@@ -309,6 +309,15 @@ def _cpp_profile_classifications(
             kind=PublicDeclarationKind.CONSTANT,
             overload="selected-profile-metadata",
         ),
+        _classified_item(
+            "tsl::active_processor#constant",
+            name="active_processor",
+            owner="tsl",
+            reachability=reachability,
+            stability=PublicDeclarationStability.UNSTABLE,
+            kind=PublicDeclarationKind.CONSTANT,
+            overload="selected-profile-metadata",
+        ),
     ]
     for header in profile.headers:
         header_name = header.header_group or "base"

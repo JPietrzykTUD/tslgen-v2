@@ -49,9 +49,22 @@ def cpp_processor_detection(processors: Sequence[Processor]) -> str:
     return "\n".join((*lines, "#  endif")) if lines else ""
 
 
+def cpp_processor_name(processors: Sequence[Processor]) -> str:
+    """Define ``TSL_PROCESSOR_NAME`` as the name of the processor."""
+
+    lines: list[str] = []
+    for processor in processors:
+        lines += [
+            f"#{'elif' if lines else 'if'} defined({cpp_processor_macro(processor.name)})",
+            f'#  define TSL_PROCESSOR_NAME "{processor.name}"',
+        ]
+    return "\n".join((*lines, "#else", '#  define TSL_PROCESSOR_NAME ""', "#endif"))
+
+
 __all__ = (
     "CPP_PROCESSOR_HEADER",
     "cpp_processor_condition",
     "cpp_processor_detection",
     "cpp_processor_macro",
+    "cpp_processor_name",
 )

@@ -57,6 +57,12 @@ def _cpp_cmakelists(
         processor_choices=_cmake_list(
             tuple(processor.name for processor in model.processors)
         ),
+        tailored_processors="\n".join(
+            f"set(_TSL_TAILORED_PROCESSORS_{slug(profile.profile_name)} "
+            f"{_cmake_list(profile.tailored_processors)})"
+            for profile in model.profiles
+            if profile.tailored_processors
+        ),
         processor_test_targets=_cpp_processor_test_targets(model.profiles),
         overlay_test_targets=_cpp_overlay_test_targets(
             model.profiles, model.value_test_compile_options

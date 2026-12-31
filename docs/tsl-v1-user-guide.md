@@ -279,6 +279,14 @@ processors, and with AVX2 up to 1.3 times as long on AMD Zen 4. Clang does not
 reveal Intel processors, so name those yourself. The known names are
 `amd::zen1` to `amd::zen5`, `intel::cascade_lake`, and `intel::sapphire_rapids`.
 
+You can check what a build took:
+
+- CMake prints `TSL processor = amd::zen4`. If the build names none, but a name
+  can make a difference for the profile, CMake lists these names. It sees the
+  options in `CMAKE_CXX_FLAGS`, but not those of a single target.
+- `tsl::active_processor` in C++ and `tsl::profile::ACTIVE_PROCESSOR` in Rust hold
+  the name, or an empty string.
+
 ## Implementation state
 
 `native`, `composed`, `fallback`, and `unknown` describe implementation

@@ -267,6 +267,30 @@ def test_measured_default_wins_over_the_processor(
     assert "mul_variant::default_;" in branch
 
 
+def test_build_shows_the_processor_that_it_took(compress_store_project) -> None:
+    artifacts = _artifacts(compress_store_project)
+
+    assert (
+        '#elif defined(TSL_PROCESSOR_AMD_ZEN4)\n#  define TSL_PROCESSOR_NAME "amd::zen4"'
+        in artifacts["cpp/include/tsl_processor.hpp"]
+    )
+    assert "active_processor = TSL_PROCESSOR_NAME;" in artifacts["cpp/include/tsl_avx2.hpp"]
+    assert (
+        'pub const ACTIVE_PROCESSOR: &str = if cfg!(tsl_processor = "amd::zen1") '
+        '{ "amd::zen1" } else if'
+    ) in artifacts["rust/src/tsl_avx2.rs"]
+    # CMake suggests only names that change a choice in the profile.
+    cmake = artifacts["cpp/CMakeLists.txt"]
+    assert (
+        'set(_TSL_TAILORED_PROCESSORS_avx2 "amd::zen1" "amd::zen2" "amd::zen3" '
+        '"amd::zen4")'
+    ) in cmake
+    assert (
+        'set(_TSL_TAILORED_PROCESSORS_skylake "intel::cascade_lake" '
+        '"intel::sapphire_rapids")'
+    ) in cmake
+
+
 def test_cmake_accepts_only_known_processors(compress_store_project) -> None:
     cmake = _artifacts(compress_store_project)["cpp/CMakeLists.txt"]
 

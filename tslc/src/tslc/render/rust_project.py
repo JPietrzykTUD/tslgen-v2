@@ -40,7 +40,7 @@ from tslc.backend.rust_package import (
 from tslc.backend.rust_policy_selection import (
     RustPolicySelectionPlan,
 )
-from tslc.backend.rust_processor import rust_processor_table
+from tslc.backend.rust_processor import rust_processor_name, rust_processor_table
 from tslc.backend.rust_public_api import (
     rust_fallback_profile_reexport_declaration,
     rust_public_api_manifest,
@@ -330,6 +330,7 @@ def _rust_artifacts(
                 "rust_profile_metadata.rs.tmpl",
                 profile_name=json.dumps(slug(emitted_profile.profile.name)),
                 profile_family=json.dumps(emitted_profile.profile.family),
+                processor_name=rust_processor_name(emitted_profile.processors),
             ).rstrip(),
             registrations=registrations,
             bodies=bodies,
@@ -410,6 +411,9 @@ def _rust_artifacts(
             ),
             profile_family=json.dumps(
                 static_selection_plan.fallback_module.metadata_profile_family
+            ),
+            processor_name=rust_processor_name(
+                profiles[0].processors if profiles else ()
             ),
         ).rstrip(),
         registrations=rust_registrations(

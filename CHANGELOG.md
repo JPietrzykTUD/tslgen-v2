@@ -42,7 +42,9 @@ VS Code extension have independent version lines.
   needs only one register of stack for runtime-sized vectors.
 - A build can name its processor, for example with `-march=znver4`,
   `TSL_PROCESSOR=amd::zen4`, or the profile `zen4`. Functions with a faster version
-  for that processor then use it. The first one is `compress_store`.
+  for that processor then use it. The first one is `compress_store`. CMake prints
+  the processor, and `tsl::active_processor` in C++ and `ACTIVE_PROCESSOR` in Rust
+  hold its name.
 - `tsl::vector_length_matches()` in C++ tells whether the processor has the
   vector length that a build with a fixed SVE or RVV length needs.
 - The generated documentation of `min`, `max`, `hmin`, `hmax`, and `hadd` states

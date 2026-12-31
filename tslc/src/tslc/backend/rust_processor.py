@@ -28,4 +28,19 @@ def rust_processor_table(processors: Sequence[Processor]) -> str:
     return f"&[\n{rows}]" if rows else "&[]"
 
 
-__all__ = ("rust_processor_condition", "rust_processor_table")
+def rust_processor_name(processors: Sequence[Processor]) -> str:
+    """The name of the processor that the build names, or an empty string."""
+
+    branches = "".join(
+        f"if cfg!({rust_processor_condition((processor.name,))}) "
+        f"{{ {json.dumps(processor.name)} }} else "
+        for processor in processors
+    )
+    return f'{branches}{{ "" }}' if branches else '""'
+
+
+__all__ = (
+    "rust_processor_condition",
+    "rust_processor_name",
+    "rust_processor_table",
+)

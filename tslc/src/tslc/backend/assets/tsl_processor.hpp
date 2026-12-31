@@ -13,3 +13,6 @@
 #if !(@{any_named})
 @{detection}
 #endif
+
+// Its name, or "" if the build names none.
+@{name}

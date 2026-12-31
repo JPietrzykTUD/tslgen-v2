@@ -27,6 +27,7 @@ from tslc.backend.cpp_processor import (
     CPP_PROCESSOR_HEADER,
     cpp_processor_condition,
     cpp_processor_detection,
+    cpp_processor_name,
 )
 from tslc.backend.cpp_public_api import cpp_public_api_manifest
 from tslc.backend.cpp_static_public_declarations import (
@@ -93,6 +94,7 @@ def cpp_artifacts(
                     tuple(processor.name for processor in model.processors)
                 ),
                 detection=cpp_processor_detection(model.processors),
+                name=cpp_processor_name(model.processors),
             ),
             media_type=media_type,
         )
@@ -137,6 +139,7 @@ def cpp_artifacts(
             profile_namespace=profile_slug,
             profile_name=json.dumps(profile_slug),
             profile_family=json.dumps(profile_model.profile_family),
+            processor_name="TSL_PROCESSOR_NAME" if model.processors else '""',
         ).rstrip()
         artifacts.append(
             text(

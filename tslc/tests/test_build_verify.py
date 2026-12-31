@@ -2362,6 +2362,52 @@ def _qemu_processor(architecture: str, vector_bits: int) -> str:
     return f"max,sve=on,{lengths}"
 
 
+def test_cpp_build_reports_the_processor_that_it_took(
+    data_root: Path,
+    machine_profiles_path: Path,
+    tmp_path: Path,
+) -> None:
+    if shutil.which("cmake") is None:
+        pytest.skip("cmake is required")
+    result = generate_project(
+        [data_root],
+        machine_profiles_path=machine_profiles_path,
+        primitives=["compress_store"],
+        profiles=["avx2"],
+        type_tags=["si32"],
+        backends=["cpp"],
+    )
+    assert not has_errors(result.diagnostics), result.diagnostics
+    write_report = write_artifacts(result.artifacts, tmp_path / "generated")
+    assert not has_errors(write_report.diagnostics), write_report.diagnostics
+
+    def configured(name: str, *options: str) -> str:
+        process = subprocess.run(
+            (
+                "cmake",
+                "-S",
+                str(tmp_path / "generated" / "cpp"),
+                "-B",
+                str(tmp_path / name),
+                "-DTSL_PROFILE=avx2",
+                *options,
+            ),
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        assert process.returncode == 0, process.stderr
+        return process.stdout
+
+    assert "TSL processor = none named" in configured("unnamed")
+    assert "TSL processor = amd::zen3\n" in configured(
+        "named", "-DTSL_PROCESSOR=amd::zen3"
+    )
+    assert "TSL processor = amd::zen2\n" in configured(
+        "option", "-DCMAKE_CXX_FLAGS=-march=znver2"
+    )
+
+
 @pytest.mark.parametrize(
     ("profile_name", "flags", "matching_bits"),
     (

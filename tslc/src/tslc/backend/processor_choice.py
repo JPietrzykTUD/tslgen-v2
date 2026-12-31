@@ -49,6 +49,24 @@ def tailored_primitives(
     )
 
 
+def tailored_processors(
+    by_primitive: Mapping[str, tuple[LoweredSpecialization, ...]],
+) -> tuple[str, ...]:
+    """The processors that some variant is tailored for."""
+
+    return tuple(
+        sorted(
+            {
+                processor
+                for specializations in by_primitive.values()
+                for spec in specializations
+                for _variant, processors in tailored_variants(spec)
+                for processor in processors
+            }
+        )
+    )
+
+
 def processors_to_test(
     profiles: Sequence[EmittedProfile], backend_id: str
 ) -> dict[str, tuple[str, ...]]:
@@ -129,6 +147,7 @@ __all__ = (
     "processor_tests",
     "processors_to_test",
     "tailored_primitives",
+    "tailored_processors",
     "tailored_variants",
     "validate_tailored_shapes",
 )
