@@ -15,7 +15,6 @@ from tslc.value_tests._case_core import (
 from tslc.value_tests._case_scalable import scalable_masked_cases
 from tslc.value_tests._case_scalable_masks import (
     scalable_mask_constant_cases,
-    scalable_mask_conversion_cases,
     scalable_mask_logic_cases,
     scalable_masked_mask_result_cases,
 )
@@ -185,19 +184,10 @@ class _MaskConversionPattern(_BasePattern):
             context.case,
             context.specs,
         )
-        plans = [plan] if plan is not None else []
-        plans.extend(
-            scalable_mask_conversion_cases(
-                context.emitted_name,
-                context.index,
-                context.case,
-                context.specs,
-                context.catalog,
-                context.harness,
-                context.backend,
-            )
-        )
-        return tuple(plans)
+        return () if plan is None else (plan,)
+
+    def fuzz_cases(self, context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
+        return hardware_fuzz_cases(context)
 
 
 class _MaskToVectorPattern(_BasePattern):

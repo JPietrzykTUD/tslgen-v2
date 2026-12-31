@@ -33,8 +33,6 @@ from tslc.catalog.model import (
     Implementation,
     Primitive,
     PrimitivePortability,
-    RESULT_DIM_BASE,
-    RESULT_DIM_EXTENSION,
 )
 from tslc.catalog.signatures import parse_signature
 from tslc.catalog.target_families import ExtensionFamilyCapability
@@ -51,6 +49,7 @@ from tslc.select.candidates import (
 )
 from tslc.select.slots import (
     SelectionSlot as _SelectionSlot,
+    SelectionSlotInapplicability,
     SimdTypeBaseBinding,
     monomorphized_lanes,
     selection_slots,
@@ -117,16 +116,6 @@ class SelectionSlotDisposition(StrEnum):
     SELECTED = "selected"
     FIXED_SHAPE_ONLY = "fixed_shape_only"
     NOT_APPLICABLE = "not_applicable"
-
-
-class SelectionSlotInapplicability(StrEnum):
-    """Stable reason why an otherwise-enumerated selector axis has no slot."""
-
-    NO_COMPATIBLE_BASE_TARGET = "TSL-SELECT-NO-COMPATIBLE-BASE-TARGET"
-    NO_COMPATIBLE_EXTENSION_TARGET = (
-        "TSL-SELECT-NO-COMPATIBLE-EXTENSION-TARGET"
-    )
-    TARGET_SPECIFIC_UNAVAILABLE = "TSL-SELECT-TARGET-SPECIFIC-UNAVAILABLE"
 
 
 @dataclass(frozen=True, slots=True)
@@ -240,7 +229,7 @@ class Selector:
                 fixed_shape_only = bool(fixed_shape_kinds)
                 slot_selected = (
                     ()
-                    if fixed_shape_only or not slot.target_resolved
+                    if fixed_shape_only or slot.inapplicability is not None
                     else self._select_slot(
                         catalog,
                         profile,
@@ -339,7 +328,7 @@ class Selector:
                     compiler_capabilities,
                     warnings,
                 )
-                if slot.target_resolved
+                if slot.inapplicability is None
                 else ()
             )
             if collect_slots:
@@ -553,16 +542,8 @@ def _slot_disposition(
     selected: tuple[SelectedImplementation, ...],
     fixed_shape_kinds: frozenset[str],
 ) -> tuple[SelectionSlotDisposition, SelectionSlotInapplicability | None]:
-    if not slot.target_resolved:
-        assert primitive.result_target is not None
-        dimension = primitive.result_target[0]
-        reason = {
-            RESULT_DIM_BASE: SelectionSlotInapplicability.NO_COMPATIBLE_BASE_TARGET,
-            RESULT_DIM_EXTENSION: (
-                SelectionSlotInapplicability.NO_COMPATIBLE_EXTENSION_TARGET
-            ),
-        }[dimension]
-        return SelectionSlotDisposition.NOT_APPLICABLE, reason
+    if slot.inapplicability is not None:
+        return SelectionSlotDisposition.NOT_APPLICABLE, slot.inapplicability
     if fixed_shape_kinds:
         return SelectionSlotDisposition.FIXED_SHAPE_ONLY, None
     if selected:

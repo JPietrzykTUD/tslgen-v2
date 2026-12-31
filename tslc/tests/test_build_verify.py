@@ -898,15 +898,21 @@ def test_rust_path_dependency_consumer_builds(
                 assert_eq!(shifted.to_array(), [1; 4]);
 
                 assert_eq!(tsl::set1::<i32, 4>(7).to_array(), [7; 4]);
-                assert_eq!(
-                    Simd::<i32, 4>::splat(1).shift_left(33_i32).to_array(),
-                    [0; 4],
-                );
+                // SAFETY: every count is less than 32.
+                let (by_three, each) = unsafe {
+                    (
+                        Simd::<i32, 4>::splat(1).shift_left(3_i32),
+                        Simd::<i32, 4>::splat(1)
+                            .shift_left_each(Simd::from_array([0, 1, 31, 2])),
+                    )
+                };
+                assert_eq!(by_three.to_array(), [8; 4]);
+                assert_eq!(each.to_array(), [1, 2, i32::MIN, 4]);
                 assert_eq!(
                     Simd::<i32, 4>::splat(1)
-                        .shift_left_each(Simd::from_array([0, 1, 31, 32]))
+                        .shift_left_wrapping_each(Simd::from_array([0, 1, 31, 33]))
                         .to_array(),
-                    [1, 2, i32::MIN, 0],
+                    [1, 2, i32::MIN, 2],
                 );
                 assert_eq!(
                     Simd::<i32, 4>::splat(1).shift_left_imm::<2>().to_array(),
@@ -1383,8 +1389,8 @@ def test_rust_path_dependency_consumer_builds(
         """
     )
     assert "expected `4`, found `8`" in mismatched_mask
-    assert "expected struct `tsl::Simd<_, 4>`" in mismatched_mask
-    assert "found struct `tsl::Simd<_, 8>`" in mismatched_mask
+    assert "Simd<_, 4>`" in mismatched_mask
+    assert "Simd<_, 8>`" in mismatched_mask
 
     invalid_bits = compile_failure(
         """
@@ -2344,6 +2350,113 @@ def test_cpp_auto_profile_configures(
     output = configured.stderr + configured.stdout
     assert configured.returncode == 0, output
     assert "TSL auto-detected profile =" in output
+
+
+def _qemu_processor(architecture: str, vector_bits: int) -> str:
+    if architecture == "riscv64":
+        return f"max,v=true,vext_spec=v1.0,elen=64,vlen={vector_bits}"
+    lengths = ",".join(
+        f"sve{bits}={'on' if bits <= vector_bits else 'off'}"
+        for bits in (128, 256, 512, 768)
+    )
+    return f"max,sve=on,{lengths}"
+
+
+@pytest.mark.parametrize(
+    ("profile_name", "flags", "matching_bits"),
+    (
+        ("sve", ("-march=armv8.2-a+sve", "-msve-vector-bits=scalable"), None),
+        ("sve256", ("-march=armv8.2-a+sve", "-msve-vector-bits=256"), 256),
+        ("rvv", ("-march=rv64imafdcv", "-mrvv-vector-bits=scalable"), None),
+        ("rvv256m1", ("-march=rv64imafdcv_zvl256b", "-mrvv-vector-bits=zvl"), 256),
+        # The register of this profile has 128 bits, and the processor needs 256.
+        ("rvv128mf2", ("-march=rv64imafdcv_zvl256b", "-mrvv-vector-bits=zvl"), 256),
+    ),
+)
+def test_vector_length_check_compares_the_build_with_the_processor(
+    data_root: Path,
+    machine_profiles_path: Path,
+    tmp_path: Path,
+    profile_name: str,
+    flags: tuple[str, ...],
+    matching_bits: int | None,
+) -> None:
+    arm = profile_name.startswith("sve")
+    architecture = "aarch64" if arm else "riscv64"
+    compiler = shutil.which(f"{architecture}-linux-gnu-g++")
+    qemu = shutil.which(f"qemu-{architecture}")
+    if compiler is None or qemu is None:
+        pytest.skip(f"the {architecture} GNU cross compiler and QEMU are required")
+
+    def run(source: str, name: str, *options: str) -> dict[str, int]:
+        path = tmp_path / f"{name}.cpp"
+        path.write_text(source, encoding="utf-8")
+        built = subprocess.run(
+            (compiler, "-std=c++17", *options, *flags, str(path), "-o", str(tmp_path / name)),
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        assert built.returncode == 0, built.stderr
+        processors = {
+            str(bits): _qemu_processor(architecture, bits) for bits in (128, 256, 512)
+        }
+        processors["no vectors"] = "cortex-a76" if arm else "max,v=false"
+        return {
+            label: subprocess.run(
+                (
+                    qemu,
+                    "-L",
+                    f"/usr/{architecture}-linux-gnu",
+                    "-cpu",
+                    processor,
+                    str(tmp_path / name),
+                ),
+                check=False,
+            ).returncode
+            for label, processor in processors.items()
+        }
+
+    result = generate_project(
+        [data_root],
+        machine_profiles_path=machine_profiles_path,
+        primitives=["add"],
+        profiles=[profile_name],
+        type_tags=["si32"],
+        backends=["cpp"],
+    )
+    assert not has_errors(result.diagnostics), result.diagnostics
+    write_report = write_artifacts(result.artifacts, tmp_path / "generated")
+    assert not has_errors(write_report.diagnostics), write_report.diagnostics
+
+    returned = run(
+        "#include <tsl.hpp>\nint main() { return tsl::vector_length_matches() ? 0 : 1; }\n",
+        "library",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        f"-DTSL_PROFILE_{profile_name.upper()}",
+        "-I",
+        str(tmp_path / "generated" / "cpp" / "include"),
+    )
+    assert returned == {
+        label: 0 if matching_bits is None or label == str(matching_bits) else 1
+        for label in ("128", "256", "512", "no vectors")
+    }
+
+    if arm:
+        cmake = (tmp_path / "generated" / "cpp" / "CMakeLists.txt").read_text(
+            encoding="utf-8"
+        )
+        probe = cmake.split(f"]=] TSL_CPU_HAS_{profile_name.upper()})", 1)[0].rsplit(
+            "check_cxx_source_runs([=[", 1
+        )[1]
+        assert run(probe, "cmake-probe") == {
+            label: 0
+            if label != "no vectors" and matching_bits in (None, int(label))
+            else 1
+            for label in ("128", "256", "512", "no vectors")
+        }
 
 
 def test_scalar_mask_comparison_family_builds(

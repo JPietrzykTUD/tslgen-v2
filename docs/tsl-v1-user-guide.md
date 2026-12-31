@@ -62,6 +62,16 @@ FetchContent_MakeAvailable(tsl)
 target_link_libraries(my_target PRIVATE tsl::tsl)
 ```
 
+Parsing the headers takes several seconds for each source file. If more than
+one file includes them, let CMake parse them once:
+
+```cmake
+target_precompile_headers(my_target PRIVATE <tsl.hpp>)
+```
+
+In our measurement with GCC 15 and Clang 21, a source file then needed 13 to 16
+percent of the time. The precompiled file has 35 to 210 MB.
+
 For Rust, use the extracted crate as a path dependency. Profile selection comes
 from Rust compile-target features as described below; do not add a profile-named
 Cargo feature.
@@ -141,6 +151,34 @@ prove allocation provenance, object lifetime, layout, capacity, overlap, or
 concurrency. The generated reference and checked-API census state each omission
 rather than offering a partial check under a reassuring name.
 
+## Lane counts in C++
+
+`tsl::dataparallel::simd_for_t<Policy, T>` selects the vector type. The policy
+decides how many lanes it has:
+
+| Policy | Lanes | Where it exists |
+| --- | --- | --- |
+| `native` | As many as the preferred register of the build | Every build |
+| `fixed<N>` | Exactly N, in one hardware register | Only where the build has such a register. `fixed<1>` is a scalar and always exists |
+| `generic<N>` | Exactly N, in an array | Every build. `N * sizeof(T)` must be a multiple of 16 |
+
+`native` is not a replacement for a missing `fixed<N>`. It may have more lanes,
+and then a load reads past the end of an N-element buffer. For example, the
+`rvv512m2` profile has no `fixed<16>` for bytes, and its `native` has 64 lanes.
+Fall back to `generic<N>` instead:
+
+```cpp
+namespace dp = tsl::dataparallel;
+
+template <std::size_t N, class T, class = void>
+struct exactly { using type = dp::simd_for_t<dp::generic<N>, T>; };
+
+template <std::size_t N, class T>
+struct exactly<N, T, std::void_t<dp::simd_for_t<dp::fixed<N>, T>>> {
+    using type = dp::simd_for_t<dp::fixed<N>, T>;
+};
+```
+
 ## Scalable shapes
 
 Runtime-scalable `sve` and `rvv` derive lane counts from the active vector type;
@@ -153,9 +191,54 @@ and do not prove vector-length-agnostic behavior. RVV256M1 and RVV1024M1 also
 offer half their register (`fixed<16>` and `fixed<64>` for 8-bit lanes) for 8-
 to 32-bit lanes. Every other such compilation mode emits one fixed width, so
 operations that require a distinct smaller or larger same-family register have
-no applicable type pair in that profile. Base-width
-integral-mask extraction/insertion remains available and rebuilds the native
-predicate through reviewed semantic fallback code.
+no applicable type pair in that profile.
+
+An integral mask (`Vec::imask_type`) is an unsigned integer with one bit for
+each lane. `to_integral`, `to_mask`, and the `*_imask` functions exist where one
+integer can hold all lanes. They are missing for runtime-scalable `sve` and
+`rvv`, and for the 128 lanes that `rvv1024m1` and `rvv1024m4` have for 8-bit
+types. `Vec::imask_type` is `void` there. `store_lane_bits` and
+`load_lane_bits` work for every vector. They keep one bit for each lane in
+memory, in `(Vec::lane_count() + 7) / 8` bytes:
+
+```cpp
+std::vector<std::uint8_t> bits((Vec::lane_count() + 7) / 8);
+tsl::store_lane_bits<Vec>(bits.data(), mask);
+```
+
+In C++, `tsl::lane_bits<Vec>` does the same without a buffer of your own:
+
+```cpp
+const tsl::lane_bits<Vec> bits(mask);
+if (bits.any()) {
+  use(bits.count(), bits.test(0));
+}
+```
+
+It also gives the bits as 64-bit words, `word(0)` to `word(word_count() - 1)`.
+`as_number()` returns all of them as one number and exists only for vectors that
+never have more than 64 lanes. The object has room for the widest register of
+the architecture. That is one word for most vectors. With 8-bit lanes it is
+32 bytes for `sve` and 1 KiB for `rvv`.
+
+A build with a fixed SVE or RVV length needs a processor with exactly that
+vector length. On any other, the program gives wrong results or crashes, and
+nothing warns about it. A C++ program that may meet another processor should
+check the length before its first function that uses vectors:
+
+```cpp
+if (!tsl::vector_length_matches()) {
+  std::fputs("this program needs another vector length\n", stderr);
+  return 1;
+}
+```
+
+`tsl::vector_length_matches()` exists in every C++ build and is always true
+where the build has no fixed length. It compares only the length. Whether the
+processor has the other features of the build is a separate question. A program
+that contains several builds can call it in each of them and use one that
+matches. `svcntb()` and `__riscv_vlenb()` cannot do this, because the compiler
+may replace them by the length of the build.
 
 The exact excluded callable identities and edge scalar types are generated in
 the [support contract](tsl-v1-support.md). QEMU multi-vector-length correctness

@@ -284,6 +284,42 @@ def test_indexed_lane_extent_is_present_only_on_indexed_memory(
     assert code in {diagnostic.code for diagnostic in diagnostics}
 
 
+@pytest.mark.parametrize(
+    ("signature", "accepted"),
+    [
+        ("void:=(bptr,m)", True),
+        ("void:=(ptr,v)", True),
+        ("void:=(ptr,m)", False),
+        ("void:=(bptr,v)", False),
+    ],
+)
+def test_only_masks_are_stored_as_lane_bits_behind_byte_pointers(
+    signature: str, accepted: bool
+) -> None:
+    source = (
+        f"prim<{signature}> put(destination, value):\n"
+        "  operation store\n"
+        "  operand_roles:\n"
+        "    memory_destination destination\n"
+        "    value value\n"
+        "  memory:\n"
+        "    access write\n"
+        "    addressing contiguous\n"
+        "  preconditions [contiguous_memory_extent]\n"
+    )
+
+    _parsed, catalog, diagnostics = _build(source)
+
+    codes = {diagnostic.code for diagnostic in diagnostics}
+    assert ("TSL-CATALOG-MEMORY-PAYLOAD-EXTENT" in codes) is not accepted
+    memory = catalog.primitives[0].memory
+    assert (memory is not None) is accepted
+    if memory is not None:
+        assert (memory.payload_extent is MemoryPayloadExtent.LANE_BITS) is (
+            signature == "void:=(bptr,m)"
+        )
+
+
 def test_total_integral_mask_test_has_no_inferred_precondition(catalog: Catalog) -> None:
     primitive = catalog.primitive("test_imask")
     assert primitive.preconditions == ()

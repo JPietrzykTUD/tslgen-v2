@@ -310,6 +310,7 @@ def _cpp_sized_registration(
             "    using with_extension = simd<T, ToExtension>;\n"
             "    static constexpr bool has_static_lane_count_v = true;\n"
             "    static constexpr std::size_t lane_count_v = LANES;\n"
+            "    static constexpr std::size_t max_lane_count_v = lane_count_v;\n"
             "    static constexpr std::size_t vector_element_count = lane_count_v;\n"
             "    static constexpr std::size_t lane_count() noexcept {\n"
             "        return lane_count_v;\n"
@@ -358,6 +359,7 @@ def _cpp_static_element_count_metadata(count_expr: str) -> str:
     return (
         "    static constexpr bool has_static_lane_count_v = true;\n"
         f"    static constexpr std::size_t lane_count_v = {count_expr};\n"
+        "    static constexpr std::size_t max_lane_count_v = lane_count_v;\n"
         "    static constexpr std::size_t vector_element_count = lane_count_v;\n"
         "    static constexpr std::size_t lane_count() noexcept {\n"
         "        return lane_count_v;\n"
@@ -385,6 +387,8 @@ def _cpp_element_count_metadata(
     ).render()
     return (
         "    static constexpr bool has_static_lane_count_v = false;\n"
+        "    static constexpr std::size_t max_lane_count_v = "
+        f"{extension.max_vector_bits // 8} / sizeof({base_type});\n"
         "    static std::size_t lane_count() noexcept {\n"
         f"        return {runtime};\n"
         "    }\n"
@@ -590,9 +594,11 @@ def _cpp_imask_type(
     *,
     base_type: str = "T",
 ) -> str:
-    """The C++ integral-mask type for one x86 `simd<T, ext>` registration."""
+    """The C++ integral-mask type for one `simd<T, ext>` registration."""
 
     kind = extension.imask_policy.kind if extension is not None else "lane_bitmask"
     if kind == "same_as_mask_type":
         return mask
+    if kind == "none":
+        return "void"
     return f"typename detail::lane_bitmask_int<{vector_bits}, {base_type}>::type"

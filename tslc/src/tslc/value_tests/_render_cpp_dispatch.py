@@ -5,7 +5,6 @@ from __future__ import annotations
 from tslc.catalog.preconditions import PreconditionKind
 from tslc.value_tests.lane_model import (
     render_mask_case,
-    render_mask_conversion,
     render_value_case,
 )
 from tslc.value_tests.model import (
@@ -56,6 +55,8 @@ from tslc.value_tests._render_cpp_memory import (
     _memory_copy,
     _pointer_free,
     _pointer_lifetime,
+    _scalable_lane_bits_load,
+    _scalable_lane_bits_store,
     _scalable_mask_store,
     _scalable_indexed_load,
     _scalable_indexed_checked,
@@ -137,12 +138,13 @@ CPP_VALUE_TEST_RENDERER = ValueTestRendererCapability(
         "scalable_scalar_vector": render_value_case,
         "scalable_scalar_result": _scalable_scalar_result,
         "scalable_mask_constant": render_mask_case,
-        "scalable_mask_conversion": render_mask_conversion,
         "scalable_mask_count": _scalable_mask_count,
         "scalable_mask_logic": render_mask_case,
         "scalable_mask_lane": _scalable_mask_lane,
         "scalable_mask_result": render_mask_case,
         "scalable_runtime_failure": _scalable_runtime_failure,
+        "scalable_lane_bits_load": _scalable_lane_bits_load,
+        "scalable_lane_bits_store": _scalable_lane_bits_store,
         "scalable_mask_store": _scalable_mask_store,
         "scalable_masked_pointer_load": _scalable_masked_pointer_load,
         "scalable_masked_pointer_store": _scalable_masked_pointer_store,

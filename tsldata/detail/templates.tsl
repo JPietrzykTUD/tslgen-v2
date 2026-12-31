@@ -139,7 +139,7 @@ template load:
 template load_mask_repr:
   description "Load mask."
   shape "(ptr) -> mask"
-  required_fields ["aligned", "packed"]
+  required_fields ["aligned"]
   optional_fields ["intrinsic", "implementation", "requires", "note"]
 
 template load_scalar:
@@ -277,7 +277,7 @@ template masked_store:
 template store_mask_repr:
   description "Store mask."
   shape "(ptr, mask) -> void"
-  required_fields ["aligned", "packed"]
+  required_fields ["aligned"]
   optional_fields ["intrinsic", "implementation", "requires", "note"]
 
 template store_scalar:

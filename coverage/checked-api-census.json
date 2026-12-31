@@ -1556,78 +1556,6 @@
       "checked_coverage_reason": "source preconditions are available for backend check planning"
     },
     {
-      "id": "{\"attributes\":[[\"aligned\",\"false\"],[\"packed\",\"false\"]],\"name\":\"load_mask_repr\",\"result_target\":[],\"signature\":\"m:=cptr\"}",
-      "name": "load_mask_repr",
-      "signature": "m:=cptr",
-      "attributes": {
-        "aligned": "false",
-        "packed": "false"
-      },
-      "result_target": [],
-      "reasons": [
-        "raw_pointer"
-      ],
-      "implementation_count": 18,
-      "family": "mask_memory_contract",
-      "checked_source_status": "coverage_gap",
-      "preconditions": [],
-      "checked_coverage_reason": "no honest twin until a new typed mask-storage layout contract projects exact capacity into span/slice signatures"
-    },
-    {
-      "id": "{\"attributes\":[[\"aligned\",\"false\"],[\"packed\",\"false\"]],\"name\":\"store_mask_repr\",\"result_target\":[],\"signature\":\"void:=(ptr,m)\"}",
-      "name": "store_mask_repr",
-      "signature": "void:=(ptr,m)",
-      "attributes": {
-        "aligned": "false",
-        "packed": "false"
-      },
-      "result_target": [],
-      "reasons": [
-        "raw_pointer"
-      ],
-      "implementation_count": 18,
-      "family": "mask_memory_contract",
-      "checked_source_status": "coverage_gap",
-      "preconditions": [],
-      "checked_coverage_reason": "no honest twin until a new typed mask-storage layout contract projects exact capacity into span/slice signatures"
-    },
-    {
-      "id": "{\"attributes\":[[\"aligned\",\"false\"],[\"packed\",\"true\"]],\"name\":\"load_mask_repr\",\"result_target\":[],\"signature\":\"m:=cptr\"}",
-      "name": "load_mask_repr",
-      "signature": "m:=cptr",
-      "attributes": {
-        "aligned": "false",
-        "packed": "true"
-      },
-      "result_target": [],
-      "reasons": [
-        "raw_pointer"
-      ],
-      "implementation_count": 18,
-      "family": "mask_memory_contract",
-      "checked_source_status": "coverage_gap",
-      "preconditions": [],
-      "checked_coverage_reason": "no honest twin until a new typed mask-storage layout contract projects exact capacity into span/slice signatures"
-    },
-    {
-      "id": "{\"attributes\":[[\"aligned\",\"false\"],[\"packed\",\"true\"]],\"name\":\"store_mask_repr\",\"result_target\":[],\"signature\":\"void:=(ptr,m)\"}",
-      "name": "store_mask_repr",
-      "signature": "void:=(ptr,m)",
-      "attributes": {
-        "aligned": "false",
-        "packed": "true"
-      },
-      "result_target": [],
-      "reasons": [
-        "raw_pointer"
-      ],
-      "implementation_count": 18,
-      "family": "mask_memory_contract",
-      "checked_source_status": "coverage_gap",
-      "preconditions": [],
-      "checked_coverage_reason": "no honest twin until a new typed mask-storage layout contract projects exact capacity into span/slice signatures"
-    },
-    {
       "id": "{\"attributes\":[[\"aligned\",\"false\"]],\"name\":\"load\",\"result_target\":[],\"signature\":\"v:=cptr\"}",
       "name": "load",
       "signature": "v:=cptr",
@@ -1649,6 +1577,23 @@
         "selected_memory_alignment"
       ],
       "checked_coverage_reason": "source preconditions are available for backend check planning"
+    },
+    {
+      "id": "{\"attributes\":[[\"aligned\",\"false\"]],\"name\":\"load_mask_repr\",\"result_target\":[],\"signature\":\"m:=cptr\"}",
+      "name": "load_mask_repr",
+      "signature": "m:=cptr",
+      "attributes": {
+        "aligned": "false"
+      },
+      "result_target": [],
+      "reasons": [
+        "raw_pointer"
+      ],
+      "implementation_count": 18,
+      "family": "mask_memory_contract",
+      "checked_source_status": "coverage_gap",
+      "preconditions": [],
+      "checked_coverage_reason": "no honest twin until a new typed mask-storage layout contract projects exact capacity into span/slice signatures"
     },
     {
       "id": "{\"attributes\":[[\"aligned\",\"false\"]],\"name\":\"load_scalar\",\"result_target\":[],\"signature\":\"s:=cptr\"}",
@@ -1713,6 +1658,23 @@
         "selected_memory_alignment"
       ],
       "checked_coverage_reason": "source preconditions are available for backend check planning"
+    },
+    {
+      "id": "{\"attributes\":[[\"aligned\",\"false\"]],\"name\":\"store_mask_repr\",\"result_target\":[],\"signature\":\"void:=(ptr,m)\"}",
+      "name": "store_mask_repr",
+      "signature": "void:=(ptr,m)",
+      "attributes": {
+        "aligned": "false"
+      },
+      "result_target": [],
+      "reasons": [
+        "raw_pointer"
+      ],
+      "implementation_count": 18,
+      "family": "mask_memory_contract",
+      "checked_source_status": "coverage_gap",
+      "preconditions": [],
+      "checked_coverage_reason": "no honest twin until a new typed mask-storage layout contract projects exact capacity into span/slice signatures"
     },
     {
       "id": "{\"attributes\":[[\"aligned\",\"true\"],[\"mask\",\"pass_through\"]],\"name\":\"load\",\"result_target\":[],\"signature\":\"v:=(m,cptr,v)\"}",
@@ -1833,78 +1795,6 @@
       "checked_coverage_reason": "source preconditions are available for backend check planning"
     },
     {
-      "id": "{\"attributes\":[[\"aligned\",\"true\"],[\"packed\",\"false\"]],\"name\":\"load_mask_repr\",\"result_target\":[],\"signature\":\"m:=cptr\"}",
-      "name": "load_mask_repr",
-      "signature": "m:=cptr",
-      "attributes": {
-        "aligned": "true",
-        "packed": "false"
-      },
-      "result_target": [],
-      "reasons": [
-        "raw_pointer"
-      ],
-      "implementation_count": 18,
-      "family": "mask_memory_contract",
-      "checked_source_status": "coverage_gap",
-      "preconditions": [],
-      "checked_coverage_reason": "no honest twin until a new typed mask-storage layout contract projects exact capacity into span/slice signatures"
-    },
-    {
-      "id": "{\"attributes\":[[\"aligned\",\"true\"],[\"packed\",\"false\"]],\"name\":\"store_mask_repr\",\"result_target\":[],\"signature\":\"void:=(ptr,m)\"}",
-      "name": "store_mask_repr",
-      "signature": "void:=(ptr,m)",
-      "attributes": {
-        "aligned": "true",
-        "packed": "false"
-      },
-      "result_target": [],
-      "reasons": [
-        "raw_pointer"
-      ],
-      "implementation_count": 18,
-      "family": "mask_memory_contract",
-      "checked_source_status": "coverage_gap",
-      "preconditions": [],
-      "checked_coverage_reason": "no honest twin until a new typed mask-storage layout contract projects exact capacity into span/slice signatures"
-    },
-    {
-      "id": "{\"attributes\":[[\"aligned\",\"true\"],[\"packed\",\"true\"]],\"name\":\"load_mask_repr\",\"result_target\":[],\"signature\":\"m:=cptr\"}",
-      "name": "load_mask_repr",
-      "signature": "m:=cptr",
-      "attributes": {
-        "aligned": "true",
-        "packed": "true"
-      },
-      "result_target": [],
-      "reasons": [
-        "raw_pointer"
-      ],
-      "implementation_count": 18,
-      "family": "mask_memory_contract",
-      "checked_source_status": "coverage_gap",
-      "preconditions": [],
-      "checked_coverage_reason": "no honest twin until a new typed mask-storage layout contract projects exact capacity into span/slice signatures"
-    },
-    {
-      "id": "{\"attributes\":[[\"aligned\",\"true\"],[\"packed\",\"true\"]],\"name\":\"store_mask_repr\",\"result_target\":[],\"signature\":\"void:=(ptr,m)\"}",
-      "name": "store_mask_repr",
-      "signature": "void:=(ptr,m)",
-      "attributes": {
-        "aligned": "true",
-        "packed": "true"
-      },
-      "result_target": [],
-      "reasons": [
-        "raw_pointer"
-      ],
-      "implementation_count": 18,
-      "family": "mask_memory_contract",
-      "checked_source_status": "coverage_gap",
-      "preconditions": [],
-      "checked_coverage_reason": "no honest twin until a new typed mask-storage layout contract projects exact capacity into span/slice signatures"
-    },
-    {
       "id": "{\"attributes\":[[\"aligned\",\"true\"]],\"name\":\"load\",\"result_target\":[],\"signature\":\"v:=cptr\"}",
       "name": "load",
       "signature": "v:=cptr",
@@ -1926,6 +1816,23 @@
         "selected_memory_alignment"
       ],
       "checked_coverage_reason": "source preconditions are available for backend check planning"
+    },
+    {
+      "id": "{\"attributes\":[[\"aligned\",\"true\"]],\"name\":\"load_mask_repr\",\"result_target\":[],\"signature\":\"m:=cptr\"}",
+      "name": "load_mask_repr",
+      "signature": "m:=cptr",
+      "attributes": {
+        "aligned": "true"
+      },
+      "result_target": [],
+      "reasons": [
+        "raw_pointer"
+      ],
+      "implementation_count": 18,
+      "family": "mask_memory_contract",
+      "checked_source_status": "coverage_gap",
+      "preconditions": [],
+      "checked_coverage_reason": "no honest twin until a new typed mask-storage layout contract projects exact capacity into span/slice signatures"
     },
     {
       "id": "{\"attributes\":[[\"aligned\",\"true\"]],\"name\":\"store\",\"result_target\":[],\"signature\":\"void:=(ptr,s)\"}",
@@ -1970,6 +1877,23 @@
         "selected_memory_alignment"
       ],
       "checked_coverage_reason": "source preconditions are available for backend check planning"
+    },
+    {
+      "id": "{\"attributes\":[[\"aligned\",\"true\"]],\"name\":\"store_mask_repr\",\"result_target\":[],\"signature\":\"void:=(ptr,m)\"}",
+      "name": "store_mask_repr",
+      "signature": "void:=(ptr,m)",
+      "attributes": {
+        "aligned": "true"
+      },
+      "result_target": [],
+      "reasons": [
+        "raw_pointer"
+      ],
+      "implementation_count": 18,
+      "family": "mask_memory_contract",
+      "checked_source_status": "coverage_gap",
+      "preconditions": [],
+      "checked_coverage_reason": "no honest twin until a new typed mask-storage layout contract projects exact capacity into span/slice signatures"
     },
     {
       "id": "{\"attributes\":[[\"mask\",\"pass_through\"]],\"name\":\"gather\",\"result_target\":[],\"signature\":\"v:=(m,cptr,vidx,v,sImm)\"}",
@@ -2108,6 +2032,24 @@
       "checked_coverage_reason": "source preconditions are available for backend check planning"
     },
     {
+      "id": "{\"attributes\":[],\"name\":\"load_lane_bits\",\"result_target\":[],\"signature\":\"m:=cbptr\"}",
+      "name": "load_lane_bits",
+      "signature": "m:=cbptr",
+      "attributes": {},
+      "result_target": [],
+      "reasons": [
+        "intrinsic",
+        "raw_pointer"
+      ],
+      "implementation_count": 21,
+      "family": "contiguous_memory_contract",
+      "checked_source_status": "declared",
+      "preconditions": [
+        "contiguous_memory_extent"
+      ],
+      "checked_coverage_reason": "source preconditions are available for backend check planning"
+    },
+    {
       "id": "{\"attributes\":[],\"name\":\"memory_cp\",\"result_target\":[],\"signature\":\"void:=(ptr,cptr,s,s)\"}",
       "name": "memory_cp",
       "signature": "void:=(ptr,cptr,s,s)",
@@ -2157,6 +2099,24 @@
       "checked_source_status": "declared",
       "preconditions": [
         "indexed_memory_address_valid"
+      ],
+      "checked_coverage_reason": "source preconditions are available for backend check planning"
+    },
+    {
+      "id": "{\"attributes\":[],\"name\":\"store_lane_bits\",\"result_target\":[],\"signature\":\"void:=(bptr,m)\"}",
+      "name": "store_lane_bits",
+      "signature": "void:=(bptr,m)",
+      "attributes": {},
+      "result_target": [],
+      "reasons": [
+        "intrinsic",
+        "raw_pointer"
+      ],
+      "implementation_count": 21,
+      "family": "contiguous_memory_contract",
+      "checked_source_status": "declared",
+      "preconditions": [
+        "contiguous_memory_extent"
       ],
       "checked_coverage_reason": "source preconditions are available for backend check planning"
     }

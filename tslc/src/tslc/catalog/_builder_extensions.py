@@ -110,6 +110,11 @@ def _resolve_extension_inheritance(
                 if "vector_bits" in declared_fields
                 else parent.vector_bits_kind
             ),
+            max_vector_bits=(
+                ext.max_vector_bits
+                if {"vector_bits", "max_vector_bits"} & declared_fields
+                else parent.max_vector_bits
+            ),
             size_parameter_name=(
                 ext.size_parameter_name
                 if "size_parameter" in declared_fields
@@ -199,6 +204,7 @@ def _build_extension(
         supersedes=_list_text_set(fields.get("supersedes")),
         vector_bits=_int_text(fields.get("vector_bits")),
         vector_bits_kind=_vector_bits_kind(fields.get("vector_bits")),
+        max_vector_bits=_int_text(fields.get("max_vector_bits")),
         size_parameter_name=_field_text(_child(fields.get("size_parameter"), "name")),
         vector_register_type_policy=(
             _field_text(_child(fields.get("vector_register_type_policy"), "kind")) or ""

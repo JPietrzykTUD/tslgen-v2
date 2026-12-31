@@ -276,74 +276,30 @@ prim<void:=(ptr,v)>[aligned=*] store(ptr, data):
               );
             }
           """
-prim<void:=(ptr,m)>[aligned=*, packed=*] store_mask_repr(ptr, mask):
+prim<void:=(ptr,m)>[aligned=*] store_mask_repr(ptr, mask):
   param_types:
     ptr:
-      "if packed=true" "ptr(type(vector::imask))"
-      "if packed=false" "ptr(type(base::unsigned_of(type(base::in))))"
-  brief_description "Stores a mask value to memory using the selected mask representation."
+      "if aligned=true" "ptr(type(base::unsigned_of(type(base::in))))"
+      "if aligned=false" "ptr(type(base::unsigned_of(type(base::in))))"
+  brief_description "Stores one word for each mask lane to memory."
   detailed_description """
-    Stores a mask value to memory. With `packed=true`, memory receives the
-    compact integral mask representation. With `packed=false`, memory receives
-    one unsigned lane word per vector lane, with all bits set for active lanes
-    and zero for inactive lanes.
+    Stores a mask value to memory as one unsigned word per lane, with all bits
+    set for active lanes and zero for inactive lanes. `store_lane_bits` stores
+    one bit per lane.
     """
   semantics """
-    input: pointer ptr, mask mask, attribute packed, attribute aligned
-    if packed is true:
-      ptr[0] = integral_bits(mask)
-    else:
-      for each lane i:
-        if mask[i] is active:
-          ptr[i] = all_bits_set
-        else:
-          ptr[i] = 0
+    input: pointer ptr, mask mask, attribute aligned
+    for each lane i:
+      if mask[i] is active:
+        ptr[i] = all_bits_set
+      else:
+        ptr[i] = 0
     """
   tests:
-    - {tags [mask, basic], attrs [aligned=true, packed=true], type "ui8", offset 0, case {inputs [12297829382473034410], expected [12297829382473034410, 0, 0]}}
-    - {tags [mask, edge], attrs [aligned=true, packed=true], type "ui8", offset 0, case {inputs [18446744073709551615], expected [18446744073709551615, 0, 0]}}
-    - {tags [mask, basic], attrs [aligned=true, packed=true], type "si8", offset 0, case {inputs [12297829382473034410], expected [12297829382473034410, 0, 0]}}
-    - {tags [mask, edge], attrs [aligned=true, packed=true], type "si8", offset 0, case {inputs [18446744073709551615], expected [18446744073709551615, 0, 0]}}
-    - {tags [mask, basic], attrs [aligned=true, packed=true], type "ui16", offset 0, case {inputs [2863311530], expected [2863311530, 0, 0]}}
-    - {tags [mask, edge], attrs [aligned=true, packed=true], type "ui16", offset 0, case {inputs [4294967295], expected [4294967295, 0, 0]}}
-    - {tags [mask, basic], attrs [aligned=true, packed=true], type "si16", offset 0, case {inputs [2863311530], expected [2863311530, 0, 0]}}
-    - {tags [mask, edge], attrs [aligned=true, packed=true], type "si16", offset 0, case {inputs [4294967295], expected [4294967295, 0, 0]}}
-    - {tags [mask, basic], attrs [aligned=true, packed=true], type "ui32", offset 0, case {inputs [43690], expected [43690, 0, 0]}}
-    - {tags [mask, edge], attrs [aligned=true, packed=true], type "ui32", offset 0, case {inputs [65535], expected [65535, 0, 0]}}
-    - {tags [mask, basic], attrs [aligned=true, packed=true], type "si32", offset 0, case {inputs [43690], expected [43690, 0, 0]}}
-    - {tags [mask, edge], attrs [aligned=true, packed=true], type "si32", offset 0, case {inputs [65535], expected [65535, 0, 0]}}
-    - {tags [mask, basic], attrs [aligned=true, packed=true], type "f32", offset 0, case {inputs [43690], expected [43690, 0, 0]}}
-    - {tags [mask, edge], attrs [aligned=true, packed=true], type "f32", offset 0, case {inputs [65535], expected [65535, 0, 0]}}
-    - {tags [mask, basic], attrs [aligned=true, packed=true], type "ui64", offset 0, case {inputs [170], expected [170, 0, 0]}}
-    - {tags [mask, edge], attrs [aligned=true, packed=true], type "ui64", offset 0, case {inputs [255], expected [255, 0, 0]}}
-    - {tags [mask, basic], attrs [aligned=true, packed=true], type "si64", offset 0, case {inputs [170], expected [170, 0, 0]}}
-    - {tags [mask, edge], attrs [aligned=true, packed=true], type "si64", offset 0, case {inputs [255], expected [255, 0, 0]}}
-    - {tags [mask, basic], attrs [aligned=true, packed=true], type "f64", offset 0, case {inputs [170], expected [170, 0, 0]}}
-    - {tags [mask, edge], attrs [aligned=true, packed=true], type "f64", offset 0, case {inputs [255], expected [255, 0, 0]}}
-    - {tags [mask, basic], attrs [aligned=false, packed=true], type "ui8", offset 1, case {inputs [12297829382473034410], expected [0, 12297829382473034410, 0]}}
-    - {tags [mask, edge], attrs [aligned=false, packed=true], type "ui8", offset 1, case {inputs [18446744073709551615], expected [0, 18446744073709551615, 0]}}
-    - {tags [mask, basic], attrs [aligned=false, packed=true], type "si8", offset 1, case {inputs [12297829382473034410], expected [0, 12297829382473034410, 0]}}
-    - {tags [mask, edge], attrs [aligned=false, packed=true], type "si8", offset 1, case {inputs [18446744073709551615], expected [0, 18446744073709551615, 0]}}
-    - {tags [mask, basic], attrs [aligned=false, packed=true], type "ui16", offset 1, case {inputs [2863311530], expected [0, 2863311530, 0]}}
-    - {tags [mask, edge], attrs [aligned=false, packed=true], type "ui16", offset 1, case {inputs [4294967295], expected [0, 4294967295, 0]}}
-    - {tags [mask, basic], attrs [aligned=false, packed=true], type "si16", offset 1, case {inputs [2863311530], expected [0, 2863311530, 0]}}
-    - {tags [mask, edge], attrs [aligned=false, packed=true], type "si16", offset 1, case {inputs [4294967295], expected [0, 4294967295, 0]}}
-    - {tags [mask, basic], attrs [aligned=false, packed=true], type "ui32", offset 1, case {inputs [43690], expected [0, 43690, 0]}}
-    - {tags [mask, edge], attrs [aligned=false, packed=true], type "ui32", offset 1, case {inputs [65535], expected [0, 65535, 0]}}
-    - {tags [mask, basic], attrs [aligned=false, packed=true], type "si32", offset 1, case {inputs [43690], expected [0, 43690, 0]}}
-    - {tags [mask, edge], attrs [aligned=false, packed=true], type "si32", offset 1, case {inputs [65535], expected [0, 65535, 0]}}
-    - {tags [mask, basic], attrs [aligned=false, packed=true], type "f32", offset 1, case {inputs [43690], expected [0, 43690, 0]}}
-    - {tags [mask, edge], attrs [aligned=false, packed=true], type "f32", offset 1, case {inputs [65535], expected [0, 65535, 0]}}
-    - {tags [mask, basic], attrs [aligned=false, packed=true], type "ui64", offset 1, case {inputs [170], expected [0, 170, 0]}}
-    - {tags [mask, edge], attrs [aligned=false, packed=true], type "ui64", offset 1, case {inputs [255], expected [0, 255, 0]}}
-    - {tags [mask, basic], attrs [aligned=false, packed=true], type "si64", offset 1, case {inputs [170], expected [0, 170, 0]}}
-    - {tags [mask, edge], attrs [aligned=false, packed=true], type "si64", offset 1, case {inputs [255], expected [0, 255, 0]}}
-    - {tags [mask, basic], attrs [aligned=false, packed=true], type "f64", offset 1, case {inputs [170], expected [0, 170, 0]}}
-    - {tags [mask, edge], attrs [aligned=false, packed=true], type "f64", offset 1, case {inputs [255], expected [0, 255, 0]}}
-    - {tags [mask, unpacked], attrs [aligned=true, packed=false], type "ui32", offset 0, case {inputs [10], expected [0, 4294967295, 0, 4294967295]}}
-    - {tags [mask, unpacked], attrs [aligned=false, packed=false], type "ui32", offset 1, case {inputs [10], expected [0, 0, 4294967295, 0, 4294967295]}}
-    - {tags [mask, unpacked], attrs [aligned=true, packed=false], type "f32", offset 0, case {inputs [10], expected [0, 4294967295, 0, 4294967295]}}
-    - {tags [mask, unpacked], extension "sve", attrs [aligned=false, packed=false], type "ui32", lane_count 16, offset 1, case {inputs [10], expected [0, 0, 4294967295, 0, 4294967295, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}}
+    - {tags [mask, words], attrs [aligned=true], type "ui32", offset 0, case {inputs [10], expected [0, 4294967295, 0, 4294967295]}}
+    - {tags [mask, words], attrs [aligned=false], type "ui32", offset 1, case {inputs [10], expected [0, 0, 4294967295, 0, 4294967295]}}
+    - {tags [mask, words], attrs [aligned=true], type "f32", offset 0, case {inputs [10], expected [0, 4294967295, 0, 4294967295]}}
+    - {tags [mask, words], extension "sve", attrs [aligned=false], type "ui32", lane_count 16, offset 1, case {inputs [10], expected [0, 0, 4294967295, 0, 4294967295, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}}
   impls:
     scalar:
       arith:
@@ -354,16 +310,12 @@ prim<void:=(ptr,m)>[aligned=*, packed=*] store_mask_repr(ptr, mask):
           reasons [raw_pointer]
         implementation:
           tsil """
-            if<generation>(value(primitive::attribute(packed))) {
-              helper<store_unaligned>(ptr, call<primitive=to_integral[Vec]>(mask));
-            } else<generation> {
-              let<type>(MaskWord, base::unsigned_of(base::in));
-              var<const_infer>(out, cast<reinterpret, type=ptr>(MaskWord, ptr));
-              if (mask) {
-                *out = cast<static>(MaskWord, cast<static>(scalar::ui64, 0xFFFFFFFFFFFFFFFF));
-              } else {
-                *out = cast<static>(MaskWord, 0);
-              }
+            let<type>(MaskWord, base::unsigned_of(base::in));
+            var<const_infer>(out, cast<reinterpret, type=ptr>(MaskWord, ptr));
+            if (mask) {
+              *out = cast<static>(MaskWord, cast<static>(scalar::ui64, 0xFFFFFFFFFFFFFFFF));
+            } else {
+              *out = cast<static>(MaskWord, 0);
             }
           """
     [generic, oneapi_fpga]:
@@ -377,24 +329,20 @@ prim<void:=(ptr,m)>[aligned=*, packed=*] store_mask_repr(ptr, mask):
           reasons [raw_pointer]
         implementation:
           tsil """
-              if<generation>(value(primitive::attribute(packed))) {
-                helper<store_unaligned>(ptr, call<primitive=to_integral[Vec]>(mask));
-              } else<generation> {
-                let<type>(MaskWord, base::unsigned_of(base::in));
-                var<const_infer>(out, cast<reinterpret, type=ptr>(MaskWord, ptr));
-                var<const_infer>(
-                  one_bits,
-                  cast<static>(
-                    MaskWord,
-                    cast<static>(scalar::ui64, 0xFFFFFFFFFFFFFFFF)
-                  )
-                );
-                loop<backend>(i, 0, value(vector::length), 1) {
-                  if (mask<test>(mask, i)) {
-                    *ptr_add_mut(out, i) = one_bits;
-                  } else {
-                    *ptr_add_mut(out, i) = cast<static>(MaskWord, 0);
-                  }
+              let<type>(MaskWord, base::unsigned_of(base::in));
+              var<const_infer>(out, cast<reinterpret, type=ptr>(MaskWord, ptr));
+              var<const_infer>(
+                one_bits,
+                cast<static>(
+                  MaskWord,
+                  cast<static>(scalar::ui64, 0xFFFFFFFFFFFFFFFF)
+                )
+              );
+              loop<backend>(i, 0, value(vector::length), 1) {
+                if (mask<test>(mask, i)) {
+                  *ptr_add_mut(out, i) = one_bits;
+                } else {
+                  *ptr_add_mut(out, i) = cast<static>(MaskWord, 0);
                 }
               }
             """
@@ -408,21 +356,17 @@ prim<void:=(ptr,m)>[aligned=*, packed=*] store_mask_repr(ptr, mask):
           reasons [raw_pointer]
         implementation:
           tsil """
-            if<generation>(value(primitive::attribute(packed))) {
-              helper<store_unaligned>(ptr, mask);
-            } else<generation> {
-              let<type>(MaskBase, base::unsigned_of(base::in));
-              let<type>(MaskVec, vector::as_base(MaskBase));
-              call<primitive=store[MaskVec], attrs[aligned=value(primitive::attribute(aligned))], discharge[contiguous_memory_extent, selected_memory_alignment]>(
-                cast<reinterpret, type=ptr>(MaskBase, ptr),
-                call<primitive=mov[MaskVec], attrs[mask=zero]>(
-                  mask,
-                  call<primitive=set1[MaskVec]>(
-                    cast<static>(MaskBase, cast<static>(scalar::ui64, 0xFFFFFFFFFFFFFFFF))
-                  )
+            let<type>(MaskBase, base::unsigned_of(base::in));
+            let<type>(MaskVec, vector::as_base(MaskBase));
+            call<primitive=store[MaskVec], attrs[aligned=value(primitive::attribute(aligned))], discharge[contiguous_memory_extent, selected_memory_alignment]>(
+              cast<reinterpret, type=ptr>(MaskBase, ptr),
+              call<primitive=mov[MaskVec], attrs[mask=zero]>(
+                mask,
+                call<primitive=set1[MaskVec]>(
+                  cast<static>(MaskBase, cast<static>(scalar::ui64, 0xFFFFFFFFFFFFFFFF))
                 )
-              );
-            }
+              )
+            );
           """
     [avx2_vl, sse_vl]:
       arith:
@@ -435,21 +379,17 @@ prim<void:=(ptr,m)>[aligned=*, packed=*] store_mask_repr(ptr, mask):
           reasons [raw_pointer]
         implementation:
           tsil """
-            if<generation>(value(primitive::attribute(packed))) {
-              helper<store_unaligned>(ptr, mask);
-            } else<generation> {
-              let<type>(MaskBase, base::unsigned_of(base::in));
-              let<type>(MaskVec, vector::as_base(MaskBase));
-              call<primitive=store[MaskVec], attrs[aligned=value(primitive::attribute(aligned))], discharge[contiguous_memory_extent, selected_memory_alignment]>(
-                cast<reinterpret, type=ptr>(MaskBase, ptr),
-                call<primitive=mov[MaskVec], attrs[mask=zero]>(
-                  mask,
-                  call<primitive=set1[MaskVec]>(
-                    cast<static>(MaskBase, cast<static>(scalar::ui64, 0xFFFFFFFFFFFFFFFF))
-                  )
+            let<type>(MaskBase, base::unsigned_of(base::in));
+            let<type>(MaskVec, vector::as_base(MaskBase));
+            call<primitive=store[MaskVec], attrs[aligned=value(primitive::attribute(aligned))], discharge[contiguous_memory_extent, selected_memory_alignment]>(
+              cast<reinterpret, type=ptr>(MaskBase, ptr),
+              call<primitive=mov[MaskVec], attrs[mask=zero]>(
+                mask,
+                call<primitive=set1[MaskVec]>(
+                  cast<static>(MaskBase, cast<static>(scalar::ui64, 0xFFFFFFFFFFFFFFFF))
                 )
-              );
-            }
+              )
+            );
           """
     [clang_v128, clang_v256, clang_v512, clang_v128_bool, clang_v256_bool, clang_v512_bool]:
       arith:
@@ -461,21 +401,17 @@ prim<void:=(ptr,m)>[aligned=*, packed=*] store_mask_repr(ptr, mask):
           reasons [raw_pointer]
         implementation:
           tsil """
-            if<generation>(value(primitive::attribute(packed))) {
-              helper<store_unaligned>(ptr, call<primitive=to_integral[Vec]>(mask));
-            } else<generation> {
-              let<type>(MaskBase, base::unsigned_of(base::in));
-              let<type>(MaskVec, vector::as_base(MaskBase));
-              call<primitive=store[MaskVec], attrs[aligned=value(primitive::attribute(aligned))], discharge[contiguous_memory_extent, selected_memory_alignment]>(
-                cast<reinterpret, type=ptr>(MaskBase, ptr),
-                call<primitive=mov[MaskVec], attrs[mask=zero]>(
-                  mask,
-                  call<primitive=set1[MaskVec]>(
-                    cast<static>(MaskBase, cast<static>(scalar::ui64, 0xFFFFFFFFFFFFFFFF))
-                  )
+            let<type>(MaskBase, base::unsigned_of(base::in));
+            let<type>(MaskVec, vector::as_base(MaskBase));
+            call<primitive=store[MaskVec], attrs[aligned=value(primitive::attribute(aligned))], discharge[contiguous_memory_extent, selected_memory_alignment]>(
+              cast<reinterpret, type=ptr>(MaskBase, ptr),
+              call<primitive=mov[MaskVec], attrs[mask=zero]>(
+                mask,
+                call<primitive=set1[MaskVec]>(
+                  cast<static>(MaskBase, cast<static>(scalar::ui64, 0xFFFFFFFFFFFFFFFF))
                 )
-              );
-            }
+              )
+            );
           """
     [avx2, sse, neon, wasm128]:
       arith:
@@ -490,16 +426,12 @@ prim<void:=(ptr,m)>[aligned=*, packed=*] store_mask_repr(ptr, mask):
           reasons [raw_pointer]
         implementation:
           tsil """
-            if<generation>(value(primitive::attribute(packed))) {
-              helper<store_unaligned>(ptr, call<primitive=to_integral[Vec]>(mask));
-            } else<generation> {
-              let<type>(MaskVec, vector::as_base(base::unsigned_of(base::in)));
-              var<const_infer>(mask_vec, call<primitive=reinterpret[Vec, MaskVec]>(mask));
-              call<primitive=store[MaskVec], attrs[aligned=value(primitive::attribute(aligned))], discharge[contiguous_memory_extent, selected_memory_alignment]>(
-                cast<reinterpret, type=ptr>(base::unsigned_of(base::in), ptr),
-                mask_vec
-              );
-            }
+            let<type>(MaskVec, vector::as_base(base::unsigned_of(base::in)));
+            var<const_infer>(mask_vec, call<primitive=reinterpret[Vec, MaskVec]>(mask));
+            call<primitive=store[MaskVec], attrs[aligned=value(primitive::attribute(aligned))], discharge[contiguous_memory_extent, selected_memory_alignment]>(
+              cast<reinterpret, type=ptr>(base::unsigned_of(base::in), ptr),
+              mask_vec
+            );
           """
     sve:
       arith:
@@ -510,39 +442,12 @@ prim<void:=(ptr,m)>[aligned=*, packed=*] store_mask_repr(ptr, mask):
           reasons [raw_pointer]
         implementation:
           tsil """
-            if<generation>(value(primitive::attribute(packed))) {
-              let<type>(UBase, base::unsigned_of(base::in));
-              let<type>(UVec, vector::as_base(UBase));
-              var<const_infer>(idx, call<primitive=sequence[UVec]>());
-              var<const_infer>(lanes, value(generic::runtime_length(UVec)));
-              var<const_infer>(nbytes, ((lanes + 7) >> 3));
-              var<const_infer>(bytes, cast<reinterpret, type=ptr>(scalar::ui8, ptr));
-
-              loop<backend>(i, 0, nbytes, 1) {
-                *ptr_add_mut(bytes, i) = cast<static>(scalar::ui8, 0);
-              }
-
-              loop<backend>(lane, 0, lanes, 1) {
-                var<const_infer>(one, call<primitive=equal[UVec]>(
-                  idx,
-                  call<primitive=set1[UVec]>(cast<static>(UBase, lane))
-                ));
-                if (call<primitive=mask_population_count[UVec]>(
-                  call<primitive=mask_binary_and[UVec]>(one, mask)
-                ) != 0) {
-                  *ptr_add_mut(bytes, lane >> 3) =
-                    *ptr_add(bytes, lane >> 3) |
-                    cast<static>(scalar::ui8, (1 << (lane & 7)));
-                }
-              }
-            } else<generation> {
-              let<type>(MaskWord, base::unsigned_of(base::in));
-              let<type>(MaskVec, vector::as_base(MaskWord));
-              call<primitive=store[MaskVec], attrs[aligned=value(primitive::attribute(aligned))], discharge[contiguous_memory_extent, selected_memory_alignment]>(
-                cast<reinterpret, type=ptr>(MaskWord, ptr),
-                call<primitive=to_vector[MaskVec]>(mask)
-              );
-            }
+            let<type>(MaskWord, base::unsigned_of(base::in));
+            let<type>(MaskVec, vector::as_base(MaskWord));
+            call<primitive=store[MaskVec], attrs[aligned=value(primitive::attribute(aligned))], discharge[contiguous_memory_extent, selected_memory_alignment]>(
+              cast<reinterpret, type=ptr>(MaskWord, ptr),
+              call<primitive=to_vector[MaskVec]>(mask)
+            );
           """
     rvv:
       arith:
@@ -553,40 +458,206 @@ prim<void:=(ptr,m)>[aligned=*, packed=*] store_mask_repr(ptr, mask):
           reasons [raw_pointer]
         implementation:
           tsil """
-            if<generation>(value(primitive::attribute(packed))) {
-              let<type>(UBase, base::unsigned_of(base::in));
-              let<type>(UVec, vector::as_base(UBase));
-              var<const_infer>(idx, call<primitive=sequence[UVec]>());
-              var<const_infer>(lanes, value(generic::runtime_length(UVec)));
-              var<const_infer>(nbytes, ((lanes + 7) >> 3));
-              var<const_infer>(bytes, cast<reinterpret, type=ptr>(scalar::ui8, ptr));
-
-              loop<backend>(i, 0, nbytes, 1) {
-                *ptr_add_mut(bytes, i) = cast<static>(scalar::ui8, 0);
-              }
-
-              loop<backend>(lane, 0, lanes, 1) {
-                var<const_infer>(one, call<primitive=equal[UVec]>(
-                  idx,
-                  call<primitive=set1[UVec]>(cast<static>(UBase, lane))
-                ));
-                if (call<primitive=mask_population_count[UVec]>(
-                  call<primitive=mask_binary_and[UVec]>(one, mask)
-                ) != 0) {
-                  *ptr_add_mut(bytes, lane >> 3) =
-                    *ptr_add(bytes, lane >> 3) |
-                    cast<static>(scalar::ui8, (1 << (lane & 7)));
-                }
-              }
-            } else<generation> {
-              let<type>(MaskWord, base::unsigned_of(base::in));
-              let<type>(MaskVec, vector::as_base(MaskWord));
-              call<primitive=store[MaskVec], attrs[aligned=value(primitive::attribute(aligned))], discharge[contiguous_memory_extent, selected_memory_alignment]>(
-                cast<reinterpret, type=ptr>(MaskWord, ptr),
-                call<primitive=to_vector[MaskVec]>(mask)
-              );
+            let<type>(MaskWord, base::unsigned_of(base::in));
+            let<type>(MaskVec, vector::as_base(MaskWord));
+            call<primitive=store[MaskVec], attrs[aligned=value(primitive::attribute(aligned))], discharge[contiguous_memory_extent, selected_memory_alignment]>(
+              cast<reinterpret, type=ptr>(MaskWord, ptr),
+              call<primitive=to_vector[MaskVec]>(mask)
+            );
+          """
+prim<void:=(bptr,m)> store_lane_bits(bytes, mask):
+  operation store
+  operand_roles:
+    memory_destination bytes
+    value mask
+  memory:
+    access write
+    addressing contiguous
+  preconditions [contiguous_memory_extent]
+  brief_description "Stores one bit for each mask lane to memory."
+  detailed_description """
+    Writes the lanes of a mask as bits, the first lane into the lowest bit of the
+    first byte. It writes exactly the bytes that the lanes need, which are
+    `(lane_count + 7) / 8`, and clears the bits after the last lane. The pointer
+    needs no alignment. This works for every vector, also where no integral mask
+    exists.
+    """
+  semantics """
+    input: byte pointer bytes, mask mask
+    for i in 0 to (lane_count + 7) / 8 - 1:
+      bytes[i] = 0
+    for each lane i:
+      if mask[i] is active:
+        bytes[i / 8] = bytes[i / 8] | (1 << (i % 8))
+    """
+  tests:
+    - {tags [basic], type "si8", lane_count 16, offset 1, case {inputs [42829], expected [0, 77, 167, 0]}}
+    - {tags [basic], type "ui8", lane_count 16, offset 1, case {inputs [42829], expected [0, 77, 167, 0]}}
+    - {tags [basic], type "si16", lane_count 8, offset 1, case {inputs [178], expected [0, 178, 0]}}
+    - {tags [basic], type "ui16", lane_count 8, offset 1, case {inputs [178], expected [0, 178, 0]}}
+    - {tags [basic, padding], type "si32", lane_count 4, offset 1, case {inputs [11], expected [0, 11, 0]}}
+    - {tags [basic, padding], type "ui32", lane_count 4, offset 1, case {inputs [11], expected [0, 11, 0]}}
+    - {tags [basic, padding], type "f32", lane_count 4, offset 1, case {inputs [11], expected [0, 11, 0]}}
+    - {tags [basic, padding], type "si64", lane_count 2, offset 1, case {inputs [2], expected [0, 2, 0]}}
+    - {tags [basic, padding], type "ui64", lane_count 2, offset 1, case {inputs [2], expected [0, 2, 0]}}
+    - {tags [basic, padding], type "f64", lane_count 2, offset 1, case {inputs [2], expected [0, 2, 0]}}
+    - {tags [none], type "ui32", lane_count 16, offset 1, case {inputs [0], expected [0, 0, 0, 0]}}
+    - {tags [all], type "ui16", lane_count 32, offset 1, case {inputs [4294967295], expected [0, 255, 255, 255, 255, 0]}}
+    - {tags [wide], type "ui8", lane_count 64, offset 1, case {inputs [9290946047263676929], expected [0, 1, 154, 120, 86, 52, 18, 240, 128, 0]}}
+  impls:
+    scalar:
+      arith:
+        requires []
+        safety:
+          internal_unsafe true
+          caller_unsafe true
+          reasons [raw_pointer]
+        implementation:
+          tsil """
+            helper<store_unaligned>(bytes, call<primitive=to_integral[Vec]>(mask));
+          """
+    [generic, oneapi_fpga]:
+      arith:
+        requires:
+          generic []
+          oneapi_fpga []
+        safety:
+          internal_unsafe true
+          caller_unsafe true
+          reasons [raw_pointer]
+        implementation:
+          tsil """
+            var<const_infer>(bits, cast<static>(scalar::ui64, call<primitive=to_integral[Vec]>(mask)) & helper<imask_low_bits>(value(vector::length)));
+            loop<backend>(i, 0, (value(vector::length) + 7) / 8, 1) {
+              *ptr_add_mut(bytes, i) = cast<static>(scalar::ui8, bits >> (8 * i));
             }
           """
+    [clang_v128, clang_v256, clang_v512, clang_v128_bool, clang_v256_bool, clang_v512_bool]:
+      arith:
+        prefer_fixed_native true
+        requires []
+        safety:
+          internal_unsafe true
+          caller_unsafe true
+          reasons [raw_pointer]
+        implementation:
+          tsil """
+            helper<store_unaligned>(bytes, call<primitive=to_integral[Vec]>(mask));
+          """
+    [avx512, avx2_vl, sse_vl]:
+      arith:
+        requires:
+          avx512 [avx512f]
+          avx2_vl [avx512f, avx512vl, avx]
+          sse_vl [avx512f, avx512vl, sse, sse2]
+        safety:
+          internal_unsafe true
+          caller_unsafe true
+          reasons [raw_pointer]
+        implementation:
+          tsil """
+            helper<store_unaligned>(bytes, mask);
+          """
+    [avx2, sse, neon, wasm128]:
+      arith:
+        requires:
+          avx2 [avx]
+          sse [sse2]
+          neon [neon]
+          wasm128 [simd128]
+        safety:
+          internal_unsafe true
+          caller_unsafe true
+          reasons [raw_pointer]
+        implementation:
+          tsil """
+            helper<store_unaligned>(bytes, call<primitive=to_integral[Vec]>(mask));
+          """
+    sve:
+      ?i8:
+        requires [sve]
+        safety:
+          internal_unsafe true
+          caller_unsafe true
+          reasons [intrinsic, raw_pointer]
+        implementation:
+          tsil """
+            var<const_infer>(active, mask);
+            var<const_infer>(all, intrin<svptrue_b64>());
+            // The factor moves the lowest bit of each of eight bytes into the highest byte.
+            var<const_infer>(flags, intrin<svreinterpret_u64_u8>(intrin<svdup_n_u8_z>(active, 1)));
+            var<const_infer>(packed, intrin<svlsr_n_u64_x>(all, intrin<svmul_n_u64_x>(all, flags, 0x0102040810204080), 56));
+            var<const_infer>(used, intrin<svwhilelt_b64_u64>(0, (value(vector::runtime_length) + 7) / 8));
+            intrin<svst1b_u64>(used, bytes, packed);
+          """
+      ?i16:
+        requires [sve]
+        safety:
+          internal_unsafe true
+          caller_unsafe true
+          reasons [intrinsic, raw_pointer]
+        implementation:
+          tsil """
+            // A predicate has a bit for each byte of the register, and the first bit of a lane counts.
+            var<const_infer>(active, intrin<svuzp1_b8>(mask, intrin<svpfalse_b>()));
+            var<const_infer>(all, intrin<svptrue_b64>());
+            // The factor moves the lowest bit of each of eight bytes into the highest byte.
+            var<const_infer>(flags, intrin<svreinterpret_u64_u8>(intrin<svdup_n_u8_z>(active, 1)));
+            var<const_infer>(packed, intrin<svlsr_n_u64_x>(all, intrin<svmul_n_u64_x>(all, flags, 0x0102040810204080), 56));
+            var<const_infer>(used, intrin<svwhilelt_b64_u64>(0, (value(vector::runtime_length) + 7) / 8));
+            intrin<svst1b_u64>(used, bytes, packed);
+          """
+      [?i32, f32]:
+        requires [sve]
+        safety:
+          internal_unsafe true
+          caller_unsafe true
+          reasons [intrinsic, raw_pointer]
+        implementation:
+          tsil """
+            // A predicate has a bit for each byte of the register, and the first bit of a lane counts.
+            var<const_infer>(active, intrin<svuzp1_b8>(intrin<svuzp1_b8>(mask, intrin<svpfalse_b>()), intrin<svpfalse_b>()));
+            var<const_infer>(all, intrin<svptrue_b64>());
+            // The factor moves the lowest bit of each of eight bytes into the highest byte.
+            var<const_infer>(flags, intrin<svreinterpret_u64_u8>(intrin<svdup_n_u8_z>(active, 1)));
+            var<const_infer>(packed, intrin<svlsr_n_u64_x>(all, intrin<svmul_n_u64_x>(all, flags, 0x0102040810204080), 56));
+            var<const_infer>(used, intrin<svwhilelt_b64_u64>(0, (value(vector::runtime_length) + 7) / 8));
+            intrin<svst1b_u64>(used, bytes, packed);
+          """
+      [?i64, f64]:
+        requires [sve]
+        safety:
+          internal_unsafe true
+          caller_unsafe true
+          reasons [intrinsic, raw_pointer]
+        implementation:
+          tsil """
+            // A predicate has a bit for each byte of the register, and the first bit of a lane counts.
+            var<const_infer>(active, intrin<svuzp1_b8>(intrin<svuzp1_b8>(intrin<svuzp1_b8>(mask, intrin<svpfalse_b>()), intrin<svpfalse_b>()), intrin<svpfalse_b>()));
+            var<const_infer>(all, intrin<svptrue_b64>());
+            // The factor moves the lowest bit of each of eight bytes into the highest byte.
+            var<const_infer>(flags, intrin<svreinterpret_u64_u8>(intrin<svdup_n_u8_z>(active, 1)));
+            var<const_infer>(packed, intrin<svlsr_n_u64_x>(all, intrin<svmul_n_u64_x>(all, flags, 0x0102040810204080), 56));
+            var<const_infer>(used, intrin<svwhilelt_b64_u64>(0, (value(vector::runtime_length) + 7) / 8));
+            intrin<svst1b_u64>(used, bytes, packed);
+          """
+    rvv:
+      arith:
+        requires [v]
+        safety:
+          internal_unsafe true
+          caller_unsafe true
+          reasons [intrinsic, raw_pointer]
+        implementation:
+          tsil """
+            var<const_infer>(length, value(vector::runtime_length));
+            intrin<vsm, build[infix="v", infix_sep="_", suffix=intrin::mask_suffix]>(bytes, mask, length);
+            // What a mask holds after its last lane is not defined.
+            if (length < 8) {
+              *bytes = cast<static>(scalar::ui8, *bytes & ((1 << (length % 8)) - 1));
+            }
+          """
+
 prim<void:=(ptr,s)>[aligned=*] store(ptr, scalar):
   operation store
   operand_roles:

@@ -26,6 +26,7 @@ def test_test_only_change_selects_changed_tests_and_clang_overlay() -> None:
         "tslc/tests/test_lower_register_paths.py",
     )
     assert scope.clang_overlay
+    assert scope.build_tests
     assert not scope.generated_profiles
     assert not scope.benchmarks
     assert not scope.api_contracts
@@ -47,6 +48,7 @@ def test_compiler_change_selects_every_dependent_product_gate() -> None:
     assert scope.clang_overlay
     assert scope.benchmarks
     assert scope.api_contracts
+    assert scope.build_tests
     assert scope.package
     assert scope.docs
 
@@ -60,6 +62,7 @@ def test_api_contract_test_change_selects_only_its_generated_job() -> None:
         scope = module.classify_paths((path,))
         assert scope.api_contracts, path
         assert not scope.generated_profiles and not scope.benchmarks, path
+        assert not scope.build_tests, path
 
 
 def test_editor_test_change_does_not_package_every_runtime() -> None:

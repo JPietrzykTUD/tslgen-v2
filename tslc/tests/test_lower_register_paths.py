@@ -357,7 +357,7 @@ def test_sve_plain_load_store_intrinsics_stay_in_typed_memory_owners(
 
     assert offenders == []
 
-def test_clang_unpacked_mask_load_uses_vector_comparison(
+def test_clang_mask_load_uses_vector_comparison(
     catalog: Catalog,
     machine_profiles,
 ) -> None:
@@ -367,7 +367,6 @@ def test_clang_unpacked_mask_load_uses_vector_comparison(
         .select_profile(catalog, machine_profiles["avx2"], "load_mask_repr", ("ui32",))
         .selected
         if selected.extension.name == "clang_v256"
-        and selected.primitive.attributes["packed"] == "false"
         and selected.primitive.attributes["aligned"] == "false"
     )
     lowered = Lowerer().lower(
@@ -380,15 +379,9 @@ def test_clang_unpacked_mask_load_uses_vector_comparison(
     assert "for " not in lowered.body_text
     assert "mask<set>" not in lowered.body_text
 
-@pytest.mark.parametrize(
-    ("packed", "semantic"),
-    [("false", "nequal"), ("true", "mask_false")],
-)
 def test_sve_mask_load_uses_semantic_mask_operations(
     catalog: Catalog,
     machine_profiles,
-    packed: str,
-    semantic: str,
 ) -> None:
     slot = next(
         selected
@@ -401,7 +394,6 @@ def test_sve_mask_load_uses_semantic_mask_operations(
         )
         .selected
         if selected.extension.name == "sve128"
-        and selected.primitive.attributes["packed"] == packed
         and selected.primitive.attributes["aligned"] == "false"
     )
 
@@ -410,36 +402,40 @@ def test_sve_mask_load_uses_semantic_mask_operations(
     ).specialization
 
     assert lowered is not None
-    assert semantic in lowered.body_text
+    assert "nequal" in lowered.body_text
     assert "svcmpne_n" not in lowered.body_text
     assert "svpfalse_b" not in lowered.body_text
 
-def test_sve_packed_mask_store_uses_semantic_any_test(
+@pytest.mark.parametrize(
+    ("profile", "primitive", "intrinsic"),
+    [
+        ("sve", "store_lane_bits", "svst1b_u64"),
+        ("sve", "load_lane_bits", "svld1ub_u64"),
+        ("rvv", "store_lane_bits", "__riscv_vsm_v_b32"),
+        ("rvv", "load_lane_bits", "__riscv_vlm_v_b32"),
+    ],
+)
+def test_runtime_sized_masks_move_as_lane_bits_without_a_lane_loop(
     catalog: Catalog,
     machine_profiles,
+    profile: str,
+    primitive: str,
+    intrinsic: str,
 ) -> None:
     slot = next(
         selected
         for selected in Selector()
-        .select_profile(
-            catalog,
-            machine_profiles["sve128"],
-            "store_mask_repr",
-            ("ui32",),
-        )
+        .select_profile(catalog, machine_profiles[profile], primitive, ("ui32",))
         .selected
-        if selected.extension.name == "sve128"
-        and selected.primitive.attributes["packed"] == "true"
-        and selected.primitive.attributes["aligned"] == "false"
+        if selected.extension.name == profile
     )
     lowered = Lowerer().lower(
         slot, catalog, create_backend_dialect(catalog, "cpp")
     ).specialization
 
     assert lowered is not None
-    assert "mask_population_count" in lowered.body_text
-    assert "mask_binary_and" in lowered.body_text
-    assert "svptest_any" not in lowered.body_text
+    assert intrinsic in lowered.body_text
+    assert "for (" not in lowered.body_text
 
 @pytest.mark.parametrize("primitive", ["compress", "expand"])
 def test_clang_compress_expand_use_direct_vector_lanes(

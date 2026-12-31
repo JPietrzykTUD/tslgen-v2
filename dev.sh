@@ -240,6 +240,7 @@ if [[ "$mode" == "build" || "$mode" == "test" ]]; then
   effective_profiles="$(effective_cli_value --profiles "")"
   [[ -n "$effective_profiles" ]] && doctor+=( --profiles "$effective_profiles" )
   [[ "$mode" == "test" ]] && doctor+=( --run )
+  has_cli_flag --native-run && doctor+=( --native-run )
   for (( i = 0; i < ${#extra_args[@]}; i++ )); do
     arg="${extra_args[$i]}"
     case "$arg" in

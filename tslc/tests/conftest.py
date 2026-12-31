@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 
 import pytest
@@ -36,6 +36,26 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         default=False,
         help="run tests that compile or execute generated C++/Rust projects",
     )
+    parser.addoption(
+        "--forbid-skips",
+        action="store_true",
+        default=False,
+        help="fail a test that skips itself, for example because a tool is missing",
+    )
+    parser.addoption(
+        "--shard",
+        type=_shard,
+        default=(0, 1),
+        metavar="INDEX/COUNT",
+        help="run only every COUNT-th test, starting with test INDEX",
+    )
+
+
+def _shard(value: str) -> tuple[int, int]:
+    index, count = (int(part) for part in value.split("/"))
+    if not 0 <= index < count:
+        raise ValueError(value)
+    return index, count
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -49,6 +69,8 @@ def pytest_collection_modifyitems(
     config: pytest.Config,
     items: list[pytest.Item],
 ) -> None:
+    index, count = config.getoption("--shard")
+    items[:] = items[index::count]
     if config.getoption("--run-generated-builds"):
         return
     skip_generated_build = pytest.mark.skip(
@@ -57,6 +79,15 @@ def pytest_collection_modifyitems(
     for item in items:
         if _GENERATED_BUILD_MARK in item.keywords:
             item.add_marker(skip_generated_build)
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item: pytest.Item) -> Iterator[None]:
+    outcome = yield
+    report = outcome.get_result()
+    if report.skipped and item.config.getoption("--forbid-skips"):
+        report.outcome = "failed"
+        report.longrepr = f"skipped although skips are forbidden: {report.longrepr}"
 
 
 @pytest.fixture(scope="session")

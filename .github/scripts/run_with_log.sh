@@ -17,9 +17,10 @@ printf 'Writing command output to %s\n' "$log_path"
   printf '\nStarted: %s\n\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 } >"$log_path"
 
+# The whole output goes to the log, and what a long run works on also to the job page.
 set +e
-"$@" >>"$log_path" 2>&1
-status=$?
+"$@" 2>&1 | tee -a "$log_path" | grep --line-buffered '^\[progress\] '
+status=${PIPESTATUS[0]}
 set -e
 
 {

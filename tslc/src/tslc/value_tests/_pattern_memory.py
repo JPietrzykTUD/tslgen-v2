@@ -11,6 +11,12 @@ from tslc.lower.lowerer import LoweredSpecialization
 from tslc.value_tests._case_hardware_indexed import hardware_indexed_cases
 from tslc.value_tests._case_hardware_load import hardware_load_cases
 from tslc.value_tests._case_hardware_mask_memory import hardware_mask_store_cases
+from tslc.value_tests._case_lane_bits import (
+    hardware_lane_bits_cases,
+    lane_bits_load_case,
+    lane_bits_store_case,
+    scalable_lane_bits_cases,
+)
 from tslc.value_tests._case_memory import (
     indexed_load_case,
     indexed_store_case,
@@ -159,6 +165,45 @@ class _MaskStorePattern(_BasePattern):
         self, context: ValueTestPrimitiveContext
     ) -> tuple[ValueTestCasePlan, ...]:
         return fixed_input_hardware_cases(context, hardware_mask_store_cases)
+
+
+class _LaneBitsPattern(_BasePattern):
+    """A mask in bytes with one bit per lane, loaded or stored."""
+
+    def matches(self, specs: tuple[LoweredSpecialization, ...]) -> bool:
+        spec = specs[0]
+        return (
+            (spec.result_kind, spec.param_kinds)
+            in {("m", ("cbptr",)), ("void", ("bptr", "m"))}
+            and spec.target is None
+            and spec.mask_policy is None
+            and not spec.axis
+            and spec.immediate is None
+            and not spec.generic_params
+            and not spec.type_params
+        )
+
+    def plan_case(self, context: ValueTestCaseContext) -> tuple[ValueTestCasePlan, ...]:
+        specs = context.specs
+        build = (
+            lane_bits_load_case if specs[0].result_kind == "m" else lane_bits_store_case
+        )
+        plan = build(context.emitted_name, context.index, context.case, specs)
+        return (
+            *(() if plan is None else (plan,)),
+            *scalable_lane_bits_cases(
+                context.emitted_name,
+                context.case,
+                specs,
+                context.catalog,
+                context.backend,
+            ),
+        )
+
+    def hardware_cases(
+        self, context: ValueTestPrimitiveContext
+    ) -> tuple[ValueTestCasePlan, ...]:
+        return fixed_input_hardware_cases(context, hardware_lane_bits_cases)
 
 
 def _masked_source_primitive(

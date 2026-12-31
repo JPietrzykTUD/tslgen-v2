@@ -57,10 +57,11 @@ def cpp_static_public_declarations(
     *,
     supports_algorithm: bool,
     admitted_algorithm_forms: frozenset[str] | None = None,
+    has_lane_bits: bool = True,
 ) -> tuple[CppPublicDeclaration, ...]:
     """Classify static exported surfaces that are not lowered primitives."""
 
-    core = cpp_exact_static_public_declarations()
+    core = cpp_exact_static_public_declarations(has_lane_bits=has_lane_bits)
     algorithm_declarations = cpp_algorithm_public_declarations()
     algorithm_aliases = tuple(
         declaration
@@ -251,6 +252,7 @@ def cpp_public_api_manifest(
             admitted_algorithm_forms=frozenset(
                 model.algorithm.admitted_form_names
             ),
+            has_lane_bits=any(profile.has_lane_bits for profile in model.profiles),
         )
     )
     for profile in model.profiles:

@@ -24,12 +24,14 @@ class SignatureKindCapability:
     maskable_result: bool = False
     mask_deferred_param: bool = False
     pointer_mutability: PointerMutability | None = None
+    byte_pointer: bool = False
     borrowed_parameter: bool = False
     immediate_operand: bool = False
     lane_list: bool = False
     index_vector: bool = False
     target_vector_parameter: bool = False
     test_mask_argument: bool = False
+    integral_mask: bool = False
     requires_static_lane_count: bool = False
     requires_vector_axis: bool = True
     overload_token: str = "base"
@@ -131,6 +133,14 @@ class SignatureKindCatalog:
         )
 
     @property
+    def byte_pointer_kinds(self) -> frozenset[str]:
+        return frozenset(
+            capability.kind
+            for capability in self.capabilities
+            if capability.byte_pointer
+        )
+
+    @property
     def borrowed_parameter_kinds(self) -> frozenset[str]:
         return frozenset(
             capability.kind
@@ -160,6 +170,14 @@ class SignatureKindCatalog:
             capability.kind
             for capability in self.capabilities
             if capability.test_mask_argument
+        )
+
+    @property
+    def integral_mask_kinds(self) -> frozenset[str]:
+        return frozenset(
+            capability.kind
+            for capability in self.capabilities
+            if capability.integral_mask
         )
 
     @property
@@ -254,6 +272,7 @@ DEFAULT_SIGNATURE_KINDS = SignatureKindCatalog(
             "im",
             maskable_result=True,
             test_mask_argument=True,
+            integral_mask=True,
         ),
         SignatureKindCapability(
             "usize",
@@ -285,6 +304,20 @@ DEFAULT_SIGNATURE_KINDS = SignatureKindCatalog(
             overload_token="const_ptr",
         ),
         SignatureKindCapability(
+            "bptr",
+            pointer_mutability="mutable",
+            byte_pointer=True,
+            requires_vector_axis=False,
+            overload_token="byte_ptr",
+        ),
+        SignatureKindCapability(
+            "cbptr",
+            pointer_mutability="const",
+            byte_pointer=True,
+            requires_vector_axis=False,
+            overload_token="const_byte_ptr",
+        ),
+        SignatureKindCapability(
             "void",
             maskable_result=True,
             requires_vector_axis=False,
@@ -311,6 +344,7 @@ DEFAULT_SIGNATURE_KINDS = SignatureKindCatalog(
             "imt",
             target_vector_parameter=True,
             test_mask_argument=True,
+            integral_mask=True,
             overload_token="target_imask",
         ),
         SignatureKindCapability(

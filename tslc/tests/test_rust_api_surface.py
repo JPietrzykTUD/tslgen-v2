@@ -175,7 +175,9 @@ def test_novel_fallback_ids_survive_shape_and_delegate_planning() -> None:
         arm.call.extension_name for arm in method.implementation_arms
     } == {"portable_lane_one", "portable_fixed_lanes"}
     rendered = render_comprehensive_facade(plan)
-    assert rendered.private_impls.count("portable_operation::<") == 2
+    assert sum(
+        item.source.count("portable_operation::<") for item in rendered.private_impls
+    ) == 2
 
 
 def test_same_lane_count_can_have_different_fallback_owners() -> None:
@@ -314,7 +316,7 @@ def test_core_store_and_lane_insertion_render_from_finalized_invocations() -> No
     )
     arm = _core_implementation_arms(delegates, (shape,))[0]
 
-    rendered = _facade_impl(arm)
+    rendered = _facade_impl(arm).source
 
     assert "test_store::<" in rendered
     assert ">(value, destination)" in rendered

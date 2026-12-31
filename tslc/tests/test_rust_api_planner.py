@@ -21,7 +21,7 @@ from tslc.backend.rust_static_selection import plan_rust_static_selection
 from tslc.catalog.arithmetic import ArithmeticOperation
 from tslc.compiler_assets import RenderAssets
 from tslc.diagnostics import has_errors
-from tslc.render.rust_facade import rust_facade_module
+from tslc.render.rust_facade import rust_facade_sources
 from tslc.render.rust_facade_comprehensive import render_comprehensive_facade
 
 
@@ -72,8 +72,8 @@ def test_current_lowered_families_plan_without_reopening_the_catalog(
     reversed_plan = plan_rust_facade(reversed_profiles, reversed_static)
 
     assert reversed_plan == plan
-    assert rust_facade_module(reversed_plan, render_assets) == (
-        rust_facade_module(plan, render_assets)
+    assert rust_facade_sources(reversed_plan, render_assets) == (
+        rust_facade_sources(plan, render_assets)
     )
 
     assert any(
@@ -413,6 +413,34 @@ def test_scalar_only_native_aliases_use_the_scalar_lane(
     )
 
 
+def test_facade_states_each_target_selection_once(
+    data_root: Path,
+    machine_profiles_path: Path,
+    render_assets: RenderAssets,
+) -> None:
+    result = generate_project(
+        [data_root],
+        machine_profiles_path=machine_profiles_path,
+        primitives=["add"],
+        profiles=["scalar", "sse2", "avx2"],
+        backends=["rust"],
+    )
+    plan = plan_rust_facade(
+        result.emitted_profiles, plan_rust_static_selection(result.emitted_profiles)
+    )
+    sources = rust_facade_sources(plan, render_assets)
+
+    attributes = [
+        line for line in sources.module.splitlines() if line.startswith("#[cfg(")
+    ]
+    assert attributes
+    assert len(set(attributes)) == len(attributes)
+    for module, attribute in zip(sources.selection_modules, attributes, strict=True):
+        assert f"{attribute}\nmod {module.name};" in sources.module
+        assert "#[cfg(" not in module.source
+        assert "\nimpl " in module.source
+
+
 def test_facade_owner_equivalence_and_wrapper_audit(
     data_root: Path,
     machine_profiles_path: Path,
@@ -455,7 +483,8 @@ def test_facade_owner_equivalence_and_wrapper_audit(
         assert all(delegate.primitive_name in lowered_names for delegate in method.delegates)
         assert f"fn {method.public_name}" in rendered.public_items
 
-    assert rendered.private_impls.count("fn call") == sum(
+    private_impls = "\n".join(item.source for item in rendered.private_impls)
+    assert private_impls.count("fn call") == sum(
         len(method.implementation_arms)
         for method in plan.comprehensive_methods
     )
@@ -483,10 +512,10 @@ def test_facade_owner_equivalence_and_wrapper_audit(
     )
     delegate_lines = tuple(
         line
-        for line in rendered.private_impls.splitlines()
+        for line in private_impls.splitlines()
         if "crate::tsl_" in line and "::<" in line
     )
-    assert rendered.private_impls.count("fn call") == len(delegate_lines)
+    assert private_impls.count("fn call") == len(delegate_lines)
     assert rendered.public_items.count("pub fn ") + rendered.public_items.count(
         "pub unsafe fn "
     ) == rendered.public_items.count("::call")
@@ -497,5 +526,5 @@ def test_facade_owner_equivalence_and_wrapper_audit(
         "std::arch",
         "rem_euclid",
     ):
-        assert forbidden not in rendered.private_impls
+        assert forbidden not in private_impls
         assert forbidden not in rendered.public_items

@@ -431,7 +431,7 @@ def test_representative_project_shape_is_byte_stable(
         "cpp/include/tsl.hpp": "fdebd390b5777e6806b13f994ec33e3289bbf163cd91f9a3a6b183bbbc5ae5cb",
         "cpp/include/tsl_algorithm_detail_aggregate.hpp": "97520ffd902fbf7408cfe97de238b03dc3bb4ff4fa181f5d2a3d6623fdb91be8",
         "cpp/include/tsl_algorithm_detail_consume.hpp": "59938d6ce8907fd931931bccdfca0a12c7f435ef1ab4cf56ca84f4ef846f42d2",
-        "cpp/include/tsl_algorithm_detail_core.hpp": "6e8ea11b772475069d8299c1e929733ac40fd32f8a75237468aeb7fdba3006ea",
+        "cpp/include/tsl_algorithm_detail_core.hpp": "fe2a4cb994af9a0af6a56d262606913d27b1e936e4329cae746c5b216f3d2ccd",
         "cpp/include/tsl_algorithm_detail_count.hpp": "30159f2b9310e07a0b2e6f2916622a44422f7892c449a14a174f04d495a07994",
         "cpp/include/tsl_algorithm_detail_iteration.hpp": "e9040b5ec44e55e78da818de009126ef8f0d4d4c1f4f7bf496634a7b08c14b10",
         "cpp/include/tsl_algorithm_detail_mask.hpp": "2861975b36ef108ec03963f6109f6438f1b1f052064d8f142b077355a14406da",
@@ -1255,7 +1255,7 @@ def test_sve_profile_registers_scalable_cpp_simd_types(
     assert "struct simd<int32_t, sve>" in cpp
     assert "using register_type = svint32_t;" in cpp
     assert "using mask_type = svbool_t;" in cpp
-    assert "using imask_type = svbool_t;" in cpp
+    assert "using imask_type = void;" in cpp
     sve_i32_start = cpp.index("struct simd<int32_t, sve>")
     sve_i32_end = cpp.index("};", sve_i32_start)
     sve_i32_registration = cpp[sve_i32_start:sve_i32_end]
@@ -1398,31 +1398,6 @@ def test_sve_profile_plans_scalable_mask_constant_values(
     assert "typename Vec::mask_type result = tsl::mask_false<Vec>();" in values
 
 
-def test_sve_profile_plans_scalable_mask_conversion_values(
-    sve_value_project,
-    sve_value_artifacts: dict[str, str],
-) -> None:
-    result = sve_value_project
-    assert result.rendered is not None
-    values = sve_value_artifacts["cpp/tests/values_sve.cpp"]
-
-    assert any(
-        case.kind == "scalable_mask_conversion"
-        and case.scalable is not None
-        and case.scalable.source_extension == "sve"
-        for profile in result.rendered.value_tests.profiles_for("cpp")
-        for case in profile.cases
-    )
-    assert "test_scalable_sve_to_integral" in values
-    assert "test_scalable_sve_to_mask" in values
-    assert "::tsl::test::mask_from_bits<tsl::simd<uint32_t, tsl::sve>>" in values
-    assert "::tsl::test::check_mask_bits<tsl::simd<uint32_t, tsl::sve>>" in values
-    assert "typename Vec::mask_type input = " in values
-    assert "typename Vec::imask_type input = " in values
-    assert "typename Vec::imask_type result = tsl::to_integral<Vec>(input);" in values
-    assert "typename Vec::mask_type result = tsl::to_mask<Vec>(input);" in values
-
-
 def test_sve_profile_plans_scalable_mask_to_vector_values(
     sve_value_project,
     sve_value_artifacts: dict[str, str],
@@ -1462,7 +1437,7 @@ def test_sve_profile_plans_scalable_mask_store_values(
     assert "test_scalable_sve_store_mask_repr" in values
     assert "::tsl::test::mask_from_bits<tsl::simd<uint32_t, tsl::sve>>" in values
     assert "std::vector<uint32_t> actual(1 + lanes);" in values
-    assert "tsl::store_mask_repr<Vec, false, false>(" in values
+    assert "tsl::store_mask_repr<Vec, false>(" in values
     assert "reinterpret_cast<typename Vec::base_type *>(actual.data() + 1), mask);" in values
 
 def _rvv_project(

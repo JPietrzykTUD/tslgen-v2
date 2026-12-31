@@ -57,7 +57,7 @@ def test_census_matches_reviewed_baseline_and_report() -> None:
         encoding="utf-8"
     )
     assert len(census.runtime_sites) == 157
-    assert len(census.caller_unsafe_paths) == 35
+    assert len(census.caller_unsafe_paths) == 33
     assert sum(gap.caller_unsafe_required for gap in census.metadata_gaps) == 26
     gather_narrow = next(
         record

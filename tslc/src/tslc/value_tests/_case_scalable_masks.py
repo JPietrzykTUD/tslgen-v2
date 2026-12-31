@@ -430,70 +430,6 @@ def scalable_mask_constant_cases(
         )
     return tuple(plans)
 
-def scalable_mask_conversion_cases(
-    name: str,
-    index: int,
-    case: TestCase,
-    specs: tuple[LoweredSpecialization, ...],
-    catalog: Catalog,
-    harness: HarnessPrimitiveNames,
-    backend: ValueTestBackendSupport,
-) -> tuple[ValueTestCasePlan, ...]:
-    del index
-    del harness
-    if case.lanes is None or case.expected_rule is not None:
-        return ()
-    mask_inputs = _maskish_inputs(case)
-    if len(mask_inputs) != 1 or len(case.expected) != 1:
-        return ()
-    expected_bits = _mask_bits_value(case.expected[0])
-    if expected_bits is None:
-        return ()
-    plans: list[ValueTestCasePlan] = []
-    for spec in specs:
-        if spec.type_tag != case.type_tag:
-            continue
-        if (spec.result_kind, spec.param_kinds) not in (("m", ("im",)), ("im", ("m",))):
-            continue
-        if case.extension is not None and spec.extension_name != case.extension:
-            continue
-        extension = catalog.extensions.get(spec.extension_name)
-        if extension is None or extension.imask_policy.kind != "same_as_mask_type":
-            continue
-        scalable = scalable_case_facts(
-            spec,
-            catalog,
-            backend,
-            mask_bit_tokens=(mask_inputs[0],),
-            expected_mask_bits=expected_bits,
-        )
-        if scalable is None:
-            continue
-        plans.append(
-            ValueTestCasePlan(
-                kind="scalable_mask_conversion",
-                function_name=scalable_function_name(
-                    spec.extension_name, case.name, call_name=name
-                ),
-                case_name=case.name,
-                call_name=name,
-                type_tag=case.type_tag,
-                base_spelling=spec.base_type_spelling,
-                lanes=case.lanes,
-                inputs=ValueTestInputs(masks=mask_inputs),
-                expectation=ValueTestExpectation(
-                    values=case.expected,
-                    comparison=case.comparison,
-                ),
-                invocation=ValueTestInvocation(
-                    result_kind=spec.result_kind,
-                    param_kinds=spec.param_kinds,
-                ),
-                scalable=scalable,
-            )
-        )
-    return tuple(plans)
-
 def _expected_mask_bits(values: tuple[str, ...]) -> int:
     bits = 0
     for index, value in enumerate(values):
@@ -503,7 +439,6 @@ def _expected_mask_bits(values: tuple[str, ...]) -> int:
 
 __all__ = (
     "scalable_mask_constant_cases",
-    "scalable_mask_conversion_cases",
     "scalable_mask_count_cases",
     "scalable_mask_logic_cases",
     "scalable_mask_lane_cases",

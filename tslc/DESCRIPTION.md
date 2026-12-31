@@ -260,10 +260,14 @@ prim<v:=(v,v)> add(left, right):
   [render/cpp_build.py](src/tslc/render/cpp_build.py) only formats those values.
 
 - **Signatures** (`v:=(v,v)`): `v` vector, `m` mask, `im` integral mask, `s`
-  scalar, `ptr`/`usize` (presence makes it a free function), `lanes<s>` a lane
-  list. Representation changes may use target-owned operands such as `vt`
+  scalar, `ptr`/`usize` (presence makes it a free function), `bptr`/`cbptr` a
+  pointer to bytes that hold one bit per lane, `lanes<s>` a lane list. Representation changes may use target-owned operands such as `vt`
   (target register) and `imt` (target integral mask); a target result projects
-  the declared result kind through the target vector.
+  the declared result kind through the target vector. An integral mask is always
+  one unsigned integer with a bit per lane. Runtime-sized SVE and RVV declare
+  `integral_mask_type_policy` kind `none`, and a register with more than 64
+  lanes has none either; selection records both as
+  `TSL-SELECT-NO-INTEGRAL-MASK`.
 - **Primitive attribute semantics**: closed `cast`, `mask`, and `value`
   spellings are promoted once into `PrimitiveCastMode`, `PrimitiveMaskMode`,
   and `PrimitiveValueMode`. Selection, lowering, dependency closure, benchmark
@@ -766,6 +770,9 @@ candidate, comprehensive, curated, and surface planners under `backend/rust_api_
 Rust facade checked-condition translation remains in
 [backend/rust_facade_checked.py](src/tslc/backend/rust_facade_checked.py); the
 renderer receives those finalized backend facts and only formats public items.
+A target selection is a long `cfg` condition that thousands of facade items
+share, so `tsl_facade.rs` states each selection once, on a private module
+`tsl_facade/selection_NN.rs` that holds its items.
 Primitive-call lowering records callee identities, source-located typed
 precondition dispositions, and the necessary local Rust unsafe boundary.
 Catalog validation and transitive closure reject or retain unresolved proof

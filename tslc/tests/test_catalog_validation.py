@@ -1745,6 +1745,41 @@ def test_extension_backend_dataparallel_inference_is_boolean() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    ("fields", "accepted"),
+    [
+        ('  vector_bits "scalable"\n  max_vector_bits 2048\n', True),
+        ("  vector_bits 128\n", True),
+        ('  vector_bits "scalable"\n', False),
+        ('  vector_bits "scalable"\n  max_vector_bits 100\n', False),
+        ("  vector_bits 128\n  max_vector_bits 2048\n", False),
+    ],
+)
+def test_only_scalable_extensions_state_their_widest_register(
+    fields: str, accepted: bool
+) -> None:
+    diagnostics = _diagnostics(
+        _base_source(
+            "extension demo:\n"
+            '  extension_name "demo"\n'
+            '  family "arm"\n'
+            f"{fields}"
+        )
+    )
+
+    codes = {diagnostic.code for diagnostic in diagnostics}
+    assert ("TSL-CATALOG-MAX-VECTOR-BITS" not in codes) is accepted
+
+
+def test_fixed_width_variant_does_not_inherit_the_widest_register(
+    catalog: Catalog,
+) -> None:
+    assert catalog.extensions["sve"].max_vector_bits == 2048
+    assert catalog.extensions["rvv"].max_vector_bits == 65536
+    assert catalog.extensions["sve256"].inherits == "sve"
+    assert catalog.extensions["sve256"].max_vector_bits == 0
+
+
 def test_scalable_cpp_extension_requires_runtime_lane_count() -> None:
     diagnostics = _diagnostics(
         _base_source(
@@ -3046,7 +3081,7 @@ def test_validator_kind_sets_derive_from_typed_catalog_kinds() -> None:
     }
     assert schema_extensions.KNOWN_IMASK_POLICY_KINDS == frozenset(
         get_args(model.ImaskPolicyKind)
-    ) == {"lane_bitmask", "same_as_mask_type", "unsigned_scalar"}
+    ) == {"lane_bitmask", "none", "same_as_mask_type", "unsigned_scalar"}
     assert frozenset(get_args(model.TestArgKind)) == {"vector", "mask", "scalar"}
 
 

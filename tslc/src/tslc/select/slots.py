@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass
+from enum import StrEnum
 from itertools import product
 from typing import assert_never
 
@@ -15,6 +16,8 @@ from tslc.catalog.model import (
     GenericParam,
     Implementation,
     Primitive,
+    RESULT_DIM_BASE,
+    RESULT_DIM_EXTENSION,
 )
 from tslc.catalog.scalar_types import scalar_bit_width
 from tslc.support_policy import SupportPolicy
@@ -29,12 +32,23 @@ class SimdTypeBaseBinding:
     base_tag: str
 
 
+class SelectionSlotInapplicability(StrEnum):
+    """Stable reason why an otherwise-enumerated selector axis has no slot."""
+
+    NO_COMPATIBLE_BASE_TARGET = "TSL-SELECT-NO-COMPATIBLE-BASE-TARGET"
+    NO_COMPATIBLE_EXTENSION_TARGET = (
+        "TSL-SELECT-NO-COMPATIBLE-EXTENSION-TARGET"
+    )
+    NO_INTEGRAL_MASK = "TSL-SELECT-NO-INTEGRAL-MASK"
+    TARGET_SPECIFIC_UNAVAILABLE = "TSL-SELECT-TARGET-SPECIFIC-UNAVAILABLE"
+
+
 @dataclass(frozen=True, slots=True)
 class SelectionSlot:
     extension_name: str
     type_tag: str
     to_target: str | None
-    target_resolved: bool = True
+    inapplicability: SelectionSlotInapplicability | None = None
 
 
 def selection_slots(
@@ -59,6 +73,16 @@ def selection_slots(
                 for implementation in primitive.implementations
             ):
                 continue
+            if not catalog.extension_offers_integral_mask(
+                primitive, extension, type_tag
+            ):
+                yield SelectionSlot(
+                    extension_name,
+                    type_tag,
+                    None,
+                    SelectionSlotInapplicability.NO_INTEGRAL_MASK,
+                )
+                continue
             targets = concrete_target_candidates(
                 catalog,
                 primitive,
@@ -74,7 +98,14 @@ def selection_slots(
                     extension_name,
                     type_tag,
                     None,
-                    target_resolved=False,
+                    {
+                        RESULT_DIM_BASE: (
+                            SelectionSlotInapplicability.NO_COMPATIBLE_BASE_TARGET
+                        ),
+                        RESULT_DIM_EXTENSION: (
+                            SelectionSlotInapplicability.NO_COMPATIBLE_EXTENSION_TARGET
+                        ),
+                    }[primitive.result_target[0]],
                 )
 
 
@@ -188,6 +219,7 @@ def _compare_widths(left: int, relation: BaseWidthRelation, right: int) -> bool:
 
 __all__ = (
     "SelectionSlot",
+    "SelectionSlotInapplicability",
     "SimdTypeBaseBinding",
     "monomorphized_lanes",
     "selection_slots",

@@ -20,6 +20,8 @@ class RustFacadeTypeCategory(StrEnum):
     USIZE = "usize"
     MUT_POINTER = "mut_pointer"
     CONST_POINTER = "const_pointer"
+    MUT_BYTE_POINTER = "mut_byte_pointer"
+    CONST_BYTE_POINTER = "const_byte_pointer"
 
 
 class RustFacadeBoundaryAdaptation(StrEnum):
@@ -256,6 +258,10 @@ class RustFacadeSignatureTypes:
             return f"*mut {owner}"
         if category is RustFacadeTypeCategory.CONST_POINTER:
             return f"*const {owner}"
+        if category is RustFacadeTypeCategory.MUT_BYTE_POINTER:
+            return "*mut u8"
+        if category is RustFacadeTypeCategory.CONST_BYTE_POINTER:
+            return "*const u8"
         raise ValueError(f"Rust facade has no scalar form for {category.value}")
 
 
@@ -290,6 +296,8 @@ RUST_FACADE_SIGNATURE_TYPES = RustFacadeSignatureTypes(
         RustFacadeSignatureType("usize", RustFacadeTypeCategory.USIZE),
         RustFacadeSignatureType("ptr", RustFacadeTypeCategory.MUT_POINTER),
         RustFacadeSignatureType("cptr", RustFacadeTypeCategory.CONST_POINTER),
+        RustFacadeSignatureType("bptr", RustFacadeTypeCategory.MUT_BYTE_POINTER),
+        RustFacadeSignatureType("cbptr", RustFacadeTypeCategory.CONST_BYTE_POINTER),
     )
 )
 

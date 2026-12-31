@@ -46,6 +46,11 @@ from tslc.render.rust_facade import (
     _curated_method_impl,
     _operator_impls,
 )
+from tslc.render.rust_facade_common import FacadeItem
+
+
+def _source(items: tuple[FacadeItem, ...]) -> str:
+    return "\n".join(item.source for item in items)
 
 
 def test_sparse_numeric_conversion_pairs_do_not_expand_cartesian_products() -> None:
@@ -143,14 +148,14 @@ def test_sparse_numeric_conversion_pairs_do_not_expand_cartesian_products() -> N
         ),
     }
     assert cast.conversion_pairs == method.conversion_pairs
-    rendered = _conversion_pair_impls(plan)
+    rendered = _source(_conversion_pair_impls(plan))
     assert rendered.count("impl private::ConvertTo<") == 4
     assert "impl private::ConvertTo<f32, 4> for i32" in rendered
     assert "impl private::ConvertTo<f64, 8> for u32" in rendered
     assert "impl private::ConvertTo<f64, 4> for i32" not in rendered
     assert "impl private::ConvertTo<f32, 8> for u32" not in rendered
     assert permuted == plan
-    assert _conversion_pair_impls(permuted) == rendered
+    assert _source(_conversion_pair_impls(permuted)) == rendered
 
 
 def test_ambiguous_delegate_for_one_exact_conversion_pair_is_rejected() -> None:
@@ -327,7 +332,7 @@ def test_bit_conversion_directions_retain_their_exact_delegates() -> None:
     assert tuple(
         delegate.primitive_name for delegate in planned.from_bits.delegates
     ) == ("bits_to_float",)
-    rendered = _bit_conversion_impls(plan)
+    rendered = _source(_bit_conversion_impls(plan))
     assert "float_to_bits::<" in rendered
     assert "bits_to_float::<" in rendered
 
@@ -496,7 +501,7 @@ def test_mask_operators_are_emitted_only_from_planned_trait_arms() -> None:
     )
 
     plan = plan_rust_facade((), _plan(binary, unary))
-    rendered = _operator_impls(plan)
+    rendered = _source(_operator_impls(plan))
 
     assert all(
         trait.receiver_kind is RustFacadeReceiverKind.MASK
@@ -584,7 +589,7 @@ def test_reordered_selection_preserves_the_authored_lower_call_order() -> None:
     rendered = _curated_method_impl(
         method,
         method.implementation_arms[0],
-    )
+    ).source
 
     assert method.invocation.public_argument_index_by_source_index == (2, 0, 1)
     assert "pub fn select(self, true_values:" in rendered
@@ -609,7 +614,7 @@ def test_reordered_comparison_preserves_the_authored_lower_call_order() -> None:
     rendered = _curated_method_impl(
         method,
         method.implementation_arms[0],
-    )
+    ).source
 
     assert method.public_name == "simd_lt"
     assert method.invocation.public_argument_index_by_source_index == (1, 0)
@@ -639,7 +644,7 @@ def test_reordered_noncommutative_operator_preserves_the_lower_call_order(
     rendered = _canonical_operator_impl(
         implementation,
         implementation.canonical_arms[0],
-    )
+    ).source
 
     assert trait.trait_path == trait_path
     assert trait.invocation.public_argument_index_by_source_index == (1, 0)

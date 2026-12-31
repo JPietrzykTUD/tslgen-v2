@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from tslc.backend.rust_api_arms import (
     RustFacadeArmSelection,
     RustFacadeLowerCall,
@@ -16,6 +18,17 @@ from tslc.render.rust_static_selection import (
     rust_target_requirement_cfg,
     rust_target_selection_cfg,
 )
+
+
+UNCONDITIONAL_CFG = "all()"
+
+
+@dataclass(frozen=True, slots=True)
+class FacadeItem:
+    """Top-level facade source and the target selection it belongs to."""
+
+    source: str
+    cfg: str = UNCONDITIONAL_CFG
 
 
 def arm_selection_cfg(
@@ -60,7 +73,7 @@ def native_selection_cfg(selection: RustNativeAliasSelection) -> str:
 
 def fallback_cfg(requirements: tuple[RustTargetRequirement, ...]) -> str:
     if not requirements:
-        return "all()"
+        return UNCONDITIONAL_CFG
     rendered = ", ".join(
         rust_target_requirement_cfg(requirement)
         for requirement in requirements
@@ -70,7 +83,7 @@ def fallback_cfg(requirements: tuple[RustTargetRequirement, ...]) -> str:
 
 def fallback_selection_cfg(representation: RustFacadeRepresentation) -> str:
     if not representation.fallback_exclusions:
-        return "all()"
+        return UNCONDITIONAL_CFG
     rendered = ", ".join(
         rust_target_selection_cfg(
             exclusion.requirement,
@@ -81,13 +94,10 @@ def fallback_selection_cfg(representation: RustFacadeRepresentation) -> str:
     return f"not(any({rendered}))"
 
 
-def cfg_attribute(cfg: str) -> str:
-    return "" if cfg == "all()" else f"#[cfg({cfg})]"
-
-
 __all__ = (
+    "FacadeItem",
+    "UNCONDITIONAL_CFG",
     "arm_selection_cfg",
-    "cfg_attribute",
     "fallback_cfg",
     "fallback_selection_cfg",
     "lower_call_expression",

@@ -13,6 +13,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 
+from tslc.backend.signature_types import CPP_SIGNATURE_TYPES
 from tslc.backend.checked_api import applicable_checked_api_plan
 from tslc.backend.cpp_algorithm_plan import (
     CppAlgorithmAdmissionPlan,
@@ -192,6 +193,15 @@ class CppProfileRenderModel:
     @property
     def overlay_headers(self) -> tuple[CppProfileHeader, ...]:
         return self.headers[1:]
+
+    @property
+    def has_lane_bits(self) -> bool:
+        """Whether the profile has the primitive that `tsl::lane_bits` calls."""
+
+        return any(
+            declared.name == "store_lane_bits"
+            for declared in self.base_header.declarations
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -756,6 +766,8 @@ def _cpp_concrete_arg_type(vec: str, kind: str) -> str:
         return f"{vec}::register_type"
     if kind == "m":
         return f"{vec}::mask_type"
+    if kind in DEFAULT_SUPPORT_POLICY.byte_pointer_kinds:
+        return CPP_SIGNATURE_TYPES.parameter_type(kind)
     if DEFAULT_SUPPORT_POLICY.is_const_pointer_kind(kind):
         return f"{vec}::base_type const *"
     if DEFAULT_SUPPORT_POLICY.is_mutable_pointer_kind(kind):

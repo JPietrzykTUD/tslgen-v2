@@ -20,7 +20,15 @@ from tslc.generation_command import (
 from tslc.output.artifacts import Artifact, ArtifactSet
 from tslc.output.format import FormatReport
 from tslc.output.writer import ArtifactWriter
-from tslc.output.verify_model import BackendToolchain
+from tslc.output.verify_model import (
+    BackendToolchain,
+    BuildCommand,
+    BuildCommandResult,
+    BuildVerificationReport,
+    VerifyBackend,
+    VerifyProfile,
+    VerifyProject,
+)
 from tslc.value_tests.model import (
     ValueTestCasePlan,
     ValueTestInvocation,
@@ -508,6 +516,88 @@ def test_cli_test_flag_fails_on_value_test_skip(monkeypatch, tmp_path, capsys) -
     assert rc == 1
     assert "[verify-skip] cpp: profile neon requires qemu-aarch64" in captured.err
     assert "build/test-verified" not in captured.out
+
+
+def test_cli_builds_and_tests_only_the_chosen_profiles(
+    monkeypatch, tmp_path, capsys
+) -> None:
+    project = VerifyProject(
+        backends=(
+            VerifyBackend(
+                "rust",
+                "rust",
+                (
+                    VerifyProfile("avx2", "avx2"),
+                    VerifyProfile("wasm32_simd128", "wasm32_simd128"),
+                ),
+            ),
+        )
+    )
+    value_tests = ValueTestProjectPlan(
+        profiles=tuple(
+            ValueTestProfilePlan("rust", name, (_value_case("add", "test_add"),))
+            for name in ("avx2", "wasm32-simd128")
+        )
+    )
+    verified: list[str] = []
+
+    def fake_verify_project(output_root, verify, *, on_command, **kwargs):
+        commands = [
+            BuildCommand("rust", profile.profile_name, "test", ("cargo", "test"), tmp_path)
+            for backend in verify.backends
+            for profile in backend.profiles
+        ]
+        for command in commands:
+            verified.append(command.profile_name)
+            on_command(command)
+            on_command(command)
+        return BuildVerificationReport(
+            commands=tuple(BuildCommandResult(command, 0) for command in commands),
+            diagnostics=(),
+        )
+
+    monkeypatch.setattr(
+        cli,
+        "generate_project",
+        lambda source_paths, **kwargs: SimpleNamespace(
+            diagnostics=(),
+            coverage=(object(),),
+            artifacts=SimpleNamespace(artifacts=(object(),)),
+            rendered=SimpleNamespace(verify=project, value_tests=value_tests),
+        ),
+    )
+    monkeypatch.setattr(
+        cli,
+        "write_artifacts",
+        lambda artifacts, output_root: SimpleNamespace(
+            diagnostics=(), written=(), output_root=Path(output_root)
+        ),
+    )
+    monkeypatch.setattr(cli, "verify_project", fake_verify_project)
+
+    def run(profiles: str) -> int:
+        return cli.main(
+            [
+                "--sources",
+                "tsldata",
+                "--machine-profiles",
+                "supplementary/buildsystem/machine_profiles.json",
+                "--output-root",
+                str(tmp_path),
+                "--no-format",
+                "--test",
+                "--verify-profiles",
+                profiles,
+            ]
+        )
+
+    # The profile that is left out has planned tests, which must not count as missing.
+    assert run("wasm32-simd128") == 0
+    assert verified == ["wasm32_simd128"]
+    assert capsys.readouterr().out.count("[progress] rust wasm32_simd128 test\n") == 1
+
+    assert run("avx2,avx3") == 1
+    assert "profiles are not generated: avx3" in capsys.readouterr().err
 
 
 def test_cli_test_flag_fails_when_planned_value_tests_do_not_run(

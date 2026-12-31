@@ -37,7 +37,11 @@ from tslc.value_tests.case_helpers import (
     valid_generic_lanes as _valid_generic_lanes,
     vector_inputs as _vector_inputs,
 )
-from tslc.value_tests.lane_math import SEED_MIX_64, whole_lanes as _whole_lanes
+from tslc.value_tests.lane_math import (
+    MASK_LITERAL_LANES,
+    SEED_MIX_64,
+    whole_lanes as _whole_lanes,
+)
 from tslc.value_tests.literals import mask_bits_value
 from tslc.value_tests.model import (
     HarnessPrimitiveNames,
@@ -51,7 +55,6 @@ from tslc.value_tests.model import (
     ValueTestMemory,
     ValueTestRepresentation,
     ValueTestTarget,
-    ValueTestTargetImaskHarness,
 )
 
 
@@ -465,36 +468,6 @@ def target_imask_case(
     scalar_inputs = _scalar_inputs(case)
     if source_lanes is None or target_lanes is None or len(scalar_inputs) != 1:
         return None
-    source_extension = catalog.extensions.get(match.extension_name)
-    target_extension = catalog.extensions.get(match.target.extension_isa)
-    if source_extension is None or target_extension is None:
-        return None
-    predicate_harness: ValueTestTargetImaskHarness | None = None
-    source_is_predicate = source_extension.imask_policy.kind == "same_as_mask_type"
-    target_is_predicate = target_extension.imask_policy.kind == "same_as_mask_type"
-    if source_is_predicate != target_is_predicate:
-        return None
-    if source_is_predicate:
-        source_template = source_extension.test_mask_from_bits.get(backend.backend_id)
-        target_template = target_extension.test_mask_from_bits.get(backend.backend_id)
-        check_template = target_extension.test_mask_check.get(backend.backend_id)
-        parsed_masks = tuple(mask_bits_value(value) for value in mask_inputs)
-        expected_bits = mask_bits_value(case.expected[0])
-        if (
-            source_template is None
-            or target_template is None
-            or check_template is None
-            or expected_bits is None
-            or any(value is None for value in parsed_masks)
-        ):
-            return None
-        predicate_harness = ValueTestTargetImaskHarness(
-            source_mask_from_bits_template=source_template,
-            target_mask_from_bits_template=target_template,
-            target_mask_check_template=check_template,
-            mask_bits=tuple(value for value in parsed_masks if value is not None),
-            expected_mask_bits=expected_bits,
-        )
     return ValueTestCasePlan(
         kind="target_imask",
         function_name=_function_name(name, index, case),
@@ -521,7 +494,6 @@ def target_imask_case(
             source_extension=match.extension_name,
             target_extension=match.target.extension_isa,
         ),
-        target_imask_harness=predicate_harness,
     )
 
 
@@ -573,7 +545,7 @@ def differential_fuzz_cases(
     """Random-input differential cases: one runtime PRNG loop per hardware extension, comparing
     ``prim<Hw>`` against the generic scalar reference ``prim<Ref>`` over ``iterations`` random
     inputs. Needs no authored inputs — the generic impl is the oracle. Every argument must be a
-    vector, a mask, a lane-typed scalar or the destination of a store; each emitted slot derives
+    vector, a mask of either form, a lane-typed scalar or the destination of a store; each slot derives
     its own lane count from the extension width, and boolean generic parameters are swept over
     both values. A floating-point sum whose order is open gets inputs that sum exactly."""
 
@@ -583,7 +555,12 @@ def differential_fuzz_cases(
     if (
         not spec0.param_kinds
         or any(
-            kind not in ({"m", "ptr", "v"} if spec0.result_kind == "void" else {"m", "s", "v"})
+            kind
+            not in (
+                {"m", "ptr", "v"}
+                if spec0.result_kind == "void"
+                else {"im", "m", "s", "v"}
+            )
             for kind in spec0.param_kinds
         )
     ):
@@ -723,7 +700,8 @@ def hardware_checked_bases(
                         (values * repeats)[:lanes] for values in base.inputs.vectors
                     ),
                     masks=tuple(
-                        _repeat_mask(mask, base.lanes, lanes) for mask in base.inputs.masks
+                        _repeat_mask(mask, base.lanes, min(lanes, MASK_LITERAL_LANES))
+                        for mask in base.inputs.masks
                     ),
                 ),
                 differential=ValueTestDifferential(

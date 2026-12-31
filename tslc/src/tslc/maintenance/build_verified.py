@@ -224,7 +224,9 @@ BUILD_VERIFIED_PRIMITIVE_SETS: Mapping[str, tuple[str, ...]] = MappingProxyType(
         "test_bit_reductions_build": ("popcnt", "hand", "hor", "tzc"),
         "test_leading_zeros_build": ("lzc", "lzc_imask", "lzc_scalar"),
         "test_masked_memory_build": (
+            "load_lane_bits",
             "load_mask_repr",
+            "store_lane_bits",
             "store_mask_repr",
             "masked_set1",
             "compress",

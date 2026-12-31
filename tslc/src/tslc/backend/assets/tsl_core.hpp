@@ -7,3 +7,4 @@
 #include "tsl_core_detail_scalar.hpp"
 #include "tsl_core_detail_mask.hpp"
 #include "tsl_core_detail_io.hpp"
+#include "tsl_vector_length.hpp"

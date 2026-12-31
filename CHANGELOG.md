@@ -31,6 +31,15 @@ VS Code extension have independent version lines.
   consumer examples, and machine-generated backend/profile/type support docs.
 - `shift_left_checked` and `shift_right_checked` for runtime counts, with the new
   error `shift_count_out_of_range`.
+- `store_lane_bits` and `load_lane_bits` keep a mask in memory with one bit per
+  lane, for every vector and also for runtime-sized SVE and RVV. They access
+  exactly `(lane_count + 7) / 8` bytes at any address, and
+  `store_lane_bits_checked` and `load_lane_bits_checked` check that length.
+- `tsl::lane_bits<Vec>` in C++ holds these bits and tests, counts, and reads them
+  as 64-bit words. `Vec::max_lane_count_v` is the largest number of lanes that
+  `Vec` can have on any processor.
+- `tsl::vector_length_matches()` in C++ tells whether the processor has the
+  vector length that a build with a fixed SVE or RVV length needs.
 - The generated documentation of `min`, `max`, `hmin`, `hmax`, and `hadd` states
   what happens to NaN and signed zeros, and whether the order of a sum is fixed.
 
@@ -117,13 +126,25 @@ VS Code extension have independent version lines.
   Cargo features, with an exact generated generic fallback.
 - Runtime-scalable vectors use runtime lane counts. Fixed-width compatibility
   profiles remain distinct products.
-- **Planned change before 1.0.0:** `to_integral` on SVE and RVV, including their
-  fixed-width profiles, returns the mask register itself and not a number. This
-  type will change, and with it the functions that take an integral mask and the
-  packed form of `load_mask_repr` and `store_mask_repr`.
+- `to_integral` returns a number on the fixed-width SVE and RVV profiles. It
+  returned the mask register itself, which could not be shifted, counted, or
+  stored. `Vec::imask_type` is now an unsigned integer there too, which
+  `to_mask`, `test_imask`, `overlay_imask`, `insert_imask`, `extract_imask`,
+  `shift_left_imask`, and `shift_right_imask` take.
+- These functions no longer exist where no integer has a bit for every lane: on
+  runtime-sized `sve` and `rvv`, and for the 128 lanes of 8-bit types in
+  `rvv1024m1` and `rvv1024m4`. `Vec::imask_type` is `void` there.
+- `load_mask_repr` and `store_mask_repr` have no `packed` parameter any more and
+  always use one word per lane. Use `load_lane_bits` and `store_lane_bits` for
+  one bit per lane. They take a pointer to bytes, where the packed form took a
+  pointer to values and did not say how many bytes it accessed.
 - The release archive provides one standalone project per C++ profile and one
   combined Rust crate, with a contract-bound bundle index. The monolithic
   all-profile tree remains only an internal documentation and stress reference.
+- The source of the combined Rust crate is much smaller. The file with its safe
+  interface had 415 MB and is now split into files of 27 MB together. `rustc`
+  needs less than half the memory for it.
+  The documentation package unpacks to 0.2 GB instead of 2.1 GB.
 
 ### Explicitly unsupported in v1
 

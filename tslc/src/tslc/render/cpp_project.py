@@ -25,6 +25,8 @@ from tslc.backend.cpp_profile_model import (
 )
 from tslc.backend.cpp_public_api import cpp_public_api_manifest
 from tslc.backend.cpp_static_public_declarations import (
+    CPP_LANE_BITS_HEADER,
+    CPP_VECTOR_LENGTH_HEADER,
     cpp_static_declaration_holes,
 )
 from tslc.backend.emitted_profile import EmittedProfile
@@ -127,6 +129,11 @@ def cpp_artifacts(
                     assets,
                     includes=base.includes or "",
                     profile_metadata=profile_metadata,
+                    trailing_includes=(
+                        f'\n#include "{CPP_LANE_BITS_HEADER}"\n'
+                        if profile_model.has_lane_bits
+                        else ""
+                    ),
                 ),
                 media_type=media_type,
             )
@@ -204,6 +211,8 @@ def _cpp_static_headers(model: CppProjectRenderModel) -> tuple[str, ...]:
         *(header.public_header for header in model.algorithm.family_headers),
         "tsl_algorithm.hpp",
         "tsl_algorithm_checked.hpp",
+        CPP_LANE_BITS_HEADER,
+        CPP_VECTOR_LENGTH_HEADER,
         "tsl_x86_traits.hpp",
     )
 
@@ -265,6 +274,7 @@ def _cpp_profile_header(
     *,
     includes: str,
     profile_metadata: str,
+    trailing_includes: str = "",
 ) -> str:
     selectors = "\n\n".join(
         rendered
@@ -319,6 +329,7 @@ def _cpp_profile_header(
         registrations=header.registrations,
         selectors=selectors,
         bodies=bodies,
+        trailing_includes=trailing_includes,
     )
     if header.guard is not None:
         content = header.guard.guard(content)

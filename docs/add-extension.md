@@ -220,6 +220,11 @@ Also define:
 
 Use explicit register mappings when native registration needs concrete tags.
 
+A target whose register width is known only at run time uses
+`vector_bits "scalable"`. It also needs `runtime_lane_count`, an expression per
+backend for the lanes of the running processor, and `max_vector_bits`, the
+widest register that its architecture allows.
+
 Declare normal compiler or intrinsic dependencies with `headers`. They remain
 inside the generated project's strict warning boundary. Use `system_headers`
 only for an external vendor header whose own diagnostics cannot satisfy that

@@ -99,9 +99,9 @@ extensions or LMULs, or stable Rust SVE/RVV.
 ## Stable callable universe
 
 - Scalar types: `si8`, `si16`, `si32`, `si64`, `ui8`, `ui16`, `ui32`, `ui64`, `f32`, `f64`.
-- Primitive callable families: 187.
+- Primitive callable families: 185.
 - Algorithm callable families: 44.
-- Accelerated-core callable families: 179.
+- Accelerated-core callable families: 177.
 - Portable utility callable families: 7.
 - Portable utility names: `allocate`, `allocate_aligned`, `custom_sequence`, `deallocate`, `memory_cp`, `sequence`, `to_ostream`.
 - Fixed-shape signature kinds: `lanes<s>`, `s[]`.
@@ -110,7 +110,7 @@ The exact callable-family records below are projected from
 `coverage/tsl-v1-public-api.json`; generated projects also carry their
 scope-exact backend declaration manifests.
 
-Public-API baseline SHA-256: `54372aa15e0bba9dc0ca45a89a7643dc93bd8f8968487345a1d6c477eebbf7ca`.
+Public-API baseline SHA-256: `dab7e189b95c8b7038365febe679aa5a009e9a2d7d7f8d6466a1d90e33d46f71`.
 
 ### Primitive callable families
 
@@ -209,10 +209,9 @@ Public-API baseline SHA-256: `54372aa15e0bba9dc0ca45a89a7643dc93bd8f8968487345a1
 | `load[aligned=true,mask=zero]#v:=(m,cptr)` | yes | no | operation, memory |
 | `load[aligned=true]#v:=cptr` | yes | no | operation, memory |
 | `load_convert_up#v:=cptr+->base:ToBase` | yes | no | operation, memory |
-| `load_mask_repr[aligned=false,packed=false]#m:=cptr` | no | no | not yet annotated |
-| `load_mask_repr[aligned=false,packed=true]#m:=cptr` | no | no | not yet annotated |
-| `load_mask_repr[aligned=true,packed=false]#m:=cptr` | no | no | not yet annotated |
-| `load_mask_repr[aligned=true,packed=true]#m:=cptr` | no | no | not yet annotated |
+| `load_lane_bits#m:=cbptr` | yes | no | operation, memory |
+| `load_mask_repr[aligned=false]#m:=cptr` | no | no | not yet annotated |
+| `load_mask_repr[aligned=true]#m:=cptr` | no | no | not yet annotated |
 | `load_scalar[aligned=false]#s:=cptr` | yes | no | operation, memory |
 | `lzc#v:=v` | no | no | not yet annotated |
 | `lzc_imask#usize:=m` | no | no | not yet annotated |
@@ -287,10 +286,9 @@ Public-API baseline SHA-256: `54372aa15e0bba9dc0ca45a89a7643dc93bd8f8968487345a1
 | `store[aligned=true,mask=pass_through]#void:=(m,ptr,v)@payload_extent=vector` | yes | no | operation, memory |
 | `store[aligned=true]#void:=(ptr,s)@payload_extent=scalar` | yes | no | operation, memory |
 | `store[aligned=true]#void:=(ptr,v)@payload_extent=vector:primary` | yes | no | operation, memory |
-| `store_mask_repr[aligned=false,packed=false]#void:=(ptr,m)` | no | no | not yet annotated |
-| `store_mask_repr[aligned=false,packed=true]#void:=(ptr,m)` | no | no | not yet annotated |
-| `store_mask_repr[aligned=true,packed=false]#void:=(ptr,m)` | no | no | not yet annotated |
-| `store_mask_repr[aligned=true,packed=true]#void:=(ptr,m)` | no | no | not yet annotated |
+| `store_lane_bits#void:=(bptr,m)` | yes | no | operation, memory |
+| `store_mask_repr[aligned=false]#void:=(ptr,m)` | no | no | not yet annotated |
+| `store_mask_repr[aligned=true]#void:=(ptr,m)` | no | no | not yet annotated |
 | `sub#v:=(v,v)` | no | no | arithmetic |
 | `sub[mask=pass_through]#v:=(m,v,v)` | no | no | arithmetic |
 | `sub[mask=zero]#v:=(m,v,v)` | no | no | arithmetic |
@@ -314,7 +312,12 @@ Public-API baseline SHA-256: `54372aa15e0bba9dc0ca45a89a7643dc93bd8f8968487345a1
 
 ### Reviewed target-slot exclusions
 
-- `TSL-V1-RUNTIME-SCALABLE-FIXED-WIDTH-REPRESENTATION` (sve, rvv/cpp; concat#v:=(v,v)->extension:ToExtension, extract[cast=reinterpret]#v:=(v,sImm)->extension:ToExtension, extract_imask#im:=(im,usize)->base:ToBase, extract_imask#im:=(im,usize)->extension:ToExtension, insert[cast=reinterpret]#v:=(vt,v,sImm)->extension:ToExtension, insert_imask#im:=(imt,im,usize)->base:ToBase, insert_imask#im:=(imt,im,usize)->extension:ToExtension, resize_down#v:=v->extension:ToExtension, resize_up_undef[value=undef]#v:=v->extension:ToExtension, resize_up_zero[value=zero]#v:=v->extension:ToExtension; types all): The callable changes between statically ordered register widths or fixed mask windows and has no truthful meaning for one runtime-scalable register type.
+- `TSL-V1-RUNTIME-SCALABLE-FIXED-WIDTH-REPRESENTATION` (sve, rvv/cpp; concat#v:=(v,v)->extension:ToExtension, extract[cast=reinterpret]#v:=(v,sImm)->extension:ToExtension, insert[cast=reinterpret]#v:=(vt,v,sImm)->extension:ToExtension, resize_down#v:=v->extension:ToExtension, resize_up_undef[value=undef]#v:=v->extension:ToExtension, resize_up_zero[value=zero]#v:=v->extension:ToExtension; types all): The callable changes between statically ordered register widths and has no truthful meaning for one runtime-scalable register type.
+- `TSL-V1-RUNTIME-SCALABLE-NO-INTEGRAL-MASK` (sve, rvv/cpp; extract_imask#im:=(im,usize)->base:ToBase, extract_imask#im:=(im,usize)->extension:ToExtension, insert_imask#im:=(imt,im,usize)->base:ToBase, insert_imask#im:=(imt,im,usize)->extension:ToExtension, overlay_imask#im:=(im,im,usize), shift_left_imask#im:=(im,usize), shift_right_imask#im:=(im,usize), test_imask#im:=(im,usize), to_integral#im:=m, to_mask#m:=im; types all): An integral mask is one integer with a bit for every lane, and no integer is sure to have enough bits for a register whose size is known only at run time.
+- `TSL-V1-NO-INTEGRAL-MASK-ABOVE-64-LANES` (rvv1024m4, rvv1024m1/cpp; overlay_imask#im:=(im,im,usize), shift_left_imask#im:=(im,usize), shift_right_imask#im:=(im,usize), test_imask#im:=(im,usize), to_integral#im:=m, to_mask#m:=im; types si8, ui8): An integral mask is one integer with a bit for every lane, and these registers have 128 lanes of 8 bits.
+- `TSL-V1-NO-INTEGRAL-MASK-ABOVE-64-LANES` (rvv1024m4, rvv1024m1/cpp; extract_imask#im:=(im,usize)->base:ToBase; types si8, ui8): An integral mask is one integer with a bit for every lane, and these registers have 128 lanes of 8 bits.
+- `TSL-V1-NO-INTEGRAL-MASK-ABOVE-64-LANES` (rvv1024m1/cpp; extract_imask#im:=(im,usize)->extension:ToExtension; types si8, ui8): An integral mask is one integer with a bit for every lane, and these registers have 128 lanes of 8 bits.
+- `TSL-V1-NO-INTEGRAL-MASK-ABOVE-64-LANES` (rvv1024m4, rvv1024m1/cpp; insert_imask#im:=(imt,im,usize)->base:ToBase; types si16, ui16): An integral mask is one integer with a bit for every lane, and these registers have 128 lanes of 8 bits.
 - `TSL-V1-FIXED-SVE-NO-COMPATIBLE-WIDTH` (sve128, sve256, sve512/cpp; concat#v:=(v,v)->extension:ToExtension, extract[cast=reinterpret]#v:=(v,sImm)->extension:ToExtension, extract_imask#im:=(im,usize)->extension:ToExtension, insert[cast=reinterpret]#v:=(vt,v,sImm)->extension:ToExtension, insert_imask#im:=(imt,im,usize)->extension:ToExtension, resize_down#v:=v->extension:ToExtension, resize_up_undef[value=undef]#v:=v->extension:ToExtension, resize_up_zero[value=zero]#v:=v->extension:ToExtension; types all): A fixed-SVE profile emits exactly one fixed-SVE register width, so no distinct same-family source or destination width exists for this representation-change callable.
 - `TSL-V1-FIXED-RVV-NO-COMPATIBLE-WIDTH` (rvv512m2, rvv1024m4, rvv128mf2, rvv512mf2/cpp; concat#v:=(v,v)->extension:ToExtension, extract[cast=reinterpret]#v:=(v,sImm)->extension:ToExtension, extract_imask#im:=(im,usize)->extension:ToExtension, insert[cast=reinterpret]#v:=(vt,v,sImm)->extension:ToExtension, insert_imask#im:=(imt,im,usize)->extension:ToExtension, resize_down#v:=v->extension:ToExtension, resize_up_undef[value=undef]#v:=v->extension:ToExtension, resize_up_zero[value=zero]#v:=v->extension:ToExtension; types all): Each of these fixed-length RVV profiles emits exactly one register-group width, so no distinct same-family source or destination width exists for this representation-change callable.
 - `TSL-V1-FIXED-RVV-NO-WIDER-WIDTH` (rvv256m1, rvv1024m1/cpp; concat#v:=(v,v)->extension:ToExtension, insert[cast=reinterpret]#v:=(vt,v,sImm)->extension:ToExtension, insert_imask#im:=(imt,im,usize)->extension:ToExtension, resize_up_undef[value=undef]#v:=v->extension:ToExtension, resize_up_zero[value=zero]#v:=v->extension:ToExtension; types all): The full register is the profile's widest one, so this widening callable starts only from the profile's half register.

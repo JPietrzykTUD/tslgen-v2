@@ -999,17 +999,12 @@ def _cpp_checked_parameter_records(
         if index != plan.memory_parameter_index:
             parameters.append(parameter)
             continue
-        if plan.memory_parameter_name is None or plan.memory_access is None:
+        if plan.memory_parameter_name is None or plan.memory_element_type is None:
             raise ValueError("C++ checked memory parameter is incomplete")
-        element = (
-            "typename Vec::base_type const"
-            if plan.memory_access is MemoryAccess.READ
-            else "typename Vec::base_type"
-        )
         parameters.append(
             CppPublicParameter(
                 plan.memory_parameter_name,
-                f"::tsl::span<{element}>",
+                f"::tsl::span<{plan.memory_element_type}>",
                 parameter.role,
             )
         )

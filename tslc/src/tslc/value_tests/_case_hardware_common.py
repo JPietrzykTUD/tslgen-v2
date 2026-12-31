@@ -6,6 +6,7 @@ from tslc.catalog.model import Extension
 from tslc.catalog.scalar_types import SCALAR_TYPE_INFOS
 from tslc.lower.lowerer import LoweredSpecialization
 from tslc.value_tests.case_helpers import public_call_requires_unsafe
+from tslc.value_tests.lane_math import MASK_LITERAL_LANES
 from tslc.value_tests.model import (
     HarnessPrimitiveNames,
     ValueTestDifferential,
@@ -13,7 +14,7 @@ from tslc.value_tests.model import (
 )
 
 # Authored mask bits and the smallest integer type both stop here.
-MAX_LANES = 64
+MAX_LANES = MASK_LITERAL_LANES
 
 
 def lane_tokens(values: list[int], type_tag: str) -> tuple[str, ...]:

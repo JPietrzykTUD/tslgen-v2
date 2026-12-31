@@ -3,6 +3,7 @@ from __future__ import annotations
 import ast
 from dataclasses import replace
 from pathlib import Path
+import re
 from typing import Any
 
 import pytest
@@ -1250,86 +1251,6 @@ def test_target_imask_case_uses_source_and_target_mask_layouts() -> None:
     assert "insert_imask::<Vec, ToVec>(a0, a1, a2)" in rust_source
 
 
-def test_target_imask_case_uses_predicate_harness_for_fixed_sve() -> None:
-    primitive = Primitive(
-        "extract_imask",
-        "im:=(im,usize)",
-        ("data", "position"),
-        (),
-        (),
-        tests=(
-            TslTestCase(
-                name="sve_fixed_base",
-                type_tag="ui32",
-                tags=("sve_fixed",),
-                extension="sve256",
-                to_type="ui64",
-                inputs=(
-                    TslTestArg("mask", mask_bits="176"),
-                    TslTestArg("scalar", scalar="4"),
-                ),
-                expected=("11",),
-            ),
-        ),
-    )
-    mask_from_bits = "mask_from_bits<{vec}>({mask_bits}, {authored_lanes}, {lanes})"
-    mask_check = (
-        "check_mask_bits<{vec}>({case_name}, {mask}, {expected_bits}, "
-        "{authored_lanes}, {lanes})"
-    )
-    extension = Extension(
-        "sve256",
-        "sve256",
-        "arm",
-        {},
-        {},
-        backend_supported={"cpp": True},
-        vector_bits=256,
-        imask_policy=ImaskPolicy(kind="same_as_mask_type"),
-        test_mask_from_bits={"cpp": mask_from_bits},
-        test_mask_check={"cpp": mask_check},
-    )
-    catalog = Catalog(
-        primitives=(primitive, *_harness_primitives()),
-        type_groups={},
-        extensions={"sve256": extension},
-        type_spellings={},
-        translations={},
-    )
-    spec = replace(
-        _spec(
-            "extract_imask",
-            "extract_imask",
-            param_kinds=("im", "usize"),
-            result_kind="im",
-            extension_name="sve256",
-            uses_sized_vector=False,
-            lane_parameter=None,
-        ),
-        type_tag="ui32",
-        base_type_spelling="std::uint32_t",
-        target=TargetVector(
-            "target-vector",
-            "target-register",
-            "sve256",
-            "ui64",
-            "std::uint64_t",
-        ),
-    )
-
-    plan = ValueTestPlanner(catalog, _VALUE_TEST_SUPPORTS).plan(
-        _inputs(_profile(cpp={"extract_imask": (spec,)}))
-    )
-
-    assert plan.diagnostics == ()
-    case = plan.profiles_for("cpp")[0].cases[0]
-    assert case.target_imask_harness is not None
-    source = CPP_VALUE_TEST_RENDERER.render_case(case)
-    assert "mask_from_bits<Vec>(176ull, 8, 8)" in source
-    assert 'check_mask_bits<ToVec>("sve_fixed_base", result, 11ull, 4, 4)' in source
-    assert "static_cast<typename Vec::imask_type>" not in source
-
-
 def test_different_arity_leading_mask_form_gets_portable_emitted_name() -> None:
     plain = _spec("hadd", "hadd", param_kinds=("v",))
     masked = _spec("hadd", "hadd", param_kinds=("m", "v"))
@@ -1937,24 +1858,24 @@ def test_pointer_layout_planning_consumes_param_types() -> None:
         ("ptr", "mask"),
         (),
         (),
-        attributes={"aligned": "true", "packed": "false"},
+        attributes={"aligned": "true"},
         param_type_rules=(
             ParamTypeRule(
                 parameter_name="ptr",
-                attribute_name="packed",
-                attribute_value="false",
+                attribute_name="aligned",
+                attribute_value="true",
                 type_expr=ParamTypeExpression("mutable", "type(base::in)"),
             ),
         ),
         tests=(
             TslTestCase(
-                name="store_mask_repr_si32_packed_false_layout",
+                name="store_mask_repr_si32_layout",
                 type_tag="si32",
                 tags=("layout",),
                 lanes=4,
                 inputs=(TslTestArg("mask", mask_bits="5"),),
                 expected=("1", "0", "1", "0"),
-                attrs={"aligned": "true", "packed": "false"},
+                attrs={"aligned": "true"},
             ),
         ),
     )
@@ -1964,7 +1885,7 @@ def test_pointer_layout_planning_consumes_param_types() -> None:
         "store_mask_repr",
         param_kinds=("ptr", "m"),
         result_kind="void",
-        axis=(("aligned", "true"), ("packed", "false")),
+        axis=(("aligned", "true"),),
     )
     profile = _profile(cpp={"store_mask_repr": (spec,)})
 
@@ -1980,41 +1901,38 @@ def test_pointer_layout_planning_consumes_param_types() -> None:
     # primitive's honest result kind.
     assert cases[0].invocation.result_kind == "void"
     assert cases[0].memory is not None
-    assert cases[0].memory.storage == "unpacked"
+    assert cases[0].memory.storage == "lane_words"
 
 
-def test_packed_mask_store_plan_keeps_honest_result_kind(
+def test_lane_bits_store_plan_uses_a_byte_buffer(
     render_assets: RenderAssets,
 ) -> None:
     primitive = Primitive(
-        "store_mask_repr",
-        "void:=(ptr,m)",
-        ("ptr", "mask"),
+        "store_lane_bits",
+        "void:=(bptr,m)",
+        ("bytes", "mask"),
         (),
         (),
-        attributes={"packed": "true"},
         tests=(
             TslTestCase(
-                name="store_mask_repr_packed",
+                name="store_lane_bits_si32",
                 type_tag="si32",
                 tags=("layout",),
                 lanes=4,
                 inputs=(TslTestArg("mask", mask_bits="5"),),
                 expected=("5",),
-                attrs={"packed": "true"},
             ),
         ),
     )
     catalog = _catalog(primitive, *_harness_primitives())
     spec = _spec(
-        "store_mask_repr",
-        "store_mask_repr",
-        param_kinds=("ptr", "m"),
+        "store_lane_bits",
+        "store_lane_bits",
+        param_kinds=("bptr", "m"),
         result_kind="void",
-        axis=(("packed", "true"),),
     )
     profile = _profile(
-        cpp={"store_mask_repr": (spec,)}, rust={"store_mask_repr": (spec,)}
+        cpp={"store_lane_bits": (spec,)}, rust={"store_lane_bits": (spec,)}
     )
 
     plan = ValueTestPlanner(catalog, _VALUE_TEST_SUPPORTS).plan(_inputs(profile))
@@ -2024,14 +1942,14 @@ def test_packed_mask_store_plan_keeps_honest_result_kind(
         assert case.kind == "mask_store"
         assert case.invocation.result_kind == "void"
         assert case.memory is not None
-        assert case.memory.storage == "packed"
+        assert case.memory.storage == "lane_bits"
         assert case.memory.buffer_length == 1
     cpp_source = render_cpp_values_runner(plan.profiles_for("cpp")[0], render_assets)
     rust_source = render_rust_values_file(
         (plan.profiles_for("rust")[0],), render_assets
     )
-    assert "typename Vec::imask_type buf[1]" in cpp_source
-    assert "<Vec as SimdVector>::ImaskType; 1]" in rust_source
+    assert "std::uint8_t buf[1]" in cpp_source
+    assert "[u8; 1]" in rust_source
 
 
 def test_pointer_layout_scalar_resolver_uses_param_type_expression_parser() -> None:
@@ -2061,11 +1979,11 @@ def test_pointer_layout_warning_names_unsupported_param_types_expression() -> No
         ("ptr", "mask"),
         (),
         (),
-        attributes={"packed": "false"},
+        attributes={"aligned": "false"},
         param_type_rules=(
             ParamTypeRule(
                 parameter_name="ptr",
-                attribute_name="packed",
+                attribute_name="aligned",
                 attribute_value="false",
                 type_expr=ParamTypeExpression(
                     "mutable",
@@ -2081,7 +1999,7 @@ def test_pointer_layout_warning_names_unsupported_param_types_expression() -> No
                 lanes=4,
                 inputs=(TslTestArg("mask", mask_bits="5"),),
                 expected=("1", "0", "1", "0"),
-                attrs={"packed": "false"},
+                attrs={"aligned": "false"},
             ),
         ),
     )
@@ -2091,7 +2009,7 @@ def test_pointer_layout_warning_names_unsupported_param_types_expression() -> No
         "store_mask_repr",
         param_kinds=("ptr", "m"),
         result_kind="void",
-        axis=(("packed", "false"),),
+        axis=(("aligned", "false"),),
     )
     profile = _profile(cpp={"store_mask_repr": (spec,)})
 
@@ -2607,7 +2525,7 @@ def test_renderers_consume_prebuilt_plans_without_catalog(
         axis_args=("false", "false"),
         target_base_spelling="u32",
         buffer_length=4,
-        storage="unpacked",
+        storage="lane_words",
     )
     rust_mask_store_source = render_rust_values_file(
         (ValueTestProfilePlan("rust", "unit-profile", (rust_mask_store_case,)),),
@@ -4918,3 +4836,26 @@ def test_checked_shift_cases_put_one_invalid_count_where_every_target_reads_it(
         counts = [int(count) for count in case.inputs.vectors[1]]
         assert counts.pop(invalid_lane) in invalid
         assert all(0 <= count < widths[case.type_tag] for count in counts)
+
+
+def test_mask_literals_of_wide_registers_stay_within_64_bits(
+    data_root: Path, machine_profiles_path: Path
+) -> None:
+    result = generate_project(
+        [data_root],
+        machine_profiles_path=machine_profiles_path,
+        primitives=["set_mask_lane"],
+        profiles=["rvv1024m1"],
+        type_tags=("ui8",),
+        backends=["cpp"],
+        test_harness=True,
+        value_test_fuzz=True,
+    )
+    tests = next(
+        artifact.content
+        for artifact in result.artifacts.artifacts
+        if artifact.logical_path == "cpp/tests/values_rvv1024m1.cpp"
+    )
+
+    assert "mask_from_bits<Hw>(18446744073709551615ull, 64, 128)" in tests
+    assert all(int(literal) < 2**64 for literal in re.findall(r"\b(\d+)ull\b", tests))

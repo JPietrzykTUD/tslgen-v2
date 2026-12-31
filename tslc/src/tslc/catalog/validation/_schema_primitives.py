@@ -100,7 +100,6 @@ KNOWN_PRIMITIVE_ATTRIBUTES = {
     "direction": frozenset({"up", "down"}),
     "mask": frozenset(mode.value for mode in PrimitiveMaskMode),
     "op": frozenset({"pack", "expand", "keep"}),
-    "packed": frozenset({"true", "false", "*"}),
     "value": frozenset(mode.value for mode in PrimitiveValueMode),
 }
 

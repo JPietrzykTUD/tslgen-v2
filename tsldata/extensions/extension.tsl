@@ -383,6 +383,7 @@ extension sve:
   family "arm"
   documentation_width "SVE"
   vector_bits "scalable"
+  max_vector_bits 2048
   native_sort_order 700
   runtime_lane_count:
     cpp "svcntb() / sizeof({base_type})"
@@ -449,13 +450,14 @@ extension sve:
     backend_spelling:
       cpp "svbool_t"
   integral_mask_type_policy:
-    kind "same_as_mask_type"
+    kind "none"
 
 extension rvv:
   extension_name "rvv"
   family "rvv"
   documentation_width "RVV"
   vector_bits "scalable"
+  max_vector_bits 65536
   native_sort_order 750
   runtime_lane_count:
     cpp "__riscv_vlenb() / sizeof({base_type})"
@@ -543,7 +545,7 @@ extension rvv:
         ui64 "vbool64_t"
         f64 "vbool64_t"
   integral_mask_type_policy:
-    kind "same_as_mask_type"
+    kind "none"
 
 # Fixed-width SVE variants reuse scalable SVE primitive bodies through `inherits`,
 # but `supersedes ["sve"]` makes each fixed profile emit one SVE model instead
@@ -590,7 +592,7 @@ extension sve128:
     backend_spelling:
       cpp "svbool_t __attribute__((arm_sve_vector_bits(128)))"
   integral_mask_type_policy:
-    kind "same_as_mask_type"
+    kind "lane_bitmask"
 
 extension sve256:
   extension_name "sve256"
@@ -630,7 +632,7 @@ extension sve256:
     backend_spelling:
       cpp "svbool_t __attribute__((arm_sve_vector_bits(256)))"
   integral_mask_type_policy:
-    kind "same_as_mask_type"
+    kind "lane_bitmask"
 
 extension sve512:
   extension_name "sve512"
@@ -670,7 +672,7 @@ extension sve512:
     backend_spelling:
       cpp "svbool_t __attribute__((arm_sve_vector_bits(512)))"
   integral_mask_type_policy:
-    kind "same_as_mask_type"
+    kind "lane_bitmask"
 
 # Fixed-length RVV variants for one hardware VLEN, like the fixed SVE ones: types
 # carry riscv_rvv_vector_bits, so a binary needs exactly that VLEN. LMUL > 1
@@ -731,7 +733,7 @@ extension rvv256m1:
         f32 "vbool32_t"
         f64 "vbool64_t"
   integral_mask_type_policy:
-    kind "same_as_mask_type"
+    kind "lane_bitmask"
 
 extension rvv512m2:
   extension_name "rvv512m2"
@@ -822,7 +824,7 @@ extension rvv512m2:
         f32 "vbool16_t"
         f64 "vbool32_t"
   integral_mask_type_policy:
-    kind "same_as_mask_type"
+    kind "lane_bitmask"
 
 extension rvv1024m4:
   extension_name "rvv1024m4"
@@ -913,7 +915,7 @@ extension rvv1024m4:
         f32 "vbool8_t"
         f64 "vbool16_t"
   integral_mask_type_policy:
-    kind "same_as_mask_type"
+    kind "lane_bitmask"
 
 extension rvv1024m1:
   extension_name "rvv1024m1"
@@ -967,7 +969,7 @@ extension rvv1024m1:
         f32 "vbool32_t"
         f64 "vbool64_t"
   integral_mask_type_policy:
-    kind "same_as_mask_type"
+    kind "lane_bitmask"
 
 extension rvv128mf2:
   extension_name "rvv128mf2"
@@ -1040,7 +1042,7 @@ extension rvv128mf2:
         ui32 "vbool64_t"
         f32 "vbool64_t"
   integral_mask_type_policy:
-    kind "same_as_mask_type"
+    kind "lane_bitmask"
 
 extension rvv512mf2:
   extension_name "rvv512mf2"
@@ -1113,7 +1115,7 @@ extension rvv512mf2:
         ui32 "vbool64_t"
         f32 "vbool64_t"
   integral_mask_type_policy:
-    kind "same_as_mask_type"
+    kind "lane_bitmask"
 
 extension scalar:
   extension_name "scalar"

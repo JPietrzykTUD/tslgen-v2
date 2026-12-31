@@ -9,6 +9,8 @@ def rust_profile_chunk_size: 1;
 # Cargo keeps a separate target tree per selected profile. Four quality profiles
 # leave bounded headroom on a GitHub-hosted runner while retaining useful shards.
 def rust_release_quality_chunk_size: 4;
+def rust_coexistence_chunk_size: 5;
+def cpp_clang_chunk_size: 5;
 
 def chunks($n):
   . as $items
@@ -59,14 +61,22 @@ def rust_release_profiles($release_policy):
     else $rust.profiles
     end;
 
-def rust_coexistence_shard($release_policy):
+# Every shard generates one crate with all release profiles and tests some of them.
+def rust_coexistence_shards($release_policy):
   rust_release_profiles($release_policy) as $profiles
+  | named_profile_shards(
+      "rust";
+      "release-coexistence";
+      $profiles;
+      rust_coexistence_chunk_size
+    )
   | {
-    backend: "rust",
-    name: "rust-release-coexistence",
-    profiles: ($profiles | join(",")),
-    purpose: "coexistence"
-  };
+      backend,
+      name,
+      profiles: ($profiles | join(",")),
+      verify_profiles: .profiles,
+      purpose: "coexistence"
+    };
 
 def rust_release_quality_shards($release_policy):
   named_profile_shards(
@@ -76,6 +86,23 @@ def rust_release_quality_shards($release_policy):
     rust_release_quality_chunk_size
   )
   | . + {purpose: "release-quality"};
+
+# GCC compiles the SVE and RVV profiles of the ordinary shards. These repeat them with Clang.
+def cpp_clang_shards:
+  {aarch64: "aarch64-linux-gnu", riscv: "riscv64-linux-gnu"} as $targets
+  | to_entries[]
+  | .key as $family
+  | select($targets | has($family))
+  | named_profile_shards(
+      "cpp";
+      "clang-" + $family;
+      [.value[] | select(supports_backend("cpp")) | .name];
+      cpp_clang_chunk_size
+    )
+  | . + {
+      compiler: ("cpp=clang++-22 --target=" + $targets[$family]),
+      purpose: "clang"
+    };
 
 [
   (
@@ -89,6 +116,7 @@ def rust_release_quality_shards($release_policy):
         | backend_profile_shards($family + "-" + ($gate | gsub("_"; "-")); .)
       )
   ),
-  rust_coexistence_shard($release_policy[0]),
+  cpp_clang_shards,
+  rust_coexistence_shards($release_policy[0]),
   rust_release_quality_shards($release_policy[0])
 ]

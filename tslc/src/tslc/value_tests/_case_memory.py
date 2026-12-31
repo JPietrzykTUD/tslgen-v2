@@ -121,15 +121,9 @@ def mask_pointer_load_case(
     if len(vector_inputs) != 1:
         return None
     lanes = _valid_generic_lanes(case.type_tag, case.lanes or len(vector_inputs[0]))
-    packed = case.attrs.get("packed") == "true"
-    target_base_spelling = None
-    expected_type_tag = None
-    if not packed:
-        layout = resolve_param_layout(primitive, "ptr", case, specs)
-        if layout is None:
-            return None
-        target_base_spelling = layout.base_spelling
-        expected_type_tag = layout.type_tag
+    layout = resolve_param_layout(primitive, "ptr", case, specs)
+    if layout is None:
+        return None
     return _plan(
         "mask_pointer_load",
         name,
@@ -138,9 +132,9 @@ def mask_pointer_load_case(
         specs,
         base_spelling,
         vector_inputs=vector_inputs,
-        storage="packed" if packed else "unpacked",
-        target_base_spelling=target_base_spelling,
-        expected_type_tag=expected_type_tag,
+        storage="lane_words",
+        target_base_spelling=layout.base_spelling,
+        expected_type_tag=layout.type_tag,
         axis_args=_axis_args(specs[0], case),
         buffer_offset=case.offset or 0,
         buffer_length=len(vector_inputs[0]),
@@ -161,15 +155,9 @@ def mask_store_case(
     mask_inputs = _maskish_inputs(case)
     if len(mask_inputs) != 1 or not case.expected:
         return None
-    packed = case.attrs.get("packed") == "true"
-    expected_type_tag = None
-    target_base_spelling = None
-    if not packed:
-        layout = resolve_param_layout(primitive, "ptr", case, specs)
-        if layout is None:
-            return None
-        expected_type_tag = layout.type_tag
-        target_base_spelling = layout.base_spelling
+    layout = resolve_param_layout(primitive, "ptr", case, specs)
+    if layout is None:
+        return None
     return _plan(
         "mask_store",
         name,
@@ -179,9 +167,9 @@ def mask_store_case(
         base_spelling,
         mask_inputs=mask_inputs,
         expected=case.expected,
-        storage="packed" if packed else "unpacked",
-        target_base_spelling=target_base_spelling,
-        expected_type_tag=expected_type_tag,
+        storage="lane_words",
+        target_base_spelling=layout.base_spelling,
+        expected_type_tag=layout.type_tag,
         axis_args=_axis_args(specs[0], case),
         buffer_offset=case.offset or 0,
         buffer_length=len(case.expected),

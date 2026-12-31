@@ -63,6 +63,17 @@ overrides the configured entry for that backend. The repository configuration
 uses the reviewed v1 Rust coexistence scope; oneAPI-gated Rust profiles remain
 available through an explicit, separate generation request.
 
+`--verify-profiles PROFILE,...` generates the same project but builds and tests
+only the named profiles. CI uses it to split the test of one Rust crate that
+holds every release profile. `tslc build` and `tslc test` print one
+`[progress]` line when they start a step of a profile.
+
+`tslc test --native-run` builds with the native compiler and runs the tests on
+this machine instead of an emulator, for example the SVE profiles on an ARM
+server. The machine needs the features of every tested profile, and exactly the
+vector length of a profile with a fixed one. `tslc doctor --native-run` probes
+the same setup.
+
 The generated C++/Rust library, the Python compiler, and the VS Code extension
 are independently versioned components. In this repository configuration the
 generated library is `1.0.0`, while `tslc --version` reports the compiler's

@@ -11,7 +11,6 @@ from tslc.value_tests.render_cpp_helpers import (
     cpp_string_literal,
     hardware_mask,
     plus_zero as _plus_zero,
-    render_extension_test_template,
     replace_invalid_argument,
     scalable_header,
 )
@@ -159,8 +158,6 @@ def _lane_convert(case: ValueTestCasePlan) -> str:
 
 
 def _target_imask(case: ValueTestCasePlan) -> str:
-    if case.target_imask_harness is not None:
-        return _target_predicate_imask(case)
     target = case.target
     representation = case.representation
     assert target is not None and representation is not None
@@ -201,70 +198,6 @@ def _target_imask(case: ValueTestCasePlan) -> str:
             "}",
         ]
     )
-    return "\n".join(lines)
-
-
-def _target_predicate_imask(case: ValueTestCasePlan) -> str:
-    target = case.target
-    representation = case.representation
-    harness = case.target_imask_harness
-    assert target is not None and representation is not None and harness is not None
-    assert target.base_spelling is not None and target.lanes is not None
-    assert representation.target_extension is not None
-    lines = [
-        f"int {case.function_name}() {{",
-        f"  using Vec = tsl::simd<{case.base_spelling}, tsl::{representation.source_extension}>;",
-        f"  using ToVec = tsl::simd<{target.base_spelling}, tsl::{representation.target_extension}>;",
-        "  using Result = typename ToVec::imask_type;",
-    ]
-    args: list[str] = []
-    mask_index = 0
-    scalar_index = 0
-    for position, kind in enumerate(case.invocation.param_kinds):
-        if kind in {"im", "imt"}:
-            target_owned = kind == "imt"
-            owner = "ToVec" if target_owned else "Vec"
-            lanes = target.lanes if target_owned else case.lanes
-            base_spelling = target.base_spelling if target_owned else case.base_spelling
-            template = (
-                harness.target_mask_from_bits_template
-                if target_owned
-                else harness.source_mask_from_bits_template
-            )
-            expression = render_extension_test_template(
-                template,
-                vec=owner,
-                mask_bits=f"{harness.mask_bits[mask_index]}ull",
-                authored_lanes=str(lanes),
-                lanes=str(lanes),
-                base_type=base_spelling,
-                base=base_spelling,
-            )
-            lines.append(f"  typename {owner}::imask_type a{position} = {expression};")
-            mask_index += 1
-        else:
-            assert kind == "usize"
-            value = case.inputs.scalars[scalar_index]
-            lines.append(
-                f"  std::size_t a{position} = static_cast<std::size_t>({value});"
-            )
-            scalar_index += 1
-        args.append(f"a{position}")
-    lines.append(
-        f"  Result result = tsl::{case.call_name}<Vec, ToVec>({', '.join(args)});"
-    )
-    check = render_extension_test_template(
-        harness.target_mask_check_template,
-        vec="ToVec",
-        case_name=cpp_string_literal(case.case_name),
-        mask="result",
-        expected_bits=f"{harness.expected_mask_bits}ull",
-        authored_lanes=str(target.lanes),
-        lanes=str(target.lanes),
-        base_type=target.base_spelling,
-        base=target.base_spelling,
-    )
-    lines.extend((f"  return {check};", "}"))
     return "\n".join(lines)
 
 
@@ -610,7 +543,7 @@ def _differential(case: ValueTestCasePlan) -> str:
         lines.append(f"  auto hw = tsl::{differential.to_integral_name}<Hw>({hw_call});")
         lines.append(f"  typename Ref::mask_type ref = {ref_call};")
         lines.append(
-            f'  return tsl::test::check_mask_match_for<Hw>("{case.function_name}", '
+            f'  return tsl::test::check_mask_match("{case.function_name}", '
             f"hw, ref, {case.lanes});"
         )
     elif case.invocation.result_kind == "s":
@@ -653,18 +586,18 @@ def _differential_fuzz(case: ValueTestCasePlan) -> str:
         for vector_index, position in enumerate(vector_positions)
     }
     mask_positions = [
-        position for position, kind in enumerate(param_kinds) if kind == "m"
+        position for position, kind in enumerate(param_kinds) if kind in {"im", "m"}
     ]
     scalar_positions = [
         position for position, kind in enumerate(param_kinds) if kind == "s"
     ]
-    if any(kind not in {"m", "ptr", "s", "v"} for kind in param_kinds):
+    if any(kind not in {"im", "m", "ptr", "s", "v"} for kind in param_kinds):
         raise ValueError(
             "differential fuzz supports only mask, scalar, vector, and store arguments"
         )
     if differential.nonzero_argument_index is not None and len(mask_positions) > 1:
         raise ValueError("differential fuzz supports one control mask for a divisor")
-    if mask_positions and differential.to_mask_name is None:
+    if "m" in param_kinds and differential.to_mask_name is None:
         raise ValueError("masked differential fuzz requires to_mask_name")
     lanes = case.lanes
     base = case.base_spelling
@@ -690,12 +623,16 @@ def _differential_fuzz(case: ValueTestCasePlan) -> str:
         if case.invocation.result_kind != "v" and lanes < 64
         else ""
     )
-    for mask_index in range(len(mask_positions)):
+    for mask_index, position in enumerate(mask_positions):
         bits = f"mask_bits{mask_index}"
+        lines.append(
+            f"    const std::uint64_t {bits} = "
+            f"tsl::test::fuzz_next<std::uint64_t>(rng){lane_bits};"
+        )
+        if param_kinds[position] == "im":
+            continue
         lines.extend(
             [
-                f"    const std::uint64_t {bits} = "
-                f"tsl::test::fuzz_next<std::uint64_t>(rng){lane_bits};",
                 f"    typename Hw::mask_type hm{mask_index} = "
                 f"{hardware_mask(case, bits)};",
                 f"    typename Ref::mask_type rm{mask_index} = "
@@ -746,6 +683,10 @@ def _differential_fuzz(case: ValueTestCasePlan) -> str:
             mask_index = mask_positions.index(position)
             hw_args.append(f"hm{mask_index}")
             ref_args.append(f"rm{mask_index}")
+        elif kind == "im":
+            bits = f"mask_bits{mask_positions.index(position)}"
+            hw_args.append(f"static_cast<typename Hw::imask_type>({bits})")
+            ref_args.append(f"static_cast<typename Ref::imask_type>({bits})")
         elif kind == "s":
             hw_args.append(f"s{position}")
             ref_args.append(f"s{position}")
@@ -775,7 +716,11 @@ def _differential_fuzz(case: ValueTestCasePlan) -> str:
     elif case.invocation.result_kind == "m":
         lines.append(f"    auto hw = tsl::{differential.to_integral_name}<Hw>({hw_call});")
         lines.append(f"    typename Ref::mask_type ref = {ref_call};")
-        check = f'tsl::test::check_mask_match_for<Hw>("{case.function_name}", hw, ref, {lanes})'
+        check = f'tsl::test::check_mask_match("{case.function_name}", hw, ref, {lanes})'
+    elif case.invocation.result_kind == "im":
+        lines.append(f"    const auto hw = {hw_call};")
+        lines.append(f"    const auto ref = {ref_call};")
+        check = f'tsl::test::check_mask_match("{case.function_name}", hw, ref, {lanes})'
     elif case.invocation.result_kind == "s":
         zero = _plus_zero(case)
         lines.append(f"    const {base} hw = {hw_call}{zero};")

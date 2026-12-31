@@ -116,16 +116,16 @@ def test_extension_test_config_is_promoted(catalog: Catalog) -> None:
 
 def test_param_type_rules_are_promoted(catalog: Catalog) -> None:
     store = _first(catalog, "store_mask_repr", masked=False)
-    packed_false = next(
+    unaligned = next(
         rule
         for rule in store.param_type_rules
         if rule.parameter_name == "ptr"
-        and rule.attribute_name == "packed"
+        and rule.attribute_name == "aligned"
         and rule.attribute_value == "false"
     )
 
-    assert "base::unsigned_of" in packed_false.type_expr.pointee_expr
-    assert packed_false.source is not None
+    assert "base::unsigned_of" in unaligned.type_expr.pointee_expr
+    assert unaligned.source is not None
 
     gather_narrow = _first(catalog, "gather_narrow", masked=False)
     index_ptr = next(
@@ -168,21 +168,34 @@ def _diagnostics_for_source(source: str) -> set[str]:
     return {d.code for d in diagnostics}
 
 
+def test_removed_packed_attribute_is_rejected() -> None:
+    codes = _diagnostics_for_source(
+        "prim<m:=cptr>[packed=true] load_mask_repr(ptr):\n"
+        "  impls:\n"
+        "    scalar:\n"
+        "      anyint:\n"
+        "        implementation:\n"
+        '          tsil "complete(*ptr);"\n'
+    )
+
+    assert codes == {"TSL-CATALOG-UNKNOWN-ATTRIBUTE"}
+
+
 def test_param_type_rules_are_validated() -> None:
     codes = _diagnostics_for_source(
-        "prim<v:=ptr>[packed=*] id(ptr):\n"
+        "prim<v:=ptr>[aligned=*] id(ptr):\n"
         "  param_types:\n"
         "    missing:\n"
-        '      "if packed=true" "ptr(type(base::in))"\n'
+        '      "if aligned=true" "ptr(type(base::in))"\n'
         "    ptr:\n"
         '      default "ptr(type(base::in))"\n'
         '      default "type(base::in) const*"\n'
         '      "if unknown=true" "ptr(type(base::in))"\n'
-        '      "when packed=true" "ptr(type(base::in))"\n'
-        '      "if packed=maybe" "ptr(type(base::in))"\n'
-        '      "if packed=false" "ptr(type(base::in))"\n'
-        '      "if packed=false" "ptr(type(base::in))"\n'
-        '      "if packed=true" ""\n'
+        '      "when aligned=true" "ptr(type(base::in))"\n'
+        '      "if aligned=maybe" "ptr(type(base::in))"\n'
+        '      "if aligned=false" "ptr(type(base::in))"\n'
+        '      "if aligned=false" "ptr(type(base::in))"\n'
+        '      "if aligned=true" ""\n'
         "  impls:\n"
         "    scalar:\n"
         "      anyint:\n"

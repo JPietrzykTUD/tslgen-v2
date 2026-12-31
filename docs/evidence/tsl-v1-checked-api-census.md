@@ -16,8 +16,8 @@ This generated maintenance report tracks reviewed evidence for the implemented d
 ## Inventory summary
 
 - Exact generated runtime-failure sites: 157
-- Exact typed public callable identities with at least one `caller_unsafe` implementation: 35
-- Checked source-contract coverage gaps among those identities: 11
+- Exact typed public callable identities with at least one `caller_unsafe` implementation: 33
+- Checked source-contract coverage gaps among those identities: 7
 - Applicable source safety-metadata gaps: 138 (26 require caller unsafety)
 
 Runtime sites by classification:
@@ -166,22 +166,22 @@ It is not part of a generated runtime API contract.
 - `tslc/src/tslc/value_tests/_render_rust_core.py:315` — owner `_scalar_result` — `assert` — `f" assert!(result.lane_eq(expected), "`
 - `tslc/src/tslc/value_tests/_render_rust_core.py:458` — owner `_status_pointer` — `assert_eq` — `f' assert_eq!(value, before, "{case.case_name}: failure modified output");',`
 - `tslc/src/tslc/value_tests/_render_rust_core.py:456` — owner `_status_pointer` — `assert` — `f' assert!(status <= 1, "{case.case_name}: invalid status {{status}}");',`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:458` — owner `_indexed_load` — `assert` — `f" for i in 0..{lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:507` — owner `_indexed_store` — `assert` — `f" for i in 0..{buflen} {{ assert!(data[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:455` — owner `_indexed_load` — `assert` — `f" for i in 0..{lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:504` — owner `_indexed_store` — `assert` — `f" for i in 0..{buflen} {{ assert!(data[i].lane_eq(expected[i]), "`
 - `tslc/src/tslc/value_tests/_render_rust_memory.py:111` — owner `_load` — `assert` — `f" for i in 0..{case.lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:212` — owner `_mask_pointer_load` — `assert_eq` — `f" for i in 0..{case.lanes} {{ assert_eq!("`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:205` — owner `_mask_pointer_load` — `assert` — `f" assert!(!mask_has_excess_bits(result as u64, {case.lanes}), "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:246` — owner `_mask_store` — `assert` — `f" for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), ",`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:292` — owner `_masked_pointer_load` — `assert` — `f" for i in 0..{case.lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:324` — owner `_masked_pointer_store` — `assert` — `f" for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:358` — owner `_memory_copy` — `assert` — `f" for i in 0..{dst_len} {{ assert!(dst[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:403` — owner `_pointer_free` — `assert` — `f' assert!(!ptr.is_null(), "{case.case_name}: setup allocation failed");',`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:383` — owner `_pointer_lifetime` — `assert_eq` — `f" assert_eq!((ptr as usize) % {alignment}usize, 0, "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:379` — owner `_pointer_lifetime` — `assert` — `f' assert!(ptr.is_null(), "{case.case_name}: expected null pointer");'`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:376` — owner `_pointer_lifetime` — `assert` — `lines.append(f' assert!(!ptr.is_null(), "{case.case_name}: null pointer");')`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:216` — owner `_mask_pointer_load` — `assert_eq` — `f" for i in 0..{case.lanes} {{ assert_eq!("`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:209` — owner `_mask_pointer_load` — `assert` — `f" assert!(!mask_has_excess_bits(result as u64, {case.lanes}), "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:243` — owner `_mask_store` — `assert` — `f" for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), ",`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:289` — owner `_masked_pointer_load` — `assert` — `f" for i in 0..{case.lanes} {{ assert!(result[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:321` — owner `_masked_pointer_store` — `assert` — `f" for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:355` — owner `_memory_copy` — `assert` — `f" for i in 0..{dst_len} {{ assert!(dst[i].lane_eq(expected[i]), "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:400` — owner `_pointer_free` — `assert` — `f' assert!(!ptr.is_null(), "{case.case_name}: setup allocation failed");',`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:380` — owner `_pointer_lifetime` — `assert_eq` — `f" assert_eq!((ptr as usize) % {alignment}usize, 0, "`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:376` — owner `_pointer_lifetime` — `assert` — `f' assert!(ptr.is_null(), "{case.case_name}: expected null pointer");'`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:373` — owner `_pointer_lifetime` — `assert` — `lines.append(f' assert!(!ptr.is_null(), "{case.case_name}: null pointer");')`
 - `tslc/src/tslc/value_tests/_render_rust_memory.py:166` — owner `_scalar_pointer_load` — `assert` — `f" assert!(result.lane_eq(expected), "`
 - `tslc/src/tslc/value_tests/_render_rust_memory.py:140` — owner `_store` — `assert` — `f" for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), "`
-- `tslc/src/tslc/value_tests/_render_rust_memory.py:533` — owner `_stream` — `assert_eq` — `f" assert_eq!(result.as_str(), {expected}, \"{case.case_name}\");",`
+- `tslc/src/tslc/value_tests/_render_rust_memory.py:530` — owner `_stream` — `assert_eq` — `f" assert_eq!(result.as_str(), {expected}, \"{case.case_name}\");",`
 
 ### `static_representation_or_lane_shape` (17)
 
@@ -222,17 +222,17 @@ The source-authored valid range is resolved from the selected source and target 
 
 Total operations such as test_imask remain excluded when out-of-range has defined semantics.
 
-- `tslc/src/tslc/backend/assets/rust_facade.rs.tmpl:136` — owner `lane` — `assert` — `assert!(index < N, "lane index {index} is out of bounds for {N} lanes");`
-- `tslc/src/tslc/backend/assets/rust_facade.rs.tmpl:147` — owner `set_lane` — `assert` — `assert!(index < N, "lane index {index} is out of bounds for {N} lanes");`
-- `tslc/src/tslc/backend/assets/rust_facade.rs.tmpl:303` — owner `set` — `assert` — `assert!(index < N, "mask index {index} is out of bounds for {N} lanes");`
-- `tslc/src/tslc/backend/assets/rust_facade.rs.tmpl:293` — owner `test` — `assert` — `assert!(index < N, "mask index {index} is out of bounds for {N} lanes");`
+- `tslc/src/tslc/backend/assets/rust_facade.rs.tmpl:138` — owner `lane` — `assert` — `assert!(index < N, "lane index {index} is out of bounds for {N} lanes");`
+- `tslc/src/tslc/backend/assets/rust_facade.rs.tmpl:149` — owner `set_lane` — `assert` — `assert!(index < N, "lane index {index} is out of bounds for {N} lanes");`
+- `tslc/src/tslc/backend/assets/rust_facade.rs.tmpl:305` — owner `set` — `assert` — `assert!(index < N, "mask index {index} is out of bounds for {N} lanes");`
+- `tslc/src/tslc/backend/assets/rust_facade.rs.tmpl:295` — owner `test` — `assert` — `assert!(index < N, "mask index {index} is out of bounds for {N} lanes");`
 
 ### `contiguous_extent` (2)
 
 The checked signature must establish an addressable extent.
 
-- `tslc/src/tslc/backend/assets/rust_facade.rs.tmpl:189` — owner `copy_to_slice` — `assert` — `assert!( destination.len() >= N, "destination slice has {} elements but {N} are required", destination.len() );`
-- `tslc/src/tslc/backend/assets/rust_facade.rs.tmpl:160` — owner `from_slice` — `assert` — `assert!( source.len() >= N, "source slice has {} elements but {N} are required", source.len() );`
+- `tslc/src/tslc/backend/assets/rust_facade.rs.tmpl:191` — owner `copy_to_slice` — `assert` — `assert!( destination.len() >= N, "destination slice has {} elements but {N} are required", destination.len() );`
+- `tslc/src/tslc/backend/assets/rust_facade.rs.tmpl:162` — owner `from_slice` — `assert` — `assert!( source.len() >= N, "source slice has {} elements but {N} are required", source.len() );`
 
 ### `implementation_exhaustiveness` (5)
 
@@ -256,7 +256,7 @@ The condition is not part of the public call domain.
 
 These identities come from `Catalog` and `ImplementationSafety`, not target-text inspection. A family records whether a future checked form can be honest; it does not itself authorize generation.
 
-### `contiguous_memory_contract` (13)
+### `contiguous_memory_contract` (15)
 
 - `load v:=(m,cptr,v)`; attributes `aligned=false, mask=pass_through`; result target `none`; reasons `compiler_builtin, intrinsic, raw_memory, raw_pointer`; caller-unsafe implementations 32; checked source status `declared`; preconditions `contiguous_memory_extent, selected_memory_alignment`; coverage: source preconditions are available for backend check planning
 - `store void:=(m,ptr,v)`; attributes `aligned=false, mask=pass_through`; result target `none`; reasons `compiler_builtin, intrinsic, raw_pointer, value_reinterpretation`; caller-unsafe implementations 33; checked source status `declared`; preconditions `contiguous_memory_extent, selected_memory_alignment`; coverage: source preconditions are available for backend check planning
@@ -271,19 +271,17 @@ These identities come from `Catalog` and `ImplementationSafety`, not target-text
 - `load v:=cptr`; attributes `aligned=true`; result target `none`; reasons `compiler_builtin, intrinsic, raw_memory, raw_pointer`; caller-unsafe implementations 22; checked source status `declared`; preconditions `contiguous_memory_extent, selected_memory_alignment`; coverage: source preconditions are available for backend check planning
 - `store void:=(ptr,s)`; attributes `aligned=true`; result target `none`; reasons `raw_memory, raw_pointer`; caller-unsafe implementations 16; checked source status `declared`; preconditions `contiguous_memory_extent, selected_memory_alignment`; coverage: source preconditions are available for backend check planning
 - `store void:=(ptr,v)`; attributes `aligned=true`; result target `none`; reasons `compiler_builtin, intrinsic, raw_memory, raw_pointer`; caller-unsafe implementations 26; checked source status `declared`; preconditions `contiguous_memory_extent, selected_memory_alignment`; coverage: source preconditions are available for backend check planning
+- `load_lane_bits m:=cbptr`; attributes `none`; result target `none`; reasons `intrinsic, raw_pointer`; caller-unsafe implementations 21; checked source status `declared`; preconditions `contiguous_memory_extent`; coverage: source preconditions are available for backend check planning
+- `store_lane_bits void:=(bptr,m)`; attributes `none`; result target `none`; reasons `intrinsic, raw_pointer`; caller-unsafe implementations 21; checked source status `declared`; preconditions `contiguous_memory_extent`; coverage: source preconditions are available for backend check planning
 
 Review: The checked view establishes the represented range; constructing an invalid C++ span still violates its documented object invariant.
 
-### `mask_memory_contract` (8)
+### `mask_memory_contract` (4)
 
-- `load_mask_repr m:=cptr`; attributes `aligned=false, packed=false`; result target `none`; reasons `raw_pointer`; caller-unsafe implementations 18; checked source status `coverage_gap`; preconditions `none`; coverage: no honest twin until a new typed mask-storage layout contract projects exact capacity into span/slice signatures
-- `store_mask_repr void:=(ptr,m)`; attributes `aligned=false, packed=false`; result target `none`; reasons `raw_pointer`; caller-unsafe implementations 18; checked source status `coverage_gap`; preconditions `none`; coverage: no honest twin until a new typed mask-storage layout contract projects exact capacity into span/slice signatures
-- `load_mask_repr m:=cptr`; attributes `aligned=false, packed=true`; result target `none`; reasons `raw_pointer`; caller-unsafe implementations 18; checked source status `coverage_gap`; preconditions `none`; coverage: no honest twin until a new typed mask-storage layout contract projects exact capacity into span/slice signatures
-- `store_mask_repr void:=(ptr,m)`; attributes `aligned=false, packed=true`; result target `none`; reasons `raw_pointer`; caller-unsafe implementations 18; checked source status `coverage_gap`; preconditions `none`; coverage: no honest twin until a new typed mask-storage layout contract projects exact capacity into span/slice signatures
-- `load_mask_repr m:=cptr`; attributes `aligned=true, packed=false`; result target `none`; reasons `raw_pointer`; caller-unsafe implementations 18; checked source status `coverage_gap`; preconditions `none`; coverage: no honest twin until a new typed mask-storage layout contract projects exact capacity into span/slice signatures
-- `store_mask_repr void:=(ptr,m)`; attributes `aligned=true, packed=false`; result target `none`; reasons `raw_pointer`; caller-unsafe implementations 18; checked source status `coverage_gap`; preconditions `none`; coverage: no honest twin until a new typed mask-storage layout contract projects exact capacity into span/slice signatures
-- `load_mask_repr m:=cptr`; attributes `aligned=true, packed=true`; result target `none`; reasons `raw_pointer`; caller-unsafe implementations 18; checked source status `coverage_gap`; preconditions `none`; coverage: no honest twin until a new typed mask-storage layout contract projects exact capacity into span/slice signatures
-- `store_mask_repr void:=(ptr,m)`; attributes `aligned=true, packed=true`; result target `none`; reasons `raw_pointer`; caller-unsafe implementations 18; checked source status `coverage_gap`; preconditions `none`; coverage: no honest twin until a new typed mask-storage layout contract projects exact capacity into span/slice signatures
+- `load_mask_repr m:=cptr`; attributes `aligned=false`; result target `none`; reasons `raw_pointer`; caller-unsafe implementations 18; checked source status `coverage_gap`; preconditions `none`; coverage: no honest twin until a new typed mask-storage layout contract projects exact capacity into span/slice signatures
+- `store_mask_repr void:=(ptr,m)`; attributes `aligned=false`; result target `none`; reasons `raw_pointer`; caller-unsafe implementations 18; checked source status `coverage_gap`; preconditions `none`; coverage: no honest twin until a new typed mask-storage layout contract projects exact capacity into span/slice signatures
+- `load_mask_repr m:=cptr`; attributes `aligned=true`; result target `none`; reasons `raw_pointer`; caller-unsafe implementations 18; checked source status `coverage_gap`; preconditions `none`; coverage: no honest twin until a new typed mask-storage layout contract projects exact capacity into span/slice signatures
+- `store_mask_repr void:=(ptr,m)`; attributes `aligned=true`; result target `none`; reasons `raw_pointer`; caller-unsafe implementations 18; checked source status `coverage_gap`; preconditions `none`; coverage: no honest twin until a new typed mask-storage layout contract projects exact capacity into span/slice signatures
 
 Review: Packed, register-lane, axis-selected, and scalable mask representations do not share one existing element-count rule.
 

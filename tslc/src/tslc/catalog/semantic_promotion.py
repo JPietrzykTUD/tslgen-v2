@@ -31,14 +31,14 @@ _ROLE_KINDS: dict[OperandRole, frozenset[str]] = {
     OperandRole.CONTROL_MASK: frozenset({"m"}),
     OperandRole.COUNT: frozenset({"s", "sImm", "usize", "v"}),
     OperandRole.INDEX: frozenset({"cptr", "usize", "vidx"}),
-    OperandRole.MEMORY_DESTINATION: frozenset({"ptr", "ptr+"}),
-    OperandRole.MEMORY_SOURCE: frozenset({"cptr", "cptr+"}),
+    OperandRole.MEMORY_DESTINATION: frozenset({"bptr", "ptr", "ptr+"}),
+    OperandRole.MEMORY_SOURCE: frozenset({"cbptr", "cptr", "cptr+"}),
     OperandRole.PASS_THROUGH: frozenset({"v"}),
     OperandRole.PRIMARY: _VECTOR_VALUES,
     OperandRole.RETURNED: frozenset({"v"}),
     OperandRole.SCALE: frozenset({"sImm"}),
     OperandRole.SECONDARY: _VECTOR_VALUES,
-    OperandRole.VALUE: frozenset({"s", "s[]", "v", "im", "usize"}),
+    OperandRole.VALUE: frozenset({"s", "s[]", "v", "m", "im", "usize"}),
 }
 
 _BINARY_VALUE_ROLES = frozenset({OperandRole.PRIMARY, OperandRole.SECONDARY})
@@ -226,7 +226,7 @@ _OPERATION_RESULT_KINDS: dict[PrimitiveOperation, frozenset[str]] = {
     PrimitiveOperation.HORIZONTAL_MIN: frozenset({"s"}),
     PrimitiveOperation.INTEGRAL_MASK_TEST: frozenset({"im"}),
     PrimitiveOperation.INSERT_LANE: frozenset({"v"}),
-    PrimitiveOperation.LOAD: frozenset({"v"}),
+    PrimitiveOperation.LOAD: frozenset({"m", "v"}),
     PrimitiveOperation.LOAD_SCALAR: frozenset({"s"}),
     PrimitiveOperation.MASK_ALL_FALSE: frozenset({"m"}),
     PrimitiveOperation.MASK_ALL_TRUE: frozenset({"m"}),
@@ -356,7 +356,7 @@ _OPERATION_ROLE_KINDS.update(
         PrimitiveOperation.STORE: {
             OperandRole.INDEX: frozenset({"vidx"}),
             OperandRole.SCALE: frozenset({"sImm"}),
-            OperandRole.VALUE: frozenset({"s", "v"}),
+            OperandRole.VALUE: frozenset({"m", "s", "v"}),
         },
         PrimitiveOperation.VECTOR_FROM_ARRAY: {
             OperandRole.VALUE: frozenset({"s[]"})

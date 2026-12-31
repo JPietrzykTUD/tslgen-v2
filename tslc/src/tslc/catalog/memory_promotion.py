@@ -23,6 +23,7 @@ from tslc.catalog.semantics import (
     PrimitiveOperation,
     PrimitiveSemanticContract,
 )
+from tslc.catalog.signature_kinds import DEFAULT_SIGNATURE_KINDS
 from tslc.catalog.signatures import parse_signature
 from tslc.diagnostics import Diagnostic, diagnostic_at
 from tslc.syntax.access import source_span
@@ -205,10 +206,20 @@ def _payload_extent(
         None
         if kind is None
         else {
+            "m": MemoryPayloadExtent.LANE_BITS,
             "s": MemoryPayloadExtent.SCALAR,
             "v": MemoryPayloadExtent.VECTOR,
         }.get(kind)
     )
+    pointer = semantic.binding(
+        OperandRole.MEMORY_SOURCE
+        if access is MemoryAccess.READ
+        else OperandRole.MEMORY_DESTINATION
+    )
+    if pointer is not None and (
+        pointer.parameter_kind in DEFAULT_SIGNATURE_KINDS.byte_pointer_kinds
+    ) != (payload_extent is MemoryPayloadExtent.LANE_BITS):
+        payload_extent = None
     if payload_extent is not None:
         return payload_extent
     diagnostics.append(
@@ -217,7 +228,8 @@ def _payload_extent(
             code="TSL-CATALOG-MEMORY-PAYLOAD-EXTENT",
             message=(
                 f"memory access {access.value!r} on primitive "
-                f"{declaration.name!r} requires a scalar or vector payload"
+                f"{declaration.name!r} requires a scalar or vector payload, or a "
+                "mask payload behind a byte pointer"
             ),
             source=source_span(declaration.signature_source),
         )

@@ -65,7 +65,7 @@ from tslc.render._common import slug, text
 from tslc.render.rust_benchmark_layout import (
     RustBenchmarkLayoutPlan,
 )
-from tslc.render.rust_facade import rust_facade_module
+from tslc.render.rust_facade import rust_facade_sources
 from tslc.render.rust_dispatch import (
     rust_dispatch_external_test,
     rust_dispatch_module,
@@ -111,6 +111,7 @@ def _rust_artifacts(
         profile.profile_name for profile in benchmark_layout_plan.profiles
     ) != tuple(profile.profile.name for profile in profiles):
         raise ValueError("Rust benchmark layout plan does not match the project")
+    facade_sources = rust_facade_sources(facade_plan, assets)
     artifacts = [
         text(
             "rust/build.rs",
@@ -175,8 +176,16 @@ def _rust_artifacts(
         ),
         text(
             "rust/src/tsl_facade.rs",
-            rust_facade_module(facade_plan, assets),
+            facade_sources.module,
             media_type=media_type,
+        ),
+        *(
+            text(
+                f"rust/src/tsl_facade/{module.name}.rs",
+                module.source,
+                media_type=media_type,
+            )
+            for module in facade_sources.selection_modules
         ),
         text(
             "rust/src/tsl_rust_cpu_identity.rs",

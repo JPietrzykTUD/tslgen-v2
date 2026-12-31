@@ -6,7 +6,7 @@ from tslc.value_tests.case_components import (
     ValueTestCheckedPrecondition,
     ValueTestInvalidPreconditionValue,
 )
-from tslc.value_tests.lane_math import runtime_tile_index
+from tslc.value_tests.lane_math import MASK_LITERAL_LANES, runtime_tile_index
 from tslc.value_tests.literals import cpp_literal, cpp_literal_list
 from tslc.value_tests.model import ValueTestCasePlan
 
@@ -147,10 +147,6 @@ def uint_literal(token: str) -> str:
     return f"{stripped}ull"
 
 
-def cast_literal_list(values: tuple[str, ...], target: str) -> str:
-    return ", ".join(f"static_cast<{target}>({uint_literal(value)})" for value in values)
-
-
 def cpp_string_literal(value: str) -> str:
     escaped = (
         value.replace("\\", "\\\\")
@@ -190,7 +186,7 @@ def hardware_mask(case: ValueTestCasePlan, mask_bits: str, *, vector: str = "Hw"
         template,
         vec=vector,
         mask_bits=mask_bits,
-        authored_lanes=str(case.lanes),
+        authored_lanes=str(min(case.lanes, MASK_LITERAL_LANES)),
         lanes=str(case.lanes),
         base_type=case.base_spelling,
         base=case.base_spelling,
@@ -296,7 +292,6 @@ __all__ = (
     "append_call_args",
     "append_runtime_vector_input",
     "axis_suffix",
-    "cast_literal_list",
     "cpp_string_literal",
     "hardware_mask",
     "plus_zero",

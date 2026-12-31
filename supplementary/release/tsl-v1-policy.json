@@ -116,18 +116,72 @@
       "callable_identities": [
         "concat#v:=(v,v)->extension:ToExtension",
         "extract[cast=reinterpret]#v:=(v,sImm)->extension:ToExtension",
-        "extract_imask#im:=(im,usize)->base:ToBase",
-        "extract_imask#im:=(im,usize)->extension:ToExtension",
         "insert[cast=reinterpret]#v:=(vt,v,sImm)->extension:ToExtension",
-        "insert_imask#im:=(imt,im,usize)->base:ToBase",
-        "insert_imask#im:=(imt,im,usize)->extension:ToExtension",
         "resize_down#v:=v->extension:ToExtension",
         "resize_up_undef[value=undef]#v:=v->extension:ToExtension",
         "resize_up_zero[value=zero]#v:=v->extension:ToExtension"
       ],
       "type_tags": [],
       "reason_id": "TSL-V1-RUNTIME-SCALABLE-FIXED-WIDTH-REPRESENTATION",
-      "reason": "The callable changes between statically ordered register widths or fixed mask windows and has no truthful meaning for one runtime-scalable register type."
+      "reason": "The callable changes between statically ordered register widths and has no truthful meaning for one runtime-scalable register type."
+    },
+    {
+      "profiles": ["sve", "rvv"],
+      "backend": "cpp",
+      "callable_identities": [
+        "extract_imask#im:=(im,usize)->base:ToBase",
+        "extract_imask#im:=(im,usize)->extension:ToExtension",
+        "insert_imask#im:=(imt,im,usize)->base:ToBase",
+        "insert_imask#im:=(imt,im,usize)->extension:ToExtension",
+        "overlay_imask#im:=(im,im,usize)",
+        "shift_left_imask#im:=(im,usize)",
+        "shift_right_imask#im:=(im,usize)",
+        "test_imask#im:=(im,usize)",
+        "to_integral#im:=m",
+        "to_mask#m:=im"
+      ],
+      "type_tags": [],
+      "reason_id": "TSL-V1-RUNTIME-SCALABLE-NO-INTEGRAL-MASK",
+      "reason": "An integral mask is one integer with a bit for every lane, and no integer is sure to have enough bits for a register whose size is known only at run time."
+    },
+    {
+      "profiles": ["rvv1024m4", "rvv1024m1"],
+      "backend": "cpp",
+      "callable_identities": [
+        "overlay_imask#im:=(im,im,usize)",
+        "shift_left_imask#im:=(im,usize)",
+        "shift_right_imask#im:=(im,usize)",
+        "test_imask#im:=(im,usize)",
+        "to_integral#im:=m",
+        "to_mask#m:=im"
+      ],
+      "type_tags": ["si8", "ui8"],
+      "reason_id": "TSL-V1-NO-INTEGRAL-MASK-ABOVE-64-LANES",
+      "reason": "An integral mask is one integer with a bit for every lane, and these registers have 128 lanes of 8 bits."
+    },
+    {
+      "profiles": ["rvv1024m4", "rvv1024m1"],
+      "backend": "cpp",
+      "callable_identities": ["extract_imask#im:=(im,usize)->base:ToBase"],
+      "type_tags": ["si8", "ui8"],
+      "reason_id": "TSL-V1-NO-INTEGRAL-MASK-ABOVE-64-LANES",
+      "reason": "An integral mask is one integer with a bit for every lane, and these registers have 128 lanes of 8 bits."
+    },
+    {
+      "profiles": ["rvv1024m1"],
+      "backend": "cpp",
+      "callable_identities": ["extract_imask#im:=(im,usize)->extension:ToExtension"],
+      "type_tags": ["si8", "ui8"],
+      "reason_id": "TSL-V1-NO-INTEGRAL-MASK-ABOVE-64-LANES",
+      "reason": "An integral mask is one integer with a bit for every lane, and these registers have 128 lanes of 8 bits."
+    },
+    {
+      "profiles": ["rvv1024m4", "rvv1024m1"],
+      "backend": "cpp",
+      "callable_identities": ["insert_imask#im:=(imt,im,usize)->base:ToBase"],
+      "type_tags": ["si16", "ui16"],
+      "reason_id": "TSL-V1-NO-INTEGRAL-MASK-ABOVE-64-LANES",
+      "reason": "An integral mask is one integer with a bit for every lane, and these registers have 128 lanes of 8 bits."
     },
     {
       "profiles": ["sve128", "sve256", "sve512"],

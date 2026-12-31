@@ -61,6 +61,7 @@ from tslc.value_tests._pattern_masks import (
 )
 from tslc.value_tests._pattern_memory import (
     _IndexedMemoryPattern,
+    _LaneBitsPattern,
     _MaskStorePattern,
     _MaskedPointerLoadPattern,
     _MaskedPointerStorePattern,
@@ -225,6 +226,7 @@ def default_value_test_patterns(
             support=support,
             differential=True,
         ),
+        _LaneBitsPattern(),
         _PointerLayoutShapePattern(
             mask_pointer_load_case,
             "m",

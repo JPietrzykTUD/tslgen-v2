@@ -412,7 +412,7 @@ def _classify_caller_unsafe_path(primitive: Primitive) -> str:
         return "selected_memory_contract"
     if name in ("load_mask_repr", "store_mask_repr"):
         return "mask_memory_contract"
-    if name in ("load", "load_scalar", "store"):
+    if name in ("load", "load_lane_bits", "load_scalar", "store", "store_lane_bits"):
         return "contiguous_memory_contract"
     raise ValueError(f"unreviewed caller-unsafe public path: {name} {primitive.signature}")
 

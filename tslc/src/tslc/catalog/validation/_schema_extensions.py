@@ -41,6 +41,7 @@ KNOWN_EXTENSION_FIELDS = frozenset(
         "integral_mask_type_policy",
         "intrinsic_compose",
         "mask_type_policy",
+        "max_vector_bits",
         "native_sort_order",
         "runtime_lane_count",
         "register_multiplicity_types",

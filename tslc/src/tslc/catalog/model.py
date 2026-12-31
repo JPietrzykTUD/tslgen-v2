@@ -24,13 +24,13 @@ from tslc.catalog.overloads import (
 )
 from tslc.catalog.preconditions import PrimitivePrecondition
 from tslc.catalog.register_shapes import RegisterMultiplicity
-from tslc.catalog.scalar_types import KNOWN_SCALAR_TYPE_TAGS
+from tslc.catalog.scalar_types import KNOWN_SCALAR_TYPE_TAGS, scalar_bit_width
 from tslc.catalog.semantics import (
     PrimitiveProviderRequirement,
     PrimitiveSemanticContract,
 )
 from tslc.catalog.shift import PrimitiveShiftContract
-from tslc.catalog.signature_kinds import PointerMutability
+from tslc.catalog.signature_kinds import DEFAULT_SIGNATURE_KINDS, PointerMutability
 from tslc.catalog.signatures import parse_signature
 from tslc.catalog.target_families import (
     ExtensionFamilyCapability,
@@ -51,7 +51,7 @@ _InnerV = TypeVar("_InnerV")
 # Boolean attributes whose `*` value is a generation axis: a `[aligned=*]` primitive
 # expands into concrete `true`/`false` variants, each an independent generation, and the
 # emitted API gains a bool axis parameter so both variants coexist as distinct callables.
-BOOLEAN_WILDCARD_ATTRIBUTES = frozenset({"aligned", "packed"})
+BOOLEAN_WILDCARD_ATTRIBUTES = frozenset({"aligned"})
 
 # The dimensions a `return_type` can select on a representation-change primitive. Base and
 # extension are concrete selector axes. Vector names a caller-supplied `simd_type` generic and
@@ -171,7 +171,11 @@ MaskPolicyKind = Literal[
     "native_predicate_by_type",
     "native_predicate_by_lanes",
 ]
-ImaskPolicyKind = Literal["lane_bitmask", "same_as_mask_type", "unsigned_scalar"]
+# No generated integer has more bits, and an integral mask needs one for each lane.
+MAX_INTEGRAL_MASK_LANES = 64
+ImaskPolicyKind = Literal[
+    "lane_bitmask", "none", "same_as_mask_type", "unsigned_scalar"
+]
 # The relation of a `width(self::base) <op> width(base::in)` generic-param constraint.
 BaseWidthRelation = Literal[">=", ">", "=="]
 # How an extension's `vector_bits` declares register width: "fixed" is promoted from a
@@ -334,7 +338,7 @@ class Primitive:
     attribute_keys: tuple[str, ...]  # e.g. () for unmasked, ("mask",) for masked
     implementations: tuple[Implementation, ...]
     # attribute key -> value (e.g. {"aligned": "false"}). A `*`-valued boolean wildcard
-    # (aligned/packed) is expanded by the builder into concrete-value copies, so here the
+    # (aligned) is expanded by the builder into concrete-value copies, so here the
     # value is always concrete. `attribute_keys` is kept for the masked-variant filter.
     attributes: Mapping[str, str] = field(default_factory=dict)
     # Semantic meanings promoted once from the source attribute spelling.
@@ -556,7 +560,7 @@ class TestCase:
     ``index`` (compile-time lane index), ``index_type`` (the scalar type tag of a ``vidx``
     test vector when it differs from the result vector base), ``scale``/``alignment`` and
     ``offset``/``src_offset``/``dst_offset`` (gather/scatter and load/store buffer placement),
-    ``attrs`` (the ``aligned``/``packed`` axes). Runtime and compile failure
+    ``attrs`` (the ``aligned`` axis). Runtime and compile failure
     roles carry a typed ``failure`` reason instead of an expected value. ``comparison`` defaults
     to NaN-aware value comparison; ``bitwise`` requests exact lane representations, including
     floating-point NaN sign and payload bits.
@@ -660,8 +664,11 @@ class ImaskPolicy:
 
     - ``"same_as_mask_type"`` (avx512 / ``_vl``): the integral mask *is* the native
       ``__mmaskN`` predicate, so ``imask_type`` mirrors ``mask_type``.
-    - ``"lane_bitmask"`` (sse / avx2): the smallest unsigned integer with at least one bit
-      per lane (``movemask`` returns an ``int``, not the register).
+    - ``"lane_bitmask"`` (sse / avx2, fixed SVE and RVV lengths): the smallest unsigned
+      integer with at least one bit per lane (``movemask`` returns an ``int``, not the
+      register).
+    - ``"none"`` (runtime-sized SVE and RVV): no integer is sure to hold all lanes, so the
+      primitives with an integral mask do not exist there.
 
     Scalar/generic carry their ``imask_type`` in the static substrate (like ``mask_type``),
     so their declared policy (``unsigned_scalar`` / ``lane_bitmask``) is not consumed here.
@@ -811,6 +818,8 @@ class Extension:
     supersedes: frozenset[str] = frozenset()
     vector_bits: int = 0  # register width (sse=128, avx2=256, avx512=512); 0 for scalar
     vector_bits_kind: VectorBitsKind = "fixed"
+    # The widest register the architecture allows; 0 unless the width is scalable.
+    max_vector_bits: int = 0
     size_parameter_name: str | None = None
     vector_register_type_policy: str = ""
     mask_policy: MaskPolicy = field(default_factory=MaskPolicy)  # how masks are represented
@@ -1170,6 +1179,23 @@ class Catalog:
         return any(
             self.type_group_contains(group, type_tag)
             for group in extension.vector_register_types
+        )
+
+    def extension_offers_integral_mask(
+        self, primitive: Primitive, extension: Extension, type_tag: str
+    ) -> bool:
+        """Whether the extension has the integral mask that the signature needs, if any."""
+
+        shape = parse_signature(primitive.signature)
+        if shape is None or DEFAULT_SIGNATURE_KINDS.integral_mask_kinds.isdisjoint(
+            (shape.result_kind, *shape.param_kinds)
+        ):
+            return True
+        if extension.imask_policy.kind == "none":
+            return False
+        type_bits = scalar_bit_width(type_tag)
+        return type_bits is None or (
+            extension.vector_bits // type_bits <= MAX_INTEGRAL_MASK_LANES
         )
 
 

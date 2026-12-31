@@ -384,7 +384,11 @@ def _memory_specialization_issue(
         if memory.access is MemoryAccess.READ
         else source_bindings
     )
-    expected_kind = "cptr" if memory.access is MemoryAccess.READ else "ptr"
+    expected_kind = (
+        ("cbptr" if memory.access is MemoryAccess.READ else "bptr")
+        if memory.payload_extent is MemoryPayloadExtent.LANE_BITS
+        else ("cptr" if memory.access is MemoryAccess.READ else "ptr")
+    )
     if (
         len(expected_bindings) != 1
         or expected_bindings[0].parameter_kind != expected_kind

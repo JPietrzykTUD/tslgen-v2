@@ -15,7 +15,7 @@ manifest hashes, candidate IDs/body hashes, and policy mapping hashes live in
 - **4934 selected variant slots** are accounted for.
 - **116 benchmark reports** are emitted.
 - **Policy-mapped reports: 1**; **report-only: 115**.
-- **0 signature shapes benchmarked**, **53 not applicable**, **14 gaps**.
+- **0 signature shapes benchmarked**, **55 not applicable**, **14 gaps**.
 - **4821 strict audit issues**.
 
 ## Signature shapes
@@ -34,7 +34,8 @@ manifest hashes, candidate IDs/body hashes, and policy mapping hashes live in
 | `m:=(m,v,v,v)` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `m:=(v,v)` | 6 | 4 | 4 | 4 | 4 | 0 | 0 | 0 | gap |
 | `m:=(v,v,v)` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
-| `m:=cptr` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
+| `m:=cbptr` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
+| `m:=cptr` | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `m:=im` | 1 | 1 | 5 | 5 | 16 | 0 | 0 | 0 | gap |
 | `m:=m` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `m:=v` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
@@ -81,11 +82,12 @@ manifest hashes, candidate IDs/body hashes, and policy mapping hashes live in
 | `v:=s` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `v:=s[]` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `v:=v` | 11 | 2 | 24 | 28 | 496 | 18 | 0 | 18 | gap |
+| `void:=(bptr,m)` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `void:=(m,ptr,v)` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `void:=(m,ptr,vidx,v,sImm)` | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 0 | gap |
 | `void:=(ptr)` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `void:=(ptr,cptr,s,s)` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
-| `void:=(ptr,m)` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
+| `void:=(ptr,m)` | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `void:=(ptr,s)` | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `void:=(ptr,v)` | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `void:=(ptr,vidx,v,sImm)` | 1 | 1 | 1 | 1 | 0 | 0 | 0 | 0 | gap |
@@ -97,13 +99,13 @@ manifest hashes, candidate IDs/body hashes, and policy mapping hashes live in
 | masked primitive | 52 | 1 | 0 | 0 | gap |
 | representation-changing result | 16 | 0 | 0 | 0 | not applicable |
 | cross-lane semantics | 22 | 7 | 2431 | 16 | gap |
-| caller-unsafe implementation | 35 | 3 | 32 | 0 | gap |
+| caller-unsafe implementation | 33 | 3 | 32 | 0 | gap |
 | compile-time immediate operand | 21 | 6 | 752 | 6 | gap |
 | lane-list operand | 1 | 0 | 0 | 0 | not applicable |
 | generic SIMD-type parameter | 11 | 5 | 1650 | 0 | gap |
-| boolean attribute axis | 25 | 0 | 0 | 0 | not applicable |
-| sized-vector implementation | 178 | 0 | 0 | 0 | not applicable |
-| scalable-vector implementation | 184 | 6 | 781 | 12 | gap |
+| boolean attribute axis | 21 | 0 | 0 | 0 | not applicable |
+| sized-vector implementation | 176 | 0 | 0 | 0 | not applicable |
+| scalable-vector implementation | 174 | 6 | 781 | 12 | gap |
 | opt-in compiler header implementation | 0 | 0 | 0 | 0 | not applicable |
 
 ## Audit issue counts

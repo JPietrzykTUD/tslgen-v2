@@ -16,6 +16,8 @@ from typing import BinaryIO
 
 EDITOR_ROOT = Path(__file__).resolve().parent.parent
 REPOSITORY_ROOT = EDITOR_ROOT.parent.parent
+# A busy Intel Mac runner once needed more than a minute for a command.
+COMMAND_TIMEOUT_SECONDS = 300
 MESSAGE_TIMEOUT_SECONDS = 60
 SERVER_LOG_METHODS = frozenset({"window/logMessage", "window/showMessage"})
 
@@ -88,7 +90,7 @@ def _run(
         env=environment,
         capture_output=True,
         text=True,
-        timeout=60,
+        timeout=COMMAND_TIMEOUT_SECONDS,
         check=False,
     )
     if completed.returncode != 0:

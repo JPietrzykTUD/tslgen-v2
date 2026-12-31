@@ -31,6 +31,9 @@ CPP_CORE_PUBLIC_IDENTITIES = (
 )
 
 _CPP_CORE_TYPES_ASSET = "tsl_core_detail_types.hpp"
+# Profile headers include this one after they declare `store_lane_bits`.
+CPP_LANE_BITS_HEADER = "tsl_lane_bits.hpp"
+CPP_VECTOR_LENGTH_HEADER = "tsl_vector_length.hpp"
 
 
 @dataclass(frozen=True, slots=True)
@@ -628,6 +631,165 @@ _DECLARATIONS = (
         ),
     ),
     _StaticDeclaration(
+        CPP_VECTOR_LENGTH_HEADER,
+        "vector_length_function_matches",
+        _member(
+            "tsl::vector_length_matches",
+            name="vector_length_matches",
+            owner="tsl",
+            header=CPP_VECTOR_LENGTH_HEADER,
+            kind=PublicDeclarationKind.FUNCTION,
+            overload="vector-length",
+            templates=(
+                cpp_value_parameter(
+                    "std::size_t", "BuildBits", default="TSL_DETAIL_BUILD_VECTOR_BITS"
+                ),
+            ),
+            result_type="bool",
+            specifiers=("inline",),
+            attributes=("[[nodiscard]]",),
+            noexcept=True,
+        ),
+    ),
+    _StaticDeclaration(
+        CPP_LANE_BITS_HEADER,
+        "lane_bits_declaration",
+        _type(
+            "tsl::lane_bits",
+            name="lane_bits",
+            owner="tsl",
+            header=CPP_LANE_BITS_HEADER,
+            form="class",
+            templates=(cpp_type_parameter("Vec"),),
+        ),
+    ),
+    _static_member(
+        CPP_LANE_BITS_HEADER,
+        "lane_bits_constructor",
+        _member(
+            "tsl::lane_bits<Vec>::lane_bits",
+            name="lane_bits",
+            owner="tsl::lane_bits<Vec>",
+            header=CPP_LANE_BITS_HEADER,
+            kind=PublicDeclarationKind.CONSTRUCTOR,
+            overload="mask",
+            parameters=(
+                CppPublicParameter("mask", "typename Vec::mask_type", "mask"),
+            ),
+            specifiers=("explicit",),
+            noexcept=True,
+        ),
+    ),
+    _static_member(
+        CPP_LANE_BITS_HEADER,
+        "lane_bits_method_test",
+        _member(
+            "tsl::lane_bits<Vec>::test",
+            name="test",
+            owner="tsl::lane_bits<Vec>",
+            header=CPP_LANE_BITS_HEADER,
+            kind=PublicDeclarationKind.METHOD,
+            overload="test",
+            parameters=(CppPublicParameter("lane", "std::size_t", "index"),),
+            result_type="bool",
+            attributes=("[[nodiscard]]",),
+            noexcept=True,
+            qualifiers=("const",),
+        ),
+    ),
+    _static_member(
+        CPP_LANE_BITS_HEADER,
+        "lane_bits_method_count",
+        _member(
+            "tsl::lane_bits<Vec>::count",
+            name="count",
+            owner="tsl::lane_bits<Vec>",
+            header=CPP_LANE_BITS_HEADER,
+            kind=PublicDeclarationKind.METHOD,
+            overload="count",
+            result_type="std::size_t",
+            attributes=("[[nodiscard]]",),
+            noexcept=True,
+            qualifiers=("const",),
+        ),
+    ),
+    _static_member(
+        CPP_LANE_BITS_HEADER,
+        "lane_bits_method_any",
+        _member(
+            "tsl::lane_bits<Vec>::any",
+            name="any",
+            owner="tsl::lane_bits<Vec>",
+            header=CPP_LANE_BITS_HEADER,
+            kind=PublicDeclarationKind.METHOD,
+            overload="any",
+            result_type="bool",
+            attributes=("[[nodiscard]]",),
+            noexcept=True,
+            qualifiers=("const",),
+        ),
+    ),
+    _static_member(
+        CPP_LANE_BITS_HEADER,
+        "lane_bits_method_word_count",
+        _member(
+            "tsl::lane_bits<Vec>::word_count",
+            name="word_count",
+            owner="tsl::lane_bits<Vec>",
+            header=CPP_LANE_BITS_HEADER,
+            kind=PublicDeclarationKind.METHOD,
+            overload="word-count",
+            result_type="std::size_t",
+            specifiers=("static",),
+            attributes=("[[nodiscard]]",),
+            noexcept=True,
+        ),
+    ),
+    _static_member(
+        CPP_LANE_BITS_HEADER,
+        "lane_bits_method_word",
+        _member(
+            "tsl::lane_bits<Vec>::word",
+            name="word",
+            owner="tsl::lane_bits<Vec>",
+            header=CPP_LANE_BITS_HEADER,
+            kind=PublicDeclarationKind.METHOD,
+            overload="word",
+            parameters=(CppPublicParameter("index", "std::size_t", "index"),),
+            result_type="std::uint64_t",
+            attributes=("[[nodiscard]]",),
+            noexcept=True,
+            qualifiers=("const",),
+        ),
+    ),
+    _static_member(
+        CPP_LANE_BITS_HEADER,
+        "lane_bits_method_as_number",
+        _member(
+            "tsl::lane_bits<Vec>::as_number",
+            name="as_number",
+            owner="tsl::lane_bits<Vec>",
+            header=CPP_LANE_BITS_HEADER,
+            kind=PublicDeclarationKind.METHOD,
+            overload="as-number",
+            templates=(
+                cpp_value_parameter(
+                    "std::size_t", "MaxLanes", default="Vec::max_lane_count_v"
+                ),
+                CppTemplateParameter(
+                    None,
+                    CppTemplateParameterKind.VALUE,
+                    type_spelling="std::enable_if_t<MaxLanes <= 64, int>",
+                    default="0",
+                ),
+            ),
+            result_type="std::uint64_t",
+            attributes=("[[nodiscard]]",),
+            noexcept=True,
+            qualifiers=("const",),
+        ),
+    ),
+    _StaticDeclaration(
         "tsl_algorithm_tags.hpp",
         "algorithm_declaration_vector_tag",
         _type(
@@ -693,8 +855,14 @@ _DECLARATIONS = (
 )
 
 
-def cpp_static_public_declarations() -> tuple[CppPublicDeclaration, ...]:
-    return tuple(item.declaration for item in _DECLARATIONS)
+def cpp_static_public_declarations(
+    *, has_lane_bits: bool = True
+) -> tuple[CppPublicDeclaration, ...]:
+    return tuple(
+        item.declaration
+        for item in _DECLARATIONS
+        if has_lane_bits or item.asset != CPP_LANE_BITS_HEADER
+    )
 
 
 def cpp_static_declaration_holes(asset: str) -> dict[str, str]:
@@ -707,6 +875,8 @@ def cpp_static_declaration_holes(asset: str) -> dict[str, str]:
 
 __all__ = (
     "CPP_CORE_PUBLIC_IDENTITIES",
+    "CPP_LANE_BITS_HEADER",
+    "CPP_VECTOR_LENGTH_HEADER",
     "cpp_static_declaration_holes",
     "cpp_static_public_declarations",
 )

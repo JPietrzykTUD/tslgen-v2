@@ -35,8 +35,8 @@ from tslc.backend.rust_facade_public_declarations import (
 from tslc.backend.rust_translation import rust_raw_identifier
 from tslc.documentation import documentation_block, render_rust_doc
 from tslc.render.rust_facade_common import (
+    FacadeItem,
     arm_selection_cfg,
-    cfg_attribute,
     lower_call_expression,
 )
 
@@ -44,7 +44,7 @@ from tslc.render.rust_facade_common import (
 @dataclass(frozen=True, slots=True)
 class RustComprehensiveRendering:
     private_traits: str
-    private_impls: str
+    private_impls: tuple[FacadeItem, ...]
     public_items: str
 
 
@@ -54,10 +54,10 @@ def render_comprehensive_facade(
     methods = plan.comprehensive_methods
     return RustComprehensiveRendering(
         private_traits="\n\n".join(_private_trait(method) for method in methods),
-        private_impls="\n\n".join(
-            block
+        private_impls=tuple(
+            _private_impl(method, arm)
             for method in methods
-            for block in _private_impls(method)
+            for arm in method.implementation_arms
         ),
         public_items="\n\n".join(
             block
@@ -129,19 +129,10 @@ def _private_trait(method: RustComprehensiveMethod) -> str:
     )
 
 
-def _private_impls(
-    method: RustComprehensiveMethod,
-) -> tuple[str, ...]:
-    return tuple(
-        _private_impl(method, arm)
-        for arm in method.implementation_arms
-    )
-
-
 def _private_impl(
     method: RustComprehensiveMethod,
     arm: RustComprehensivePrivateImplementationArm,
-) -> str:
+) -> FacadeItem:
     source_shape = arm.source_shape
     target_shape = arm.target_shape
     trait_name = _private_trait_name(method)
@@ -201,9 +192,8 @@ def _private_impl(
             "shape that preserves the lower-level contract."
         )
     body_lines.append(f"        {result}")
-    return "\n".join(
+    source = "\n".join(
         (
-            cfg_attribute(arm_selection_cfg(arm.selection)),
             (
                 f"impl private::{trait_name}<{trait_arguments}> "
                 f"for {source_shape.base_spelling} {{"
@@ -218,6 +208,7 @@ def _private_impl(
             "}",
         )
     )
+    return FacadeItem(source, arm_selection_cfg(arm.selection))
 
 
 def _public_items(

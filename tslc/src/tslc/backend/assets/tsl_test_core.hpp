@@ -219,16 +219,27 @@ inline int check_mask_match(const char *name, A hw, B reference, std::size_t n) 
     return failures;
 }
 
-// Differential mask check with a hardware vector in hand. Native predicate
-// masks, such as SVE `svbool_t`, use the profile adapter; ordinary integral
-// masks stay on the compact bitset path above.
-template <class Vec, class A, class B>
-inline int check_mask_match_for(const char *name, A hw, B reference, std::size_t n) {
-    if constexpr (std::is_convertible_v<A, std::uint64_t>) {
-        return check_mask_match(name, hw, reference, n);
-    } else {
-        return check_mask_bits<Vec>(name, hw, static_cast<std::uint64_t>(reference), n, n);
+// Compare a `tsl::lane_bits` with the bytes that `store_lane_bits` wrote for the same mask.
+template <class Bits>
+inline int check_lane_bits(const char *name, const Bits &bits, const std::uint8_t *stored,
+                           std::size_t n) {
+    int failures = 0;
+    std::size_t active = 0;
+    for (std::size_t i = 0; i < n; ++i) {
+        const bool expected = ((stored[i / 8] >> (i % 8)) & 1u) != 0;
+        active += expected ? 1 : 0;
+        if (bits.test(i) != expected || ((bits.word(i / 64) >> (i % 64)) & 1u) != expected) {
+            std::fprintf(stderr, "FAIL %s lane %zu: lane_bits expected %s\n", name, i,
+                         expected ? "set" : "clear");
+            ++failures;
+        }
     }
+    if (bits.count() != active || bits.any() != (active != 0)) {
+        std::fprintf(stderr, "FAIL %s: lane_bits counted %zu of %zu active lanes\n", name,
+                     bits.count(), active);
+        ++failures;
+    }
+    return failures;
 }
 
 // Compare a mask result against a per-lane set/clear expectation. The generic reference's mask

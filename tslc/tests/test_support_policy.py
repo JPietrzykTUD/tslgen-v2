@@ -177,7 +177,10 @@ def test_signature_kind_capabilities_own_language_neutral_rules() -> None:
         "vidx",
         "o",
     }
-    assert policy.pointer_kinds == frozenset({"ptr", "ptr+", "cptr", "cptr+"})
+    assert policy.pointer_kinds == frozenset(
+        {"ptr", "ptr+", "cptr", "cptr+", "bptr", "cbptr"}
+    )
+    assert policy.byte_pointer_kinds == frozenset({"bptr", "cbptr"})
     assert policy.fixed_shape_signature_kinds == frozenset(
         {"s[]", policy.lane_list_kind}
     )

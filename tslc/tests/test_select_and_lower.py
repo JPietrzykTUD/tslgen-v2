@@ -80,6 +80,64 @@ def test_selector_classifies_an_empty_representation_target_axis_as_not_applicab
     )
 
 
+@pytest.mark.parametrize(
+    ("profile_name", "type_tag", "available"),
+    (
+        ("sve", "ui32", False),
+        ("rvv", "ui64", False),
+        ("sve512", "ui8", True),
+        ("rvv1024m1", "ui16", True),
+        ("rvv1024m1", "ui8", False),
+        ("rvv1024m4", "si8", False),
+    ),
+)
+def test_integral_masks_exist_where_one_integer_holds_every_lane(
+    catalog: Catalog,
+    machine_profiles,
+    profile_name: str,
+    type_tag: str,
+    available: bool,
+) -> None:
+    for primitive in ("to_integral", "to_mask", "test_imask", "extract_imask"):
+        selection = Selector().select_profile(
+            catalog,
+            machine_profiles[profile_name],
+            primitive,
+            (type_tag,),
+            backend_id="cpp",
+            collect_slots=True,
+        )
+        slots = [
+            slot for slot in selection.slots if slot.extension.name == profile_name
+        ]
+        reasons = {slot.inapplicability_reason for slot in slots}
+        assert any(slot.selected for slot in slots) is available, primitive
+        assert (
+            SelectionSlotInapplicability.NO_INTEGRAL_MASK in reasons
+        ) is not available, primitive
+
+
+def test_a_mask_window_never_targets_a_register_without_integral_mask(
+    catalog: Catalog,
+    machine_profiles,
+) -> None:
+    selection = Selector().select_profile(
+        catalog,
+        machine_profiles["rvv1024m1"],
+        "insert_imask",
+        ("ui32",),
+        backend_id="cpp",
+    )
+
+    targets = {
+        item.to_target
+        for item in selection.selected
+        if item.extension.name == "rvv1024m1"
+    }
+    assert "ui16" in targets
+    assert targets.isdisjoint({"si8", "ui8"})
+
+
 def test_selector_classifies_unavailable_target_specific_operation(
     catalog: Catalog,
     machine_profiles,
