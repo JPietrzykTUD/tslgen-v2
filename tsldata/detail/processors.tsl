@@ -1,6 +1,7 @@
 # Processors that a build can name, so that `tailored_for` can offer them a faster version.
 #
-# profiles:   choosing one of these machine profiles names the processor.
+# profiles:   choosing one of these machine profiles names the processor. The Intel profiles are left out:
+#             TSL_PROFILE=auto may choose cascadelake on AMD Zen 4, where the Intel versions are very slow.
 # defined_by: C++ compilers define one of these macros when they build for the processor.
 #             Clang defines none for Intel processors; users name those with TSL_PROCESSOR.
 # target_cpu: the names that rustc's `-C target-cpu` uses for the processor.

@@ -270,7 +270,8 @@ takes them when the build names the processor, in this order:
    `-DTSL_PROCESSOR_AMD_ZEN4`.
 2. The compiler option names it: `-march=znver4`, or `-C target-cpu=znver4` in
    Rust. With `native` it is the processor of the computer that compiles.
-3. In C++, the profile names it, such as `TSL_PROFILE=zen4`.
+3. In C++, the profiles `zen4` and `zen5` name it. Profiles of Intel processors,
+   such as `cascadelake`, do not, because AMD processors can run them too.
 
 Otherwise TSL takes the default version. Naming the processor pays off: without a
 name, `compress_store` with AVX-512 took up to 1.5 times as long on two Intel
