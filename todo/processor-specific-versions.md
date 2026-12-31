@@ -8,6 +8,7 @@ Status: decided on 29 December 2026, not built. Planned for rc.5, starting with 
 - `tailored_for` lists **single processors**, no groups. Groups can come later if the same list appears several times.
 - A build looks at the processor of the computer **only on request**. Without a request it takes the default, so that
   nobody gets a program for the wrong machine by accident.
+- Choosing the profile `zen4` counts as naming the processor (31 December 2026).
 
 **Example, Zen 2 against an Intel processor with AVX2:** both have the same instruction sets, so TSL cannot tell them
 apart today. With this proposal, `-march=znver2` in C++ and `-C target-cpu=znver2` in Rust are enough. With only
@@ -19,8 +20,8 @@ only choose by instruction set today.
 
 | Case | Fast on | Slow on |
 | --- | --- | --- |
-| `compress_store`, AVX2, 32- and 64-bit lanes, one masked store | Intel, AMD Zen 5 | AMD Zen 1 to Zen 4: up to 1.9 times as slow as copying in pieces (measured on Zen 1) |
-| `compress_store`, AVX-512, 32- and 64-bit lanes, packing into memory | Intel | AMD Zen 4: 72 cycles instead of about 1 (published, [to be measured](zen4-measurement.md)) |
+| `compress_store`, AVX2, 32- and 64-bit lanes, one masked store | Intel, AMD Zen 5 | AMD Zen 1 to Zen 4: up to 1.9 times as slow as copying in pieces on Zen 1 and about twice on Zen 4 (both measured) |
+| `compress_store`, AVX-512, 32- and 64-bit lanes, packing into memory | Intel | AMD Zen 4: 10 to 19 times as slow as packing in the register ([measured](zen4-measurement.md)), which costs Intel up to 1.5 times |
 
 **Requirements from the user:**
 
@@ -65,5 +66,11 @@ the named processor over the default.
 
 **Facts checked on 29 December 2026:** SSE4a would not work as a marker anyway. It cannot tell Zen 4 from Zen 5, and
 Rust 1.89 does not show it at compile time.
+
+**What the compilers tell, checked on 31 December 2026:** GCC 15 and Clang 22 both define `__znver1__` to
+`__znver5__` for the matching `-march`. For Intel, GCC defines names such as `__sapphirerapids__`, but Clang
+defines none. `rustc` shows only instruction sets, so the build script has to read `-C target-cpu`.
+
+**Open:** which version is the default for AVX-512 `compress_store` if nobody named the processor.
 
 **Evidence:** our own runs of 29 December 2026. The records are not in this repository.
