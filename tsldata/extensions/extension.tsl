@@ -398,7 +398,7 @@ extension sve:
     cpp ["tsl_test_sve.hpp"]
   cpp:
     supported true
-    headers ["arm_sve.h", "vector"]
+    headers ["arm_sve.h"]
   rust:
     supported false
   vector_register_types:
@@ -472,7 +472,7 @@ extension rvv:
     cpp ["tsl_test_rvv.hpp"]
   cpp:
     supported true
-    headers ["riscv_vector.h", "vector"]
+    headers ["riscv_vector.h"]
     compiler_capabilities [riscv_vector]
   rust:
     supported false

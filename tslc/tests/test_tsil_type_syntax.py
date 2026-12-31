@@ -13,7 +13,7 @@ _REDUNDANT_TYPE_WRAPPERS = {
     "let value": re.compile(r"let<type>\s*\([^,]+,\s*type\s*\(", re.S),
     "type comparison": re.compile(r"type::is_same\s*\(\s*type\s*\(", re.S),
     "typed variable": re.compile(
-        r"var<(?:typed|const_typed|runtime_array)>\s*\(\s*type\s*\(", re.S
+        r"var<(?:typed|const_typed|register_array)>\s*\(\s*type\s*\(", re.S
     ),
 }
 

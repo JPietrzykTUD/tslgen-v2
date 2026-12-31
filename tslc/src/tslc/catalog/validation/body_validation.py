@@ -334,7 +334,7 @@ def _validate_var_region(
     groups = split_top_level(_segments_text(region.body))
     selector = parse_var_selector(region.selector_text, len(groups))
     if selector is not None and (
-        selector.kind != "runtime_array"
+        selector.kind != "register_array"
         or _IDENTIFIER.fullmatch(groups[1].strip()) is not None
     ):
         return
@@ -350,7 +350,7 @@ def _validate_var_region(
                 "`var<const_typed>(type, name, value)`, "
                 "`var<init_register>(name)`, "
                 "`var<const_init_register>(name)`, or "
-                "`var<runtime_array>(element_type, name, count)`"
+                "`var<register_array>(element_type, name, register_type)`"
             ),
             source=region.source,
         )

@@ -43,7 +43,7 @@ _REGION_FACTS = (
             "var<const_infer>(name, value)",
             "var<typed>(type, name, value)",
             "var<const_typed>(type, name, value)",
-            "var<runtime_array>(element_type, name, count)",
+            "var<register_array>(element_type, name, register_type)",
             "var<init_register>(name)",
             "var<const_init_register>(name)",
         ),

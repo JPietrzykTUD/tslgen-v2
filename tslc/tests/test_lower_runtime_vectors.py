@@ -19,7 +19,7 @@ from _select_lower_backend_support import (
 )
 
 
-def test_runtime_array_var_lowers_sve_scratch_storage(
+def test_register_array_var_lowers_to_one_register_on_the_stack(
     catalog: Catalog, machine_profiles
 ) -> None:
     slot = next(
@@ -40,15 +40,17 @@ def test_runtime_array_var_lowers_sve_scratch_storage(
     ).specialization
 
     assert cpp is not None
+    assert "typename IndicesType::register_type idx_array_storage;" in cpp.body_text
     assert (
-        "std::vector<typename IndicesType::base_type> idx_array_storage"
+        "auto *idx_array = reinterpret_cast<typename IndicesType::base_type *>"
+        "(&idx_array_storage);" in cpp.body_text
+    )
+    assert "typename Vec::register_type result_storage;" in cpp.body_text
+    assert (
+        "auto *result = reinterpret_cast<uint16_t *>(&result_storage);"
         in cpp.body_text
     )
-    assert "std::vector<uint16_t> result_storage" in cpp.body_text
-    assert "auto *idx_array = idx_array_storage.data();" in cpp.body_text
-    assert "auto *result = result_storage.data();" in cpp.body_text
-    assert "std::malloc" not in cpp.body_text
-    assert "std::free" not in cpp.body_text
+    assert "std::vector" not in cpp.body_text
 
 
 @pytest.mark.parametrize("masked", [False, True])

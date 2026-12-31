@@ -1860,8 +1860,8 @@ prim<v:=v>[cast=convert] cast(data):
                 let<type>(OutBase, base::generic(OutVec));
                 var<const_infer>(source_lanes, value(vector::runtime_length));
                 var<const_infer>(out_lanes, value(generic::runtime_length(OutVec)));
-                var<runtime_array>(InBase, input, source_lanes);
-                var<runtime_array>(OutBase, result, out_lanes);
+                var<register_array>(InBase, input, vector::register);
+                var<register_array>(OutBase, result, register::generic(OutVec));
                 call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(input, data);
                 loop<backend>(i, 0, out_lanes, 1) {
                   result[i] = cast<static>(OutBase, 0);
@@ -2768,7 +2768,7 @@ prim<v:=v> convert_lanes(data):
             let<type>(InBase, base::in);
             let<type>(OutBase, base::generic(ToVec));
             var<const_infer>(lanes, value(vector::runtime_length));
-            var<runtime_array>(OutBase, result, lanes);
+            var<register_array>(OutBase, result, register::generic(ToVec));
             if<generation>(type::is_same(OutBase, base::signed_of(base::in)) || type::is_same(OutBase, base::unsigned_of(base::in))) {
               let<type>(NativeVec, vector::as_base(OutBase));
               call<primitive=store[NativeVec], attrs[aligned=false], discharge[contiguous_memory_extent]>(
@@ -2776,7 +2776,7 @@ prim<v:=v> convert_lanes(data):
                 intrin<svcvt_, build[infix=OutBase, suffix=base::in, post=x]>(call<primitive=mask_true[Vec]>(), data)
               );
             } else<generation> {
-              var<runtime_array>(InBase, source, lanes);
+              var<register_array>(InBase, source, vector::register);
               call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(source, data);
               loop<backend>(i, 0, lanes, 1) {
                 result[i] = cast<scalar_as>(OutBase, source[i]);
@@ -2797,7 +2797,7 @@ prim<v:=v> convert_lanes(data):
             let<type>(InBase, base::in);
             let<type>(OutBase, base::generic(ToVec));
             var<const_infer>(lanes, value(vector::runtime_length));
-            var<runtime_array>(OutBase, result, lanes);
+            var<register_array>(OutBase, result, register::generic(ToVec));
             if<generation>(type::is_same(OutBase, base::signed_of(base::in))) {
               let<type>(NativeVec, vector::as_base(OutBase));
               call<primitive=store[NativeVec], attrs[aligned=false], discharge[contiguous_memory_extent]>(result, call<primitive=select[NativeVec]>(
@@ -2813,7 +2813,7 @@ prim<v:=v> convert_lanes(data):
                 call<primitive=set_zero[NativeVec]>()
               ));
             } else<generation> {
-              var<runtime_array>(InBase, source, lanes);
+              var<register_array>(InBase, source, vector::register);
               call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(source, data);
               loop<backend>(i, 0, lanes, 1) {
                 result[i] = cast<scalar_as>(OutBase, source[i]);
@@ -2835,8 +2835,8 @@ prim<v:=v> convert_lanes(data):
             let<type>(InBase, base::in);
             let<type>(OutBase, base::generic(ToVec));
             var<const_infer>(lanes, value(vector::runtime_length));
-            var<runtime_array>(InBase, source, lanes);
-            var<runtime_array>(OutBase, result, lanes);
+            var<register_array>(InBase, source, vector::register);
+            var<register_array>(OutBase, result, register::generic(ToVec));
             call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(source, data);
             loop<backend>(i, 0, lanes, 1) {
               result[i] = cast<scalar_as>(OutBase, source[i]);

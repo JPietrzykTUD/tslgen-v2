@@ -2463,9 +2463,9 @@ prim<v:=(v,v)> mod(dividend, divisor):
           tsil """
             let<type>(Base, base::in);
             var<const_infer>(lanes, value(vector::runtime_length));
-            var<runtime_array>(Base, dividends, lanes);
-            var<runtime_array>(Base, divisors, lanes);
-            var<runtime_array>(Base, result, lanes);
+            var<register_array>(Base, dividends, vector::register);
+            var<register_array>(Base, divisors, vector::register);
+            var<register_array>(Base, result, vector::register);
             call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(dividends, dividend);
             call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(divisors, divisor);
             loop<backend>(i, 0, lanes, 1) {

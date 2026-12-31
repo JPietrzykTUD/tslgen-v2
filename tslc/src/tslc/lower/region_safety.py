@@ -24,7 +24,7 @@ def direct_region_safety(region: Region) -> ImplementationSafety:
             region.selector_text,
             len(split_arg_groups(region.body)),
         )
-        if var_selector is not None and var_selector.kind == "runtime_array":
+        if var_selector is not None and var_selector.kind == "register_array":
             reason = "raw_memory"
     elif region.keyword == "cast":
         cast_selector = parse_cast_selector(region.selector_text)

@@ -576,7 +576,7 @@ def test_typed_region_arguments_resolve_direct_type_aliases(
     body = """
       let<type>(UnsignedT, base::unsigned_of(base::in));
       var<typed>(UnsignedT, scalar_value, cast<static>(UnsignedT, 0));
-      var<runtime_array>(UnsignedT, scratch, value(vector::length));
+      var<register_array>(UnsignedT, scratch, vector::register);
       if<generation>(type::is_same(UnsignedT, ui32)) {
         complete(cast<bitcast>(base::in, scalar_value));
       } else<generation> {
@@ -587,7 +587,7 @@ def test_typed_region_arguments_resolve_direct_type_aliases(
     lowered = _lowered_for_body(catalog, machine_profiles, body)
 
     assert "uint32_t scalar_value = static_cast<uint32_t>(0);" in lowered.body_text
-    assert "std::vector<uint32_t> scratch_storage" in lowered.body_text
+    assert "reinterpret_cast<uint32_t *>(&scratch_storage)" in lowered.body_text
     assert "return ::tsl::bit_cast<int32_t>(scalar_value);" in lowered.body_text
     assert "UnsignedT" not in lowered.body_text
 

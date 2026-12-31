@@ -383,8 +383,8 @@ prim<void:=(m,ptr,v)>[aligned=*, op=pack] compress_store(m, ptr, a):
           tsil """
             let<type>(Base, base::in);
             var<const_infer>(lanes, value(vector::runtime_length));
-            var<runtime_array>(Base, values, lanes);
-            var<runtime_array>(Base, active_values, lanes);
+            var<register_array>(Base, values, vector::register);
+            var<register_array>(Base, active_values, vector::register);
             call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(values, a);
             var<const_infer>(active, call<primitive=select[Vec]>(
               m,
@@ -708,8 +708,8 @@ prim<v:=(m,cptr)>[aligned=*, op=expand] expand_load(m, ptr):
           tsil """
             let<type>(Base, base::in);
             var<const_infer>(lanes, value(vector::runtime_length));
-            var<runtime_array>(Base, active_values, lanes);
-            var<runtime_array>(Base, result, lanes);
+            var<register_array>(Base, active_values, vector::register);
+            var<register_array>(Base, result, vector::register);
             var<const_infer>(active, call<primitive=select[Vec]>(
               m,
               call<primitive=set1[Vec]>(cast<static>(Base, 1)),
@@ -1568,7 +1568,7 @@ prim<v:=cptr+> load_convert_up(ptr):
             let<type>(OutVec, vector::as_base(ToBase));
             let<type>(OutBase, base::generic(OutVec));
             var<const_infer>(out_lanes, value(generic::runtime_length(OutVec)));
-            var<runtime_array>(OutBase, out, out_lanes);
+            var<register_array>(OutBase, out, register::generic(OutVec));
             loop<backend>(i, 0, out_lanes, 1) {
               out[i] = cast<static>(OutBase, *ptr_add(ptr, i));
             }
