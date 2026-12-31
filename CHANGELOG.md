@@ -38,6 +38,8 @@ VS Code extension have independent version lines.
 - `tsl::lane_bits<Vec>` in C++ holds these bits and tests, counts, and reads them
   as 64-bit words. `Vec::max_lane_count_v` is the largest number of lanes that
   `Vec` can have on any processor.
+- `tsl::with_lane_bits<Vec>` in C++ passes the same words to a function and
+  needs only one register of stack for runtime-sized vectors.
 - `tsl::vector_length_matches()` in C++ tells whether the processor has the
   vector length that a build with a fixed SVE or RVV length needs.
 - The generated documentation of `min`, `max`, `hmin`, `hmax`, and `hadd` states
@@ -113,6 +115,10 @@ VS Code extension have independent version lines.
 - Release production is single-owner and draft-first, with normalized
   reproducible archives, exact checksums/manifests, and fail-closed native
   evidence requirements for the final tag.
+- SVE and RVV functions that handle their lanes one by one, such as `expand`,
+  `table_lookup`, and `convert_up`, keep them on the stack and no longer request
+  memory on every call. Eleven of them became 1.7 to 7 times as fast on a RISC-V
+  processor with 256-bit vectors.
 - Unsuffixed calls have an explicit no-hidden-sanitization contract. C++ states
   caller obligations in documentation; Rust exposes an `unsafe fn` exactly when
   a catastrophic obligation remains with the caller.

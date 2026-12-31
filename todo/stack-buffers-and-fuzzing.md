@@ -1,27 +1,18 @@
 # Backlog: stack buffers for SVE and RISC-V, and fuzzing for Rust and RISC-V
 
-Status: decided, planned for rc.5. Added 29 December 2026.
+Status: step 1 done, steps 2 and 3 planned for rc.5. Added 29 December 2026.
 
 **Fuzzing** means: give thousands of random and special inputs to the SIMD version and to a simple reference version, and compare the results.
 
 **Correction:** I said RISC-V is not fuzzed. The fixed-length variants (such as `rvv256m1`) are, with 94 primitives, and they pass. Missing are only the variable-length builds `rvv` and `sve`, and all of Rust.
 
 ## Step 1: stop asking for memory on every call
-- **The problem:** some SVE and RISC-V code puts its values into a box in memory, handles them one by one, and loads them back. TSL asks the system for a new box on every call, and that often costs more than the work itself.
-- **How often:** 108 places in the source, 795 in the generated RISC-V library, even where the box size is known in advance.
-- **The fix:** use a box on the stack, which is memory the function already has.
-  - Fixed length: a box of exactly the right size.
-  - Variable length: the box is declared with the register's own type (such as `vint32m1_t box;`), so the compiler reserves exactly one register of the processor that runs the program: 16 bytes with 128-bit vectors.
-  - This replaces the first idea, a box for the longest vector the standard allows (8 KiB on RISC-V), which is too much for small devices. A static box is no way out: two threads or an interrupt would overwrite each other.
-- **Tried in a small program:** right results with GCC 15 and Clang 21, on RISC-V with 128, 256 and 1,024 bits and on SVE with 128, 512 and 2,048 bits, in the emulator. On RISC-V, both compilers reserve one register for the box.
-- **To check first:**
-  - At least 90 of the 108 boxes are one register big. About 12 may need more, such as index values for narrow lanes; look at each of them.
-  - The box is read through a pointer of another type. That has to hold in all builds with full optimization.
-- **Speed:** with the first idea, `convert_lanes` was 1.2 to 4.9 times faster on your board, and `reverse` and `interleave_lo` did not change. Measure again with the new box.
-- **Small change:** only the translation of `var<runtime_array>` changes, not the 108 places, except for boxes that need more than one register.
-- **Risk:** today's box starts filled with zeros, a stack box doesn't. A test build fills it with garbage, to find code that relies on the zeros.
+Done on 31 December 2026, on the branch `rc5-stack-buffers`.
 
-**Also for masks,** decided on 31 December 2026: `tsl::with_lane_bits<Vec>(mask, function)` calls `function(words, count)` with the bits of the mask in such a box. `tsl::lane_bits` reserves room for the longest vector the standard allows, up to 1 KiB on RISC-V, because a C++ type has a fixed size. The box takes 16 bytes with 128-bit vectors. Not tried yet for masks. `to_integral` stays a number and does not exist for variable lengths.
+- **What changed:** `var<register_array>(element type, name, register type)` replaces `var<runtime_array>`. It declares one register as a local variable and gives a pointer to its lanes. All 108 boxes hold exactly one register, so none needs more.
+- **Speed:** on the RISC-V board (256-bit vectors) all eleven measured functions became 1.7 to 7 times as fast with variable length, and 2 to 7 times with a fixed length.
+- **Zeros:** the old box started filled with zeros, the new one doesn't. The functions with boxes also pass their tests when each box starts with garbage.
+- **Masks:** `tsl::with_lane_bits<Vec>(mask, function)` passes the bits of a mask to a function, from a box of one register.
 
 ## Step 2: fuzz the variable-length builds
 - **The problem:** the reference must know the vector length when it is compiled. These builds learn it only when they run.

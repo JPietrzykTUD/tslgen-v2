@@ -71,4 +71,29 @@ namespace tsl {
   /// \endcond
 };
 
+/**
+ * Calls `function(words, word_count)` with the lanes of `mask` as bits.
+ *
+ * The words are laid out as in `lane_bits`, but take only as much of the stack
+ * as this processor needs: one register for runtime-sized vectors. They exist
+ * only during the call. Returns what `function` returns.
+ */
+@{lane_bits_function_with} {
+  constexpr std::size_t lanes_in_word = 64;
+  const std::size_t word_count = (Vec::lane_count() + lanes_in_word - 1) / lanes_in_word;
+  const auto call = [&](std::uint64_t* words) {
+    // The store writes whole bytes, which may not fill the last word.
+    words[word_count - 1] = 0;
+    ::tsl::store_lane_bits<Vec>(reinterpret_cast<std::uint8_t*>(words), mask);
+    return function(static_cast<const std::uint64_t*>(words), word_count);
+  };
+  if constexpr (Vec::has_static_lane_count_v) {
+    std::uint64_t words[(Vec::max_lane_count_v + lanes_in_word - 1) / lanes_in_word];
+    return call(words);
+  } else {
+    typename Vec::template with_base_type<std::uint64_t>::register_type storage;
+    return call(reinterpret_cast<std::uint64_t*>(&storage));
+  }
+}
+
 }  // namespace tsl

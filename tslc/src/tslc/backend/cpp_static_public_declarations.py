@@ -790,6 +790,25 @@ _DECLARATIONS = (
         ),
     ),
     _StaticDeclaration(
+        CPP_LANE_BITS_HEADER,
+        "lane_bits_function_with",
+        _member(
+            "tsl::with_lane_bits",
+            name="with_lane_bits",
+            owner="tsl",
+            header=CPP_LANE_BITS_HEADER,
+            kind=PublicDeclarationKind.FUNCTION,
+            overload="lane-bits-call",
+            templates=(cpp_type_parameter("Vec"), cpp_type_parameter("Function")),
+            parameters=(
+                CppPublicParameter("mask", "typename Vec::mask_type", "mask"),
+                CppPublicParameter("function", "Function&&", "function"),
+            ),
+            result_type="auto",
+            specifiers=("inline",),
+        ),
+    ),
+    _StaticDeclaration(
         "tsl_algorithm_tags.hpp",
         "algorithm_declaration_vector_tag",
         _type(

@@ -11,8 +11,7 @@ The order was agreed on 29 December 2026. The rule behind it: what changes users
 | --- | --- |
 | `compress_store` on AMD Zen 4 with AVX-512 | Measured on 31 December 2026: for 32- and 64-bit lanes it is 3.6 to 100 times as slow as a plain loop, because the instruction that packs into memory is very slow there. Packing in the register first is 10 to 19 times as fast on Zen 4, but up to 1.5 times as slow on Intel. See [the measurement](zen4-measurement.md) |
 | [Versions for named processors](processor-specific-versions.md), such as Zen 2 and Intel | First use: `compress_store` on AMD. Zen 1 and Zen 4 are measured |
-| [Stack buffers and fuzzing](stack-buffers-and-fuzzing.md) for SVE, RISC-V and Rust | A buffer is as big as one register, so small devices are fine too. Fuzzing the variable-length builds and Rust may still find wrong results |
-| `tsl::with_lane_bits` for masks on small devices | Hands the words of a mask to a function, from a stack buffer of one register. `tsl::lane_bits` needs up to 1 KiB on RISC-V, because a C++ type has a fixed size. Part of the stack buffers above. Decided on 31 December 2026: `to_integral` stays a number and does not exist for variable lengths, and `lane_bits` stays as it is |
+| [Fuzzing](stack-buffers-and-fuzzing.md) for variable-length SVE and RISC-V, and for Rust | It may still find wrong results. The stack buffers of the same plan are done |
 
 ## 1.0.0
 

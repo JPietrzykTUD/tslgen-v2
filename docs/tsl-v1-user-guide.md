@@ -221,6 +221,20 @@ never have more than 64 lanes. The object has room for the widest register of
 the architecture. That is one word for most vectors. With 8-bit lanes it is
 32 bytes for `sve` and 1 KiB for `rvv`.
 
+Where that is too much stack, `tsl::with_lane_bits<Vec>` passes the words to a
+function and needs only one register, for example 16 bytes with 128-bit vectors:
+
+```cpp
+const std::size_t active = tsl::with_lane_bits<Vec>(
+    mask, [](const std::uint64_t* words, std::size_t word_count) {
+      std::size_t sum = 0;
+      for (std::size_t i = 0; i < word_count; ++i) sum += my_popcount(words[i]);
+      return sum;
+    });
+```
+
+The words exist only during the call.
+
 A build with a fixed SVE or RVV length needs a processor with exactly that
 vector length. On any other, the program gives wrong results or crashes, and
 nothing warns about it. A C++ program that may meet another processor should
