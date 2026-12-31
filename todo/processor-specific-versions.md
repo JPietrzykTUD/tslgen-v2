@@ -20,6 +20,7 @@ processors is `tsldata/detail/processors.tsl`. For native builds the compiler te
 - The build does not say which processor it took. It only reports an unknown name.
 - AVX2 on Zen 4 and Zen 1: a plain loop is still faster than every version with AVX2, except on Zen 1 with 32-bit
   lanes and nearly all rows kept.
+- Zen 1, AVX2: repeat the measurement on an idle computer. Three disturbed runs gave 0.76 to 1.01.
 - Zen 2 and Zen 3 are not measured. They take the version for Zen 1 and Zen 4.
 - Clang does not reveal Intel processors, so its users have to name them.
 
