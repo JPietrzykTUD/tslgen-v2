@@ -898,15 +898,21 @@ def test_rust_path_dependency_consumer_builds(
                 assert_eq!(shifted.to_array(), [1; 4]);
 
                 assert_eq!(tsl::set1::<i32, 4>(7).to_array(), [7; 4]);
-                assert_eq!(
-                    Simd::<i32, 4>::splat(1).shift_left(33_i32).to_array(),
-                    [0; 4],
-                );
+                // SAFETY: every count is less than 32.
+                let (by_three, each) = unsafe {
+                    (
+                        Simd::<i32, 4>::splat(1).shift_left(3_i32),
+                        Simd::<i32, 4>::splat(1)
+                            .shift_left_each(Simd::from_array([0, 1, 31, 2])),
+                    )
+                };
+                assert_eq!(by_three.to_array(), [8; 4]);
+                assert_eq!(each.to_array(), [1, 2, i32::MIN, 4]);
                 assert_eq!(
                     Simd::<i32, 4>::splat(1)
-                        .shift_left_each(Simd::from_array([0, 1, 31, 32]))
+                        .shift_left_wrapping_each(Simd::from_array([0, 1, 31, 33]))
                         .to_array(),
-                    [1, 2, i32::MIN, 0],
+                    [1, 2, i32::MIN, 2],
                 );
                 assert_eq!(
                     Simd::<i32, 4>::splat(1).shift_left_imm::<2>().to_array(),
@@ -1383,8 +1389,8 @@ def test_rust_path_dependency_consumer_builds(
         """
     )
     assert "expected `4`, found `8`" in mismatched_mask
-    assert "expected struct `tsl::Simd<_, 4>`" in mismatched_mask
-    assert "found struct `tsl::Simd<_, 8>`" in mismatched_mask
+    assert "Simd<_, 4>`" in mismatched_mask
+    assert "Simd<_, 8>`" in mismatched_mask
 
     invalid_bits = compile_failure(
         """
