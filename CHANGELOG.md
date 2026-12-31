@@ -19,6 +19,10 @@ VS Code extension have independent version lines.
   `dataparallel::fixed<N>` maps onto RVV registers. `rvv128mf2` (VLEN 256) and
   `rvv512mf2` (VLEN 1024) use LMUL 1/2 and cover 8- to 32-bit lanes only; the
   release contract lists each profile's element types.
+- `rvv256m1` and `rvv1024m1` also offer the 128- and 512-bit half register for
+  8- to 32-bit lanes, for example `fixed<16>` for bytes. `extract`, `insert`,
+  `concat`, `extract_imask`, `insert_imask`, and `resize_*` connect both widths.
+  `native` stays at the full register.
 - Stable Rust support for the exact x86 profile set in the generated support
   contract, tested on Rust 1.89 and current stable.
 - Coarse `native | composed | fallback | unknown` implementation-state queries

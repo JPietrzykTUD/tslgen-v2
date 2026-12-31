@@ -250,7 +250,7 @@
     {
       "name": "rvv256m1",
       "target_features": "v",
-      "compile_modes": "rvv_vlen256_lmul1",
+      "compile_modes": "rvv_vlen256_lmul1 rvv_vlen256_lmulf2",
       "backend_flags": {
         "cpp": [
           "-march=rv64imafdcv_zvl256b",
@@ -307,7 +307,7 @@
     {
       "name": "rvv1024m1",
       "target_features": "v",
-      "compile_modes": "rvv_vlen1024_lmul1",
+      "compile_modes": "rvv_vlen1024_lmul1 rvv_vlen1024_lmulf2",
       "backend_flags": {
         "cpp": [
           "-march=rv64imafdcv_zvl1024b",

@@ -39,7 +39,7 @@ def _vector_value(base_tag: str, context: LoweringSession) -> VectorValue:
 def _vector_value_for_extension(
     base_tag: str, extension_name: str, context: LoweringSession
 ) -> VectorValue | None:
-    extension = _catalog_extension(extension_name, context)
+    extension = catalog_extension(extension_name, context)
     if extension is None:
         return None
     return _vector_value_from_extension(base_tag, extension, context.env.support)
@@ -79,7 +79,7 @@ def _fixed_facade_value(
     )
 
 
-def _catalog_extension(extension_name: str, context: LoweringSession) -> Extension | None:
+def catalog_extension(extension_name: str, context: LoweringSession) -> Extension | None:
     catalog = context.env.catalog
     extension = catalog.extensions.get(extension_name)
     if extension is not None:
@@ -178,7 +178,7 @@ class RegisterGenericQuery:
             uses_sized_vector=uses_sized_vector,
             lane_parameter=lane_parameter,
         )
-        extension = _catalog_extension(isa, context)
+        extension = catalog_extension(isa, context)
         return (
             TextValue(
                 spelling,
@@ -311,7 +311,7 @@ class AsExtensionQuery:
         if len(args) != 1 or not isinstance(args[0], TextValue):
             return None
         ext = args[0].as_text()
-        extension = _catalog_extension(ext, context)
+        extension = catalog_extension(ext, context)
         if extension is not None and context.env.support.uses_sized_vector(extension):
             return _sized_vector_value(context.env.type_tag, extension, context)
         return _vector_value_for_extension(context.env.type_tag, ext, context)
@@ -529,7 +529,7 @@ class GenericRuntimeLengthQuery:
                 value.lane_parameter
             )
             return TextValue(spelling) if spelling is not None else None
-        extension = _catalog_extension(value.extension_isa, context)
+        extension = catalog_extension(value.extension_isa, context)
         if extension is None:
             return None
         return _runtime_lane_count_text(extension, value.base_tag, context)

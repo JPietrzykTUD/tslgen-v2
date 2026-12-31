@@ -259,7 +259,11 @@ one-register suffixes read by `intrin::single_register_suffix` for reductions.
 `rvv128mf2` (VLEN 256) and `rvv512mf2` (VLEN 1024) use half a register (LMUL
 1/2). RVV has no 64-bit lanes at that LMUL, so they declare register types only
 for 8- to 32-bit lanes; an extension that declares `vector_register_types`
-states its whole type set, and selection skips the types it leaves out.
+states its whole type set, and selection skips the types it leaves out, as the
+source and as the target of a width change. The LMUL 1 profiles `rvv256m1` and
+`rvv1024m1` activate the matching half register too, so `fixed<N>` finds 128 or
+512 bits there and `extract`, `insert`, `concat`, and the `resize_*` operations
+connect both widths. `native` stays at the full register.
 
 The complete catalog surface is selected and build verified for RVV with no
 coverage-gap or policy-deferred slots. Direct RVV intrinsics implement the

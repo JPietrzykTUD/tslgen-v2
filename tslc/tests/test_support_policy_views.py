@@ -84,6 +84,22 @@ def test_views_filter_representation_change_targets(catalog: Catalog) -> None:
     assert concrete_target_candidates(catalog, extract, "avx2", "si32", policy) == ("sse",)
 
 
+def test_extension_targets_need_a_register_for_the_type(
+    catalog: Catalog,
+    machine_profiles,
+) -> None:
+    extract = catalog.primitives_named("extract", unmasked=False)[0]
+    profile = machine_profiles["rvv256m1"]
+
+    assert concrete_target_candidates(
+        catalog, extract, "rvv256m1", "ui32", profile=profile
+    ) == ("rvv128mf2",)
+    # Half a RISC-V register has no 64-bit lanes.
+    assert concrete_target_candidates(
+        catalog, extract, "rvv256m1", "ui64", profile=profile
+    ) == ()
+
+
 def test_extension_targets_respect_the_active_compilation_mode(
     catalog: Catalog,
     machine_profiles,

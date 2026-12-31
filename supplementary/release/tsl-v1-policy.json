@@ -147,7 +147,7 @@
       "reason": "A fixed-SVE profile emits exactly one fixed-SVE register width, so no distinct same-family source or destination width exists for this representation-change callable."
     },
     {
-      "profiles": ["rvv256m1", "rvv512m2", "rvv1024m4", "rvv1024m1", "rvv128mf2", "rvv512mf2"],
+      "profiles": ["rvv512m2", "rvv1024m4", "rvv128mf2", "rvv512mf2"],
       "backend": "cpp",
       "callable_identities": [
         "concat#v:=(v,v)->extension:ToExtension",
@@ -161,7 +161,33 @@
       ],
       "type_tags": [],
       "reason_id": "TSL-V1-FIXED-RVV-NO-COMPATIBLE-WIDTH",
-      "reason": "A fixed-length RVV profile emits exactly one register-group width, so no distinct same-family source or destination width exists for this representation-change callable."
+      "reason": "Each of these fixed-length RVV profiles emits exactly one register-group width, so no distinct same-family source or destination width exists for this representation-change callable."
+    },
+    {
+      "profiles": ["rvv256m1", "rvv1024m1"],
+      "backend": "cpp",
+      "callable_identities": [
+        "concat#v:=(v,v)->extension:ToExtension",
+        "insert[cast=reinterpret]#v:=(vt,v,sImm)->extension:ToExtension",
+        "insert_imask#im:=(imt,im,usize)->extension:ToExtension",
+        "resize_up_undef[value=undef]#v:=v->extension:ToExtension",
+        "resize_up_zero[value=zero]#v:=v->extension:ToExtension"
+      ],
+      "type_tags": [],
+      "reason_id": "TSL-V1-FIXED-RVV-NO-WIDER-WIDTH",
+      "reason": "The full register is the profile's widest one, so this widening callable starts only from the profile's half register."
+    },
+    {
+      "profiles": ["rvv256m1", "rvv1024m1"],
+      "backend": "cpp",
+      "callable_identities": [
+        "extract[cast=reinterpret]#v:=(v,sImm)->extension:ToExtension",
+        "extract_imask#im:=(im,usize)->extension:ToExtension",
+        "resize_down#v:=v->extension:ToExtension"
+      ],
+      "type_tags": ["si64", "ui64", "f64"],
+      "reason_id": "TSL-V1-RVV-HALF-REGISTER-NO-64-BIT-LANES",
+      "reason": "The profile's only narrower register is LMUL 1/2, which has no 64-bit lanes (RVV requires SEW <= LMUL * ELEN)."
     },
     {
       "profiles": ["sve", "sve128", "sve256", "sve512", "rvv", "rvv256m1", "rvv512m2", "rvv1024m4", "rvv1024m1"],

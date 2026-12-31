@@ -123864,10 +123864,8 @@
           "reachability": [
             "tsl.hpp",
             "profile:rvv1024m1",
-            "header:clang",
-            "enable-macro:TSL_ENABLE_CLANG",
-            "compiler-ids:AppleClang,Clang",
-            "guard:(defined(__clang__))"
+            "header:base",
+            "guard:(defined(__riscv_vector) && (__riscv_vector == 1)) && (defined(__riscv_v_fixed_vlen) && (__riscv_v_fixed_vlen == 1024))"
           ],
           "stability": "stable",
           "kind": "function",
@@ -124056,10 +124054,8 @@
           "reachability": [
             "tsl.hpp",
             "profile:rvv256m1",
-            "header:clang",
-            "enable-macro:TSL_ENABLE_CLANG",
-            "compiler-ids:AppleClang,Clang",
-            "guard:(defined(__clang__))"
+            "header:base",
+            "guard:(defined(__riscv_vector) && (__riscv_vector == 1)) && (defined(__riscv_v_fixed_vlen) && (__riscv_v_fixed_vlen == 256))"
           ],
           "stability": "stable",
           "kind": "function",
@@ -264277,10 +264273,8 @@
           "reachability": [
             "tsl.hpp",
             "profile:rvv1024m1",
-            "header:clang",
-            "enable-macro:TSL_ENABLE_CLANG",
-            "compiler-ids:AppleClang,Clang",
-            "guard:(defined(__clang__))"
+            "header:base",
+            "guard:(defined(__riscv_vector) && (__riscv_vector == 1)) && (defined(__riscv_v_fixed_vlen) && (__riscv_v_fixed_vlen == 1024))"
           ],
           "stability": "stable",
           "kind": "function",
@@ -264490,10 +264484,8 @@
           "reachability": [
             "tsl.hpp",
             "profile:rvv256m1",
-            "header:clang",
-            "enable-macro:TSL_ENABLE_CLANG",
-            "compiler-ids:AppleClang,Clang",
-            "guard:(defined(__clang__))"
+            "header:base",
+            "guard:(defined(__riscv_vector) && (__riscv_vector == 1)) && (defined(__riscv_v_fixed_vlen) && (__riscv_v_fixed_vlen == 256))"
           ],
           "stability": "stable",
           "kind": "function",
@@ -453353,10 +453345,8 @@
           "reachability": [
             "tsl.hpp",
             "profile:rvv1024m1",
-            "header:clang",
-            "enable-macro:TSL_ENABLE_CLANG",
-            "compiler-ids:AppleClang,Clang",
-            "guard:(defined(__clang__))"
+            "header:base",
+            "guard:(defined(__riscv_vector) && (__riscv_vector == 1)) && (defined(__riscv_v_fixed_vlen) && (__riscv_v_fixed_vlen == 1024))"
           ],
           "stability": "stable",
           "kind": "function",
@@ -453527,10 +453517,8 @@
           "reachability": [
             "tsl.hpp",
             "profile:rvv256m1",
-            "header:clang",
-            "enable-macro:TSL_ENABLE_CLANG",
-            "compiler-ids:AppleClang,Clang",
-            "guard:(defined(__clang__))"
+            "header:base",
+            "guard:(defined(__riscv_vector) && (__riscv_vector == 1)) && (defined(__riscv_v_fixed_vlen) && (__riscv_v_fixed_vlen == 256))"
           ],
           "stability": "stable",
           "kind": "function",
@@ -455329,10 +455317,8 @@
           "reachability": [
             "tsl.hpp",
             "profile:rvv1024m1",
-            "header:clang",
-            "enable-macro:TSL_ENABLE_CLANG",
-            "compiler-ids:AppleClang,Clang",
-            "guard:(defined(__clang__))"
+            "header:base",
+            "guard:(defined(__riscv_vector) && (__riscv_vector == 1)) && (defined(__riscv_v_fixed_vlen) && (__riscv_v_fixed_vlen == 1024))"
           ],
           "stability": "stable",
           "kind": "function",
@@ -455503,10 +455489,8 @@
           "reachability": [
             "tsl.hpp",
             "profile:rvv256m1",
-            "header:clang",
-            "enable-macro:TSL_ENABLE_CLANG",
-            "compiler-ids:AppleClang,Clang",
-            "guard:(defined(__clang__))"
+            "header:base",
+            "guard:(defined(__riscv_vector) && (__riscv_vector == 1)) && (defined(__riscv_v_fixed_vlen) && (__riscv_v_fixed_vlen == 256))"
           ],
           "stability": "stable",
           "kind": "function",
@@ -457305,10 +457289,8 @@
           "reachability": [
             "tsl.hpp",
             "profile:rvv1024m1",
-            "header:clang",
-            "enable-macro:TSL_ENABLE_CLANG",
-            "compiler-ids:AppleClang,Clang",
-            "guard:(defined(__clang__))"
+            "header:base",
+            "guard:(defined(__riscv_vector) && (__riscv_vector == 1)) && (defined(__riscv_v_fixed_vlen) && (__riscv_v_fixed_vlen == 1024))"
           ],
           "stability": "stable",
           "kind": "function",
@@ -457479,10 +457461,8 @@
           "reachability": [
             "tsl.hpp",
             "profile:rvv256m1",
-            "header:clang",
-            "enable-macro:TSL_ENABLE_CLANG",
-            "compiler-ids:AppleClang,Clang",
-            "guard:(defined(__clang__))"
+            "header:base",
+            "guard:(defined(__riscv_vector) && (__riscv_vector == 1)) && (defined(__riscv_v_fixed_vlen) && (__riscv_v_fixed_vlen == 256))"
           ],
           "stability": "stable",
           "kind": "function",
@@ -462307,6 +462287,38 @@
           "classification_scope": "descendants"
         },
         {
+          "identity": "tsl::rvv128mf2#extension-tag",
+          "name": "rvv128mf2",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:rvv256m1",
+            "header:base",
+            "guard:(defined(__riscv_vector) && (__riscv_vector == 1)) && (defined(__riscv_v_fixed_vlen) && (__riscv_v_fixed_vlen == 256))"
+          ],
+          "stability": "unstable",
+          "kind": "type",
+          "overload": "generated-extension-tag",
+          "template_parameters": [],
+          "parameters": [],
+          "result_type": null,
+          "specifiers": [],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "descendants"
+        },
+        {
           "identity": "tsl::rvv256m1#extension-tag",
           "name": "rvv256m1",
           "owner": "tsl",
@@ -462347,6 +462359,38 @@
             "profile:rvv512m2",
             "header:base",
             "guard:(defined(__riscv_vector) && (__riscv_vector == 1)) && (defined(__riscv_v_fixed_vlen) && (__riscv_v_fixed_vlen == 256))"
+          ],
+          "stability": "unstable",
+          "kind": "type",
+          "overload": "generated-extension-tag",
+          "template_parameters": [],
+          "parameters": [],
+          "result_type": null,
+          "specifiers": [],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "descendants"
+        },
+        {
+          "identity": "tsl::rvv512mf2#extension-tag",
+          "name": "rvv512mf2",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:rvv1024m1",
+            "header:base",
+            "guard:(defined(__riscv_vector) && (__riscv_vector == 1)) && (defined(__riscv_v_fixed_vlen) && (__riscv_v_fixed_vlen == 1024))"
           ],
           "stability": "unstable",
           "kind": "type",
@@ -521515,6 +521559,38 @@
           "classification_scope": "descendants"
         },
         {
+          "identity": "tsl::simd#rvv128mf2-registration",
+          "name": "simd",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:rvv256m1",
+            "header:base",
+            "guard:(defined(__riscv_vector) && (__riscv_vector == 1)) && (defined(__riscv_v_fixed_vlen) && (__riscv_v_fixed_vlen == 256))"
+          ],
+          "stability": "unstable",
+          "kind": "type",
+          "overload": "generated-rvv128mf2-specialization",
+          "template_parameters": [],
+          "parameters": [],
+          "result_type": null,
+          "specifiers": [],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "descendants"
+        },
+        {
           "identity": "tsl::simd#rvv256m1-registration",
           "name": "simd",
           "owner": "tsl",
@@ -521559,6 +521635,38 @@
           "stability": "unstable",
           "kind": "type",
           "overload": "generated-rvv512m2-specialization",
+          "template_parameters": [],
+          "parameters": [],
+          "result_type": null,
+          "specifiers": [],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "descendants"
+        },
+        {
+          "identity": "tsl::simd#rvv512mf2-registration",
+          "name": "simd",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:rvv1024m1",
+            "header:base",
+            "guard:(defined(__riscv_vector) && (__riscv_vector == 1)) && (defined(__riscv_v_fixed_vlen) && (__riscv_v_fixed_vlen == 1024))"
+          ],
+          "stability": "unstable",
+          "kind": "type",
+          "overload": "generated-rvv512mf2-specialization",
           "template_parameters": [],
           "parameters": [],
           "result_type": null,
