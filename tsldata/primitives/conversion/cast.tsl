@@ -2767,7 +2767,6 @@ prim<v:=v> convert_lanes(data):
           tsil """
             let<type>(InBase, base::in);
             let<type>(OutBase, base::generic(ToVec));
-            var<const_infer>(lanes, value(vector::runtime_length));
             var<register_array>(OutBase, result, register::generic(ToVec));
             if<generation>(type::is_same(OutBase, base::signed_of(base::in)) || type::is_same(OutBase, base::unsigned_of(base::in))) {
               let<type>(NativeVec, vector::as_base(OutBase));
@@ -2776,6 +2775,7 @@ prim<v:=v> convert_lanes(data):
                 intrin<svcvt_, build[infix=OutBase, suffix=base::in, post=x]>(call<primitive=mask_true[Vec]>(), data)
               );
             } else<generation> {
+              var<const_infer>(lanes, value(vector::runtime_length));
               var<register_array>(InBase, source, vector::register);
               call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(source, data);
               loop<backend>(i, 0, lanes, 1) {
