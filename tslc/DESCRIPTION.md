@@ -523,6 +523,16 @@ Region handlers
 keyword; a query evaluator ([lower/queries.py](src/tslc/lower/queries.py))
 resolves the `<...>` selectors.
 
+A variant with `tailored_for` is the choice when the build names one of its
+processors. [catalog/processors.py](src/tslc/catalog/processors.py) holds the
+processors of `tsldata/detail/processors.tsl` and the markers by which each
+compiler reveals them, and
+[backend/processor_choice.py](src/tslc/backend/processor_choice.py) joins them
+with the lowered variants and picks the processors that the tests name. C++
+decides in `tsl_processor.hpp` and in the default of the variant selector, Rust
+in `build.rs`, which sets the `tsl_processor` cfg. The choice is made when the
+user's code is compiled, and a measured policy overrides it.
+
 Address intent is a typed `address<of|borrow_mut>(...)` TSIL region. Pointer
 casts consume that region or an ordinary pointer-valued expression; common
 lowering never parses C++ `&` or Rust `&mut` tokens from `RawText`.

@@ -151,12 +151,15 @@ def _variants(
 ) -> tuple[ImplementationVariant, ...]:
     promoted: list[ImplementationVariant] = []
     for variant in variants:
+        fields = {field.key.text: field for field in variant.fields}
         for envelope in variant.body_envelopes:
             promoted.append(
                 ImplementationVariant(
                     name=variant.name,
                     body_text=envelope.payload_text,
                     safety=_variant_safety(variant),
+                    tailored_for=tuple(_list_text(fields.get("tailored_for"))),
+                    reason=_field_text(fields.get("reason")) or "",
                     source_order=envelope.source_order,
                     source=_source_span(variant.source),
                     body_source=_source_span(envelope.payload_source),

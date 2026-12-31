@@ -8,9 +8,10 @@ from tslc.catalog.validation._schema_common import (
     KNOWN_BOOLEAN_VALUES,
     diagnose_duplicate_fields,
     invalid_enum,
+    is_scalar_list,
     validate_known_fields,
 )
-from tslc.syntax.access import child, children, field_text, source_span
+from tslc.syntax.access import child, children, field_text, list_text, source_span
 from tslc.diagnostics import Diagnostic, diagnostic_at
 from tslc.syntax.ast import (
     ParsedImplementationSelectorEntry,
@@ -22,7 +23,9 @@ from tslc.syntax.ast import (
 
 KNOWN_SAFETY_FIELDS = frozenset({"internal_unsafe", "caller_unsafe", "reasons"})
 KNOWN_VARIANT_SAFETY_FIELDS = frozenset({"internal_unsafe", "reasons"})
-KNOWN_VARIANT_FIELDS = frozenset({"safety", "tsil", "tsl"})
+KNOWN_VARIANT_FIELDS = frozenset(
+    {"reason", "safety", "tailored_for", "tsil", "tsl"}
+)
 _VARIANT_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 KNOWN_SELECTOR_METADATA_FIELDS = frozenset(
     {
@@ -307,6 +310,32 @@ def _validate_variants_field(
             )
         for body in bodies:
             _validate_variant_body_field(variant, body, diagnostics)
+        _validate_variant_tailoring(variant, diagnostics)
+
+
+def _validate_variant_tailoring(
+    variant: ParsedTslField,
+    diagnostics: list[Diagnostic],
+) -> None:
+    fields = {child.key.text: child for child in children(variant)}
+    tailored = fields.get("tailored_for")
+    reason = fields.get("reason")
+    if tailored is None and reason is None:
+        return
+    if tailored is None or not is_scalar_list(tailored) or not list_text(tailored):
+        message = "needs a non-empty list `tailored_for [vendor::processor, ...]`"
+    elif reason is None or not field_text(reason):
+        message = "needs a `reason` that says why it is faster on these processors"
+    else:
+        return
+    diagnostics.append(
+        diagnostic_at(
+            severity="error",
+            code="TSL-CATALOG-MALFORMED-VARIANT",
+            message=f"implementation variant {variant.key.text!r} {message}",
+            source=source_span((tailored or reason or variant).source),
+        )
+    )
 
 
 def _validate_variant_body_field(

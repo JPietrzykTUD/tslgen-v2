@@ -9,6 +9,7 @@ from typing import Literal
 
 from tslc.backend.checked_api import CheckedConditionPlan
 from tslc.backend.emitted_profile import EmittedProfile
+from tslc.backend.processor_choice import tailored_variants
 from tslc.backend.rust_checked_primitives import (
     TRAIT_PRECONDITION_KINDS,
     trait_precondition_condition,
@@ -456,6 +457,8 @@ def rust_policy_selection_reason(
 ) -> str | None:
     """Return why an exact Rust candidate is not admitted for selection."""
 
+    if tailored_variants(spec):
+        return "the processor that a build names selects among its variants"
     shape_reason = rust_policy_selection_shape_reason(
         key, spec, candidate_ids=candidate_ids
     )

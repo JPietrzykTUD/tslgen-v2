@@ -19,6 +19,7 @@ from tslc.lower.lowerer import LoweredSpecialization, varying_positions
 
 if TYPE_CHECKING:
     from tslc.backend.emitted_profile import EmittedProfile
+from tslc.backend.processor_choice import validate_tailored_shapes
 
 
 def validate_rust_profiles(profiles: tuple[EmittedProfile, ...]) -> tuple[Diagnostic, ...]:
@@ -26,6 +27,7 @@ def validate_rust_profiles(profiles: tuple[EmittedProfile, ...]) -> tuple[Diagno
     diagnostics: list[Diagnostic] = list(static_diagnostics)
     checked_name_diagnostics = _validate_checked_names(profiles)
     diagnostics.extend(checked_name_diagnostics)
+    diagnostics.extend(validate_tailored_shapes(profiles, "rust"))
     if (
         not static_diagnostics
         and not checked_name_diagnostics

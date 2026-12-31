@@ -326,6 +326,7 @@ def _serialize_verify_profile(profile: VerifyProfile) -> dict[str, object]:
             }
             for failure in profile.compile_failures
         ),
+        "processors": profile.processors,
     }
 
 

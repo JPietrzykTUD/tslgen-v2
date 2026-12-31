@@ -396,6 +396,11 @@ def _rust_command_groups(
             if runner_prefix(profile, config):
                 step = "build-tests"
                 extra_args = ("--no-run", "--message-format=json")
+        test_environment = (
+            _rust_environment_with_cfg(profile, config, "tsl_value_tests")
+            if config.run_value_tests
+            else rust_environment(profile, config)
+        )
         commands = [
             BuildCommand(
                 backend_id="rust",
@@ -413,12 +418,18 @@ def _rust_command_groups(
                     *extra_args,
                 ),
                 cwd=root,
-                env=(
-                    _rust_environment_with_cfg(profile, config, "tsl_value_tests")
-                    if config.run_value_tests
-                    else rust_environment(profile, config)
-                ),
+                env=(*test_environment, *processor_environment),
                 severity_on_failure=severity,
+            )
+            # Functions tailored to a processor are tested as if the build named it.
+            for processor_environment in (
+                (),
+                *(
+                    (BuildCommandEnvironment(key="TSL_PROCESSOR", value=processor),)
+                    for processor in (
+                        profile.processors if config.run_value_tests else ()
+                    )
+                ),
             )
         ]
         commands.extend(

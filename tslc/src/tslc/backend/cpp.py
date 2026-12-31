@@ -32,6 +32,8 @@ from tslc.backend.primitive_facade import (
 )
 from tslc.backend.primitive_rendering import body_for as _body_for
 from tslc.backend.primitive_rendering import variant_names as _variant_names
+from tslc.backend.processor_choice import tailored_variants
+from tslc.backend.cpp_processor import cpp_processor_condition
 from tslc.backend.public_declarations import (
     PublicDeclarationKind,
     PublicDeclarationStability,
@@ -503,15 +505,22 @@ class CppBackend:
         enum_values = ",\n".join(
             ("    default_", *(f"    {name}" for name in variants))
         )
+        params = _selector_template_params(shape, specializations)
+        head = f"template <{', '.join(params)}>\n"
+        default = f"{variant_enum_name(primitive_name)}::default_"
+        choice = _cpp_processor_choice(primitive_name, specializations, head)
+        if choice:
+            arguments = ", ".join(param.rsplit(" ", 1)[1] for param in params)
+            default = f"{processor_choice_name(primitive_name)}<{arguments}>::value"
         return (
             "namespace detail::variants {\n"
             f"enum class {variant_enum_name(primitive_name)} {{\n"
             f"{enum_values},\n"
             "};\n\n"
-            f"template <{', '.join(_selector_template_params(shape, specializations))}>\n"
+            f"{choice}"
+            f"{head}"
             f"struct {variant_selector_name(primitive_name)} {{\n"
-            f"    static constexpr auto value = "
-            f"{variant_enum_name(primitive_name)}::default_;\n"
+            f"    static constexpr auto value = {default};\n"
             "};\n"
             "}  // namespace detail::variants"
         )
@@ -794,40 +803,9 @@ class CppBackend:
         variant_name: str | None = None,
     ) -> str:
         first = group[0]
-        # A sized vector is parameterized by its lane parameter, so it emits as a partial
-        # specialization rather than a full specialization.
-        # Free template params of the (partial) specialization: the sized vector's lane parameter
-        # and an `sImm` immediate (both unbound, so they appear in the head AND the key);
-        # concrete axis values are bound literals (key only).
-        free: list[str] = []
         vec = _vector_type(first)
-        # A monomorphized slot (numeric `lane_parameter`) is a full specialization over a concrete
-        # `generic<16>`, so it adds no lane template parameter; a `LANES`-parametric sized vector
-        # adds the unbound lane param to the (partial-specialization) head.
-        lane_parameter = first.lane_parameter
-        if (
-            first.uses_sized_vector
-            and lane_parameter is not None
-            and not lane_parameter.isdigit()
-        ):
-            free.append(f"std::size_t {lane_parameter}")
-        if first.immediate is not None:
-            free.append(f"{first.immediate[1]} {first.immediate[0]}")
-        # Free SIMD type params are unbound in the (partial) specialization — head AND key.
-        free += [f"class {param.name}" for param in first.type_params]
-        free += [f"{typ} {name}" for name, typ, _ in first.generic_params]
+        free, key = _cpp_specialization_key(first)
         head = f"template <{', '.join(free)}>" if free else "template <>"
-        # A boolean-wildcard attribute keys the specialization so both variants coexist.
-        # A representation-change primitive keys on (source, target) so each target is its
-        # own specialization (`reinterpret_impl<simd<i32,avx2>, simd<u32,avx2>>`).
-        key = vec
-        if first.target is not None:
-            key += f", {first.target.vector_spelling}"
-        key += "".join(f", {param.name}" for param in first.type_params)
-        key += "".join(f", {value}" for _, value in first.axis)
-        if first.immediate is not None:
-            key += f", {first.immediate[0]}"
-        key += "".join(f", {name}" for name, _, _ in first.generic_params)
         key += "".join(
             f", {_cpp_base_dispatch_key_tag(param.base_type_binding)}"
             for param in _specialized_base_type_params(first)
@@ -1755,6 +1733,85 @@ def variant_enum_name(primitive_name: str) -> str:
 
 def variant_selector_name(primitive_name: str) -> str:
     return f"{primitive_name}_selector"
+
+
+def processor_choice_name(primitive_name: str) -> str:
+    return f"{primitive_name}_for_processor"
+
+
+def _cpp_processor_choice(
+    primitive_name: str,
+    specializations: tuple[LoweredSpecialization, ...],
+    primary_head: str,
+) -> str:
+    """The variant for the processor that the build names; a measured policy wins."""
+
+    enum = variant_enum_name(primitive_name)
+    name = processor_choice_name(primitive_name)
+    by_processors: dict[tuple[str, ...], list[str]] = {}
+    for spec in specializations:
+        for variant, processors in tailored_variants(spec):
+            free, key = _cpp_specialization_key(spec)
+            by_processors.setdefault(processors, []).append(
+                f"template <{', '.join(free)}>\n"
+                f"struct {name}<{key}> {{\n"
+                f"    static constexpr auto value = {enum}::{variant};\n"
+                "};\n"
+            )
+    if not by_processors:
+        return ""
+    return (
+        f"{primary_head}"
+        f"struct {name} {{\n"
+        f"    static constexpr auto value = {enum}::default_;\n"
+        "};\n"
+        + "".join(
+            f"#if {cpp_processor_condition(processors)}\n"
+            f"{''.join(definitions)}"
+            "#endif\n"
+            for processors, definitions in by_processors.items()
+        )
+        + "\n"
+    )
+
+
+def _cpp_specialization_key(first: LoweredSpecialization) -> tuple[list[str], str]:
+    """Free template parameters and bound arguments of a (partial) specialization.
+
+    A sized vector is parameterized by its lane parameter, so it emits as a partial
+    specialization rather than a full specialization. Its lane parameter and an
+    `sImm` immediate are unbound, so they appear in the head AND the key; concrete
+    axis values are bound literals (key only).
+    """
+
+    free: list[str] = []
+    # A monomorphized slot (numeric `lane_parameter`) is a full specialization over a concrete
+    # `generic<16>`, so it adds no lane template parameter; a `LANES`-parametric sized vector
+    # adds the unbound lane param to the (partial-specialization) head.
+    lane_parameter = first.lane_parameter
+    if (
+        first.uses_sized_vector
+        and lane_parameter is not None
+        and not lane_parameter.isdigit()
+    ):
+        free.append(f"std::size_t {lane_parameter}")
+    if first.immediate is not None:
+        free.append(f"{first.immediate[1]} {first.immediate[0]}")
+    # Free SIMD type params are unbound in the (partial) specialization — head AND key.
+    free += [f"class {param.name}" for param in first.type_params]
+    free += [f"{typ} {name}" for name, typ, _ in first.generic_params]
+    # A boolean-wildcard attribute keys the specialization so both variants coexist.
+    # A representation-change primitive keys on (source, target) so each target is its
+    # own specialization (`reinterpret_impl<simd<i32,avx2>, simd<u32,avx2>>`).
+    key = _vector_type(first)
+    if first.target is not None:
+        key += f", {first.target.vector_spelling}"
+    key += "".join(f", {param.name}" for param in first.type_params)
+    key += "".join(f", {value}" for _, value in first.axis)
+    if first.immediate is not None:
+        key += f", {first.immediate[0]}"
+    key += "".join(f", {name}" for name, _, _ in first.generic_params)
+    return free, key
 
 
 def _specialized_base_type_params(

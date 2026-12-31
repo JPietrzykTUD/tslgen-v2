@@ -259,6 +259,24 @@ the [support contract](tsl-v1-support.md). QEMU multi-vector-length correctness
 is recorded in the [scalable verification evidence](../supplementary/release/tsl-v1-scalable-verification.md);
 native SVE and RVV attestations remain final-release gates.
 
+## Naming the processor
+
+A few functions have a version that is much faster on certain processors, for
+example `compress_store` on AMD Zen 4. All versions return the same results. TSL
+takes them when the build names the processor, in this order:
+
+1. You name it. In CMake: `-DTSL_PROCESSOR=amd::zen4`. In Rust: set
+   `TSL_PROCESSOR=amd::zen4` in the environment of `cargo build`. Without CMake:
+   `-DTSL_PROCESSOR_AMD_ZEN4`.
+2. The compiler option names it: `-march=znver4`, or `-C target-cpu=znver4` in
+   Rust. With `native` it is the processor of the computer that compiles.
+3. In C++, the profile names it, such as `TSL_PROFILE=zen4`.
+
+Otherwise TSL takes the default version, which is never far from the best one.
+Clang does not reveal Intel processors, so name those yourself. The known names
+are `amd::zen1` to `amd::zen5`, `intel::cascade_lake`, and
+`intel::sapphire_rapids`.
+
 ## Implementation state
 
 `native`, `composed`, `fallback`, and `unknown` describe implementation

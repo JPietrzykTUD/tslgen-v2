@@ -12,7 +12,10 @@ CPP_VALUE_TEST_SUPPORT = CPP_VALUE_TEST_RENDERER.backend_support()
 
 
 def render_cpp_values_runner(
-    profile: ValueTestProfilePlan, assets: RenderAssets
+    profile: ValueTestProfilePlan,
+    assets: RenderAssets,
+    *,
+    processor_macro: str | None = None,
 ) -> str:
     functions = [
         _guarded(render_cpp_case(case), case) for case in profile.runner_cases
@@ -27,6 +30,7 @@ def render_cpp_values_runner(
     )
     return assets.fill(
         "cpp_value_tests.cpp.tmpl",
+        processor=f"#define {processor_macro} 1\n" if processor_macro else "",
         support_includes=support_includes,
         body=body,
         call_lines=call_lines,

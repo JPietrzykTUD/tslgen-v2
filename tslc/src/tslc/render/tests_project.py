@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from dataclasses import replace
 import json
 
+from tslc.backend.cpp_processor import cpp_processor_macro
+from tslc.backend.processor_choice import ProcessorTests
 from tslc.backend.rust_package import (
     DEFAULT_RUST_PACKAGE_CONFIG,
     RustPackageConfig,
@@ -11,7 +15,7 @@ from tslc.backend.rust_package import (
 from tslc.compiler_assets import RenderAssets
 from tslc.output.artifacts import Artifact
 from tslc.backend.rust_static_selection import RustStaticSelectionPlan
-from tslc.render._common import slug, text
+from tslc.render._common import processor_file_stem, slug, text
 from tslc.render.rust_static_selection import (
     rust_static_fallback_cfg,
     rust_static_profile_cfg,
@@ -31,6 +35,7 @@ def cpp_test_artifacts(
     assets: RenderAssets,
     *,
     media_type: str,
+    processor_tests: Mapping[str, ProcessorTests],
 ) -> list[Artifact]:
     """C++ value-test sources: the shared helper asset plus one runner per profile."""
 
@@ -60,6 +65,27 @@ def cpp_test_artifacts(
                 source,
                 media_type=media_type,
             )
+        )
+        tests = processor_tests.get(profile.profile_name, ProcessorTests())
+        artifacts.extend(
+            text(
+                f"cpp/tests/values_{slug(profile.profile_name)}"
+                f"_{processor_file_stem(processor)}.cpp",
+                render_cpp_values_runner(
+                    replace(
+                        profile,
+                        cases=tuple(
+                            case
+                            for case in profile.cases
+                            if case.call_name in tests.primitives
+                        ),
+                    ),
+                    assets,
+                    processor_macro=cpp_processor_macro(processor),
+                ),
+                media_type=media_type,
+            )
+            for processor in tests.processors
         )
         artifacts.extend(
             text(

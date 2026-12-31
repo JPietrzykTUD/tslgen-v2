@@ -12,6 +12,12 @@ def slug(profile_name: str) -> str:
     return identifier_slug(profile_name)
 
 
+def processor_file_stem(processor_name: str) -> str:
+    """``amd::zen4`` -> ``amd_zen4``."""
+
+    return processor_name.replace("::", "_")
+
+
 def text(logical_path: str, content: str, *, media_type: str) -> Artifact:
     return Artifact(
         logical_path=logical_path,

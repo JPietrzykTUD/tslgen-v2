@@ -107,6 +107,8 @@ class VerifyProfile:
     # Optional runner profile used to run value tests for this profile.
     runner: VerifyRunner | None = None
     compile_failures: tuple[VerifyCompileFailure, ...] = ()
+    # Processors to name in additional test runs, for versions tailored to them.
+    processors: tuple[str, ...] = ()
 
     def for_this_machine(self) -> VerifyProfile:
         """The profile built by the native compiler and run without an emulator."""

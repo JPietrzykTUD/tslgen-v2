@@ -40,6 +40,9 @@ VS Code extension have independent version lines.
   `Vec` can have on any processor.
 - `tsl::with_lane_bits<Vec>` in C++ passes the same words to a function and
   needs only one register of stack for runtime-sized vectors.
+- A build can name its processor, for example with `-march=znver4`,
+  `TSL_PROCESSOR=amd::zen4`, or the profile `zen4`. Functions with a faster version
+  for that processor then use it. The first one is `compress_store`.
 - `tsl::vector_length_matches()` in C++ tells whether the processor has the
   vector length that a build with a fixed SVE or RVV length needs.
 - The generated documentation of `min`, `max`, `hmin`, `hmax`, and `hadd` states
@@ -115,6 +118,11 @@ VS Code extension have independent version lines.
 - Release production is single-owner and draft-first, with normalized
   reproducible archives, exact checksums/manifests, and fail-closed native
   evidence requirements for the final tag.
+- `compress_store` with AVX-512 and 32- or 64-bit lanes compresses in the register
+  by default. That is 10 to 19 times as fast on AMD Zen 4 and up to 1.5 times as
+  slow on Intel, where builds that name `intel::cascade_lake` or
+  `intel::sapphire_rapids` keep the old version. With AVX2, builds that name
+  `amd::zen1` to `amd::zen4` copy the lanes in pieces again.
 - SVE and RVV functions that handle their lanes one by one, such as `expand`,
   `table_lookup`, and `convert_up`, keep them on the stack and no longer request
   memory on every call. Eleven of them became 1.7 to 7 times as fast on a RISC-V

@@ -71,6 +71,10 @@ from tslc.catalog.validation._schema_overloads import (
     KNOWN_OVERLOAD_AXIS_FIELDS,
     KNOWN_OVERLOAD_VALUE_FIELDS,
 )
+from tslc.catalog.validation._schema_processors import (
+    KNOWN_PROCESSOR_BACKEND_FIELDS,
+    KNOWN_PROCESSOR_FIELDS,
+)
 from tslc.catalog.validation._schema_target_families import (
     KNOWN_BACKEND_PROFILE_FIELDS,
     KNOWN_EXTENSION_FAMILY_FIELDS,
@@ -153,6 +157,7 @@ _TOP_LEVEL_SNIPPETS = (
     ("description", 'description "${1}"'),
     ("target_families", "target_families:\n  ${0}"),
     ("overload_axes", "overload_axes:\n  ${0}"),
+    ("processors", "processors:\n  ${0}"),
 )
 
 
@@ -302,7 +307,24 @@ def _field_candidates(
         return _target_family_fields(path, catalog, backends)
     if path[:1] == ("overload_axes",):
         return _overload_registry_fields(path, catalog)
+    if path[:1] == ("processors",):
+        return _processor_fields(path, catalog, backends)
     return (), "field", "TSL field"
+
+
+def _processor_fields(
+    path: tuple[str, ...],
+    catalog: Catalog,
+    backends: Iterable[str],
+) -> tuple[Iterable[str], AuthoringCompletionKind, str]:
+    if len(path) == 1:
+        vendors = {processor.vendor for processor in catalog.processors.values()}
+        return vendors, "class", "processor vendor"
+    if len(path) == 3:
+        return (*KNOWN_PROCESSOR_FIELDS, *backends), "field", "processor field"
+    if len(path) == 4 and path[-1] in backends:
+        return KNOWN_PROCESSOR_BACKEND_FIELDS, "field", "processor marker"
+    return (), "field", "processor"
 
 
 def _overload_registry_fields(
@@ -586,6 +608,9 @@ def _value_completions(
     }:
         values = catalog.target_families.known_extension_families
         detail = "extension family"
+    elif field == "tailored_for":
+        values = catalog.processors
+        detail = "processor"
     elif field == "runner_kinds":
         values = {
             runner

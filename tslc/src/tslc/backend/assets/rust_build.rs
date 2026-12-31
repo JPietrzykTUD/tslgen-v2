@@ -18,6 +18,10 @@ const POLICY_ENVIRONMENT: &str = "TSL_RUST_VARIANT_POLICY_FILE";
 const BENCHMARK_CODEGEN_CONTRACT: &str = "@{benchmark_codegen_contract}";
 const POLICY_PROFILES: &[GeneratedProfile] = @{policy_profiles};
 
+const PROCESSOR_ENVIRONMENT: &str = "TSL_PROCESSOR";
+// Processors that a build can name, with their names for `-C target-cpu`.
+const PROCESSORS: &[(&str, &[&str])] = @{processors};
+
 const TRACKED_ENVIRONMENT: &[&str] = &[
     "CARGO",
     "RUSTC",
@@ -70,6 +74,7 @@ fn main() {
 
     let rustflags = optional("RUSTFLAGS");
     let encoded_rustflags = optional("CARGO_ENCODED_RUSTFLAGS");
+    name_processor(&rustflags, &encoded_rustflags);
     let benchmark_enabled = rustflag_cfg_enabled(
         &rustflags,
         &encoded_rustflags,
@@ -166,6 +171,51 @@ fn main() {
         )
         .unwrap_or_else(|error| panic!("Rust variant policy validation failed: {error}"));
     }
+}
+
+/// Tells the crate which processor the build names, if it names one: with
+/// `TSL_PROCESSOR=amd::zen4` in the environment, or with `-C target-cpu`.
+/// Some functions have a version that is faster there and never changes a result.
+fn name_processor(rustflags: &str, encoded_rustflags: &str) {
+    println!("cargo:rerun-if-env-changed={PROCESSOR_ENVIRONMENT}");
+    let names = PROCESSORS
+        .iter()
+        .map(|(name, _)| format!("{name:?}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    println!("cargo::rustc-check-cfg=cfg(tsl_processor, values({names}))");
+    let named = optional(PROCESSOR_ENVIRONMENT);
+    let processor = if named.is_empty() {
+        rustflag_value(rustflags, encoded_rustflags, "target-cpu").and_then(|cpu| {
+            let cpu = if cpu == "native" { native_cpu()? } else { cpu };
+            PROCESSORS
+                .iter()
+                .find(|(_, cpus)| cpus.contains(&cpu.as_str()))
+        })
+    } else {
+        Some(
+            PROCESSORS
+                .iter()
+                .find(|(name, _)| *name == named)
+                .unwrap_or_else(|| {
+                    panic!("unknown {PROCESSOR_ENVIRONMENT}={named:?}; known are {names}")
+                }),
+        )
+    };
+    if let Some((name, _)) = processor {
+        println!("cargo::rustc-cfg=tsl_processor={name:?}");
+    }
+}
+
+/// The processor that `-C target-cpu=native` stands for, as `rustc` names it.
+fn native_cpu() -> Option<String> {
+    let output = Command::new(required("RUSTC"))
+        .args(["--print", "target-cpus"])
+        .output()
+        .ok()?;
+    let text = String::from_utf8(output.stdout).ok()?;
+    let (_, rest) = text.split_once("(currently ")?;
+    Some(rest.split_once(')')?.0.to_string())
 }
 
 fn emit_benchmark_context(context: &BuildContext) {

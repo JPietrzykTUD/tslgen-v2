@@ -39,6 +39,8 @@ class LoweredImplementationVariant:
     body: LoweredBody
     implementation_state: ImplementationState = ImplementationState.UNKNOWN
     safety: ImplementationSafety = field(default_factory=ImplementationSafety)
+    # Names of the processors on which this body is the choice.
+    tailored_for: tuple[str, ...] = ()
 
     @property
     def body_text(self) -> str:

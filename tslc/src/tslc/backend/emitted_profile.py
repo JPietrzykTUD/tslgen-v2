@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from tslc.backend.emitted_names import finalize_emitted_names
 from tslc.catalog.machine_profiles import MachineProfile
 from tslc.catalog.model import Extension
+from tslc.catalog.processors import Processor
 from tslc.catalog.target_families import ProfileFamilyCapability
 from tslc.support_policy import DEFAULT_SUPPORT_POLICY
 
@@ -31,6 +32,8 @@ class EmittedProfile:
     ]
     extensions: Mapping[str, Extension] = field(default_factory=dict)
     profile_family: ProfileFamilyCapability | None = None
+    # Every processor that a build can name, in declared order.
+    processors: tuple[Processor, ...] = ()
 
     def __init__(
         self,
@@ -40,6 +43,7 @@ class EmittedProfile:
         ],
         extensions: Mapping[str, Extension] = MappingProxyType({}),
         profile_family: ProfileFamilyCapability | None = None,
+        processors: tuple[Processor, ...] = (),
         *,
         immediate_split_names: frozenset[str],
     ) -> None:
@@ -62,6 +66,7 @@ class EmittedProfile:
             MappingProxyType(dict(sorted(extensions.items()))),
         )
         object.__setattr__(self, "profile_family", profile_family)
+        object.__setattr__(self, "processors", processors)
 
     def specializations(
         self, backend_id: str

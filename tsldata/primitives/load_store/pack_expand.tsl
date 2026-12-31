@@ -67,6 +67,8 @@ prim<void:=(m,ptr,v)>[aligned=*, op=pack] compress_store(m, ptr, a):
     - {tags [store, wide, full_register], type "f32", case {inputs [[1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0], 56173], expected [1.0, 3.0, 4.0, 6.0, 7.0, 9.0, 10.0, 12.0, 13.0, 15.0, 16.0, 0.0, 0.0, 0.0, 0.0, 0.0]}}
     - {tags [store, wide, full_register], type "f64", case {inputs [[-1.0, -2.0, -3.0, -4.0, -5.0, -6.0, -7.0, -8.0], 109], expected [-1.0, -3.0, -4.0, -6.0, -7.0, 0.0, 0.0, 0.0]}}
   impls:
+    # Compressing in the register and storing with a mask is never far from the best choice.
+    # Compressing into memory is one instruction, but a very slow one on some processors.
     [avx512, avx2_vl, sse_vl]:
       [?i32, ?i64]:
         requires:
@@ -76,18 +78,31 @@ prim<void:=(m,ptr,v)>[aligned=*, op=pack] compress_store(m, ptr, a):
         safety:
           internal_unsafe true
           caller_unsafe true
-          reasons [intrinsic, raw_pointer]
+          reasons [raw_pointer]
         implementation:
           tsil """
-            let<type>(SignedBase, base::signed_of(base::in));
-            intrin<mask_compressstoreu, build[suffix=base::signed_of(base::in)]>(
-              cast<reinterpret, type=ptr>(SignedBase, ptr),
-              m,
-              a
+            var<const_infer>(active, call<primitive=mask_population_count[Vec]>(m));
+            call<primitive=store[Vec], attrs[aligned=false, mask=pass_through], discharge[contiguous_memory_extent]>(
+              call<primitive=to_mask[Vec]>(cast<static>(vector::imask, helper<imask_low_bits>(active))),
+              ptr,
+              call<primitive=compress[Vec]>(m, a)
             );
           """
-      # Compressing narrow lanes in the register and storing them with a mask is faster than
-      # compressing them into memory.
+        variants:
+          compress_into_memory:
+            tailored_for [intel::cascade_lake, intel::sapphire_rapids]
+            reason "one instruction, up to 1.5 times as fast there, but 10 to 19 times as slow on amd::zen4"
+            safety:
+              internal_unsafe true
+              reasons [intrinsic, raw_pointer]
+            tsil """
+              let<type>(SignedBase, base::signed_of(base::in));
+              intrin<mask_compressstoreu, build[suffix=base::signed_of(base::in)]>(
+                cast<reinterpret, type=ptr>(SignedBase, ptr),
+                m,
+                a
+              );
+            """
       [?i8, ?i16]:
         requires:
           avx512 [avx512_vbmi2, avx512bw, avx512f]
@@ -114,15 +129,30 @@ prim<void:=(m,ptr,v)>[aligned=*, op=pack] compress_store(m, ptr, a):
         safety:
           internal_unsafe true
           caller_unsafe true
-          reasons [intrinsic, raw_pointer]
+          reasons [raw_pointer]
         implementation:
           tsil """
-            intrin<mask_compressstoreu, build>(
+            var<const_infer>(active, call<primitive=mask_population_count[Vec]>(m));
+            call<primitive=store[Vec], attrs[aligned=false, mask=pass_through], discharge[contiguous_memory_extent]>(
+              call<primitive=to_mask[Vec]>(cast<static>(vector::imask, helper<imask_low_bits>(active))),
               ptr,
-              m,
-              a
+              call<primitive=compress[Vec]>(m, a)
             );
           """
+        variants:
+          compress_into_memory:
+            tailored_for [intel::cascade_lake, intel::sapphire_rapids]
+            reason "one instruction, up to 1.5 times as fast there, but 10 to 19 times as slow on amd::zen4"
+            safety:
+              internal_unsafe true
+              reasons [intrinsic, raw_pointer]
+            tsil """
+              intrin<mask_compressstoreu, build>(
+                ptr,
+                m,
+                a
+              );
+            """
     sve:
       [?i32, ?i64, f32, f64]:
         requires [sve]
@@ -246,6 +276,20 @@ prim<void:=(m,ptr,v)>[aligned=*, op=pack] compress_store(m, ptr, a):
               call<primitive=reinterpret[IndexVec, Vec]>(packed)
             );
           """
+        variants:
+          copy_in_pieces:
+            tailored_for [amd::zen1, amd::zen2, amd::zen3, amd::zen4]
+            reason "a masked store takes 6 to 12 cycles there and made it up to 3 times as slow"
+            safety:
+              internal_unsafe true
+              reasons [raw_pointer]
+            tsil """
+              var<const_infer>(active, call<primitive=mask_population_count[Vec]>(m));
+              if (active != 0) {
+                var<const_infer>(packed, call<primitive=to_array[Vec]>(call<primitive=compress[Vec]>(m, a)));
+                helper<store_prefix>(ptr, packed, active);
+              }
+            """
       [?i8, ?i16]:
         requires [avx, avx2]
         safety:

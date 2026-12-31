@@ -189,6 +189,31 @@ The field and domain vocabularies are closed.
 
 See [Variant benchmarking and autotuning](variant-benchmarking.md).
 
+### A Version For Certain Processors
+
+Some bodies are right for one processor and slow on another with the same
+instructions. Keep the body that is safe everywhere as the default and add a
+variant that names the processors on which it is faster:
+
+```tsl
+implementation:
+  tsil """..."""
+variants:
+  copy_in_pieces:
+    tailored_for [amd::zen1, amd::zen2]
+    reason "a masked store takes 6 to 12 cycles there"
+    tsil """..."""
+```
+
+- `tailored_for` lists processors from `tsldata/detail/processors.tsl`, vendor
+  first. An unknown name is an error, and `reason` is required.
+- The variant needs no more target features than the default, and it must return
+  the same results. The generated tests also run it.
+- The default serves every build that names no processor, so choose the body
+  whose worst case is best.
+- A measured policy still wins over the named processor.
+- Free functions and primitives with overloads cannot have such variants.
+
 ## 7. Add Tests As Data
 
 Author expected values in `tests:`.

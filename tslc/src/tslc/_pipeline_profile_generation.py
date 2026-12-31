@@ -281,6 +281,7 @@ class ProfileGenerator:
             profile_family=self.inputs.catalog.target_families.profile_family(
                 effective_profile.family
             ),
+            processors=tuple(self.inputs.catalog.processors.values()),
             immediate_split_names=self.inputs.imm_split_names,
         )
         return self._result(emitted)

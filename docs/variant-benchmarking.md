@@ -12,7 +12,9 @@ The feature is opt-in.
 
 Normal generation does not run benchmarks.
 
-Normal builds keep the authored default variant.
+Normal builds keep the authored default variant. A variant with `tailored_for`
+is the choice instead when the build names one of its processors. See
+[A version for certain processors](add-primitive.md#a-version-for-certain-processors).
 
 ## Rust Capability Matrix
 

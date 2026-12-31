@@ -8,6 +8,7 @@ from dataclasses import replace
 from tslc.backend.checked_api import CheckedConditionPlan, public_call_requires_unsafe
 from tslc.backend.primitive_rendering import body_for as _body_for
 from tslc.backend.primitive_rendering import variant_names as _variant_names
+from tslc.backend.processor_choice import tailored_variants
 from tslc.backend.rust_checked_primitives import (
     forwarded_precondition_method as _rust_forwarded_precondition_method,
     impl_precondition_method as _rust_impl_precondition_method,
@@ -30,6 +31,7 @@ from tslc.backend.rust_direct_calls import (
 )
 from tslc.backend.rust_documentation import rust_doc as _rust_doc
 from tslc.backend.rust_names import rust_primitive_trait_name
+from tslc.backend.rust_processor import rust_processor_condition
 from tslc.backend.rust_policy_selection import (
     RustPolicySelection,
     RustPolicySelectionProfile,
@@ -691,13 +693,19 @@ class RustPrimitiveImplementationRenderer:
             _rust_immediate_precondition(spec)
             + _rust_arithmetic_preconditions(spec)
         )
+        state = _rust_implementation_state(
+            _spec_implementation_state(spec, variant_name)
+        )
+        if variant_name is None and implementation_trait_variant is None:
+            body, state = _with_processor_choice(
+                spec, trait_args, caller_unsafe=caller_unsafe, body=body, state=state
+            )
         return (
             (f"{doc}\n" if doc else "")
             + f"impl{impl_generics} {trait_name}"
             + f"{trait_args} for {key}"
             f"{_index_where(spec, impl_register=impl_register, base_dispatch='concrete')} {{\n"
-            f"    const IMPLEMENTATION_STATE: ImplementationState = "
-            f"{_rust_implementation_state(_spec_implementation_state(spec, variant_name))};\n"
+            f"    const IMPLEMENTATION_STATE: ImplementationState = {state};\n"
             f"{_rust_impl_precondition_method(spec, precondition_condition)}"
             f"{_indent(_implementation_lint_allowance(spec), 4)}\n"
             f"    {_unsafe_prefix(caller_unsafe)}fn apply({params}) -> {ret} {{\n"
@@ -811,6 +819,42 @@ class RustPrimitiveImplementationRenderer:
             f'#[target_feature(enable = "{self._feature_spellings.get(feature, feature)}")]'
             for feature in sorted(spec.required_features)
         )
+
+
+def _with_processor_choice(
+    spec: LoweredSpecialization,
+    trait_args: str,
+    *,
+    caller_unsafe: bool,
+    body: str,
+    state: str,
+) -> tuple[str, str]:
+    """Call the variant that is tailored for the processor that the build names."""
+
+    calls: list[str] = []
+    states: list[str] = []
+    named: list[str] = []
+    for variant, processors in tailored_variants(spec):
+        condition = rust_processor_condition(processors)
+        implementation = (
+            f"<Self as {_implementation_trait_name(spec.primitive_name, variant)}"
+            f"{trait_args}>"
+        )
+        call = _unsafe_call(
+            f"{implementation}::apply({_runtime_names(spec)})", caller_unsafe
+        )
+        calls.append(f"#[cfg({condition})]\n{{\n{_indent(call, 4)}\n}}")
+        states.append(
+            f"if cfg!({condition}) {{ {implementation}::IMPLEMENTATION_STATE }} else "
+        )
+        named.extend(processors)
+    if not calls:
+        return body, state
+    default = (
+        f"#[cfg(not({rust_processor_condition(named)}))]\n"
+        f"{{\n{_indent(body, 4)}\n}}"
+    )
+    return "\n".join((*calls, default)), f"{''.join(states)}{{ {state} }}"
 
 
 __all__ = ("RustPrimitiveImplementationRenderer",)
