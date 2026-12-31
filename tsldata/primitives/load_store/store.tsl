@@ -654,7 +654,7 @@ prim<void:=(bptr,m)> store_lane_bits(bytes, mask):
             intrin<vsm, build[infix="v", infix_sep="_", suffix=intrin::mask_suffix]>(bytes, mask, length);
             // What a mask holds after its last lane is not defined.
             if (length < 8) {
-              *bytes = cast<static>(scalar::ui8, *bytes & ((1 << length) - 1));
+              *bytes = cast<static>(scalar::ui8, *bytes & ((1 << (length % 8)) - 1));
             }
           """
 
