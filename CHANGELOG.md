@@ -102,13 +102,14 @@ VS Code extension have independent version lines.
   of a per-lane branch loop through memory.
 - `compress_store` on AVX2, SSE, and NEON packs the lanes and stores exactly the
   active ones instead of branching for every lane. On AVX2, 32- and 64-bit lanes
-  use one masked store, which is fast on Intel and on AMD Zen 5 but slow on
-  earlier AMD processors. A build that names one of those copies in pieces. `compress` uses vector shuffles for 8-bit lanes on
-  SSSE3 and for all lane types on NEON.
-- `compress_store` on AVX-512 packs in the register and stores with a mask, which
-  is faster than packing into memory for 8- and 16-bit lanes. For 32- and 64-bit
-  lanes it is 10 to 19 times as fast on AMD Zen 4, but up to 1.5 times as slow on
-  Intel, where a build that names its processor still packs into memory.
+  use one masked store, which is fast on Intel and on AMD Zen 5. A build that
+  names an AMD processor from Zen 1 to Zen 4 stores both halves of the register
+  instead, which takes 7 to 22 percent less time on Zen 4. `compress` uses vector
+  shuffles for 8-bit lanes on SSSE3 and for all lane types on NEON.
+- Counting the bits of a mask in C++ needs no jump any more, also for an empty
+  mask.
+- `compress_store` for 8- and 16-bit lanes on AVX-512 packs in the register and
+  stores with a mask, which is faster than packing into memory.
 - `convert_lanes` from floating point to integers of the same width uses vector
   conversions on NEON, SVE, RVV, and, for `f32`, WebAssembly instead of a
   per-lane loop.
@@ -123,8 +124,7 @@ VS Code extension have independent version lines.
 - `compress_store` with AVX-512 and 32- or 64-bit lanes compresses in the register
   by default. That is 10 to 19 times as fast on AMD Zen 4 and up to 1.5 times as
   slow on Intel, where builds that name `intel::cascade_lake` or
-  `intel::sapphire_rapids` keep the old version. With AVX2, builds that name
-  `amd::zen1` to `amd::zen4` copy the lanes in pieces again.
+  `intel::sapphire_rapids` keep the old version.
 - SVE and RVV functions that handle their lanes one by one, such as `expand`,
   `table_lookup`, and `convert_up`, keep them on the stack and no longer request
   memory on every call. Eleven of them became 1.7 to 7 times as fast on a RISC-V

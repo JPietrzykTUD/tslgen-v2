@@ -11,18 +11,24 @@ processors is `tsldata/detail/processors.tsl`. For native builds the compiler te
 | Build | Processor named | Not named |
 | --- | --- | --- |
 | Zen 4, AVX-512 | 0.05 to 0.10 | 0.06 to 0.10 |
-| Zen 4, AVX2 | 0.31 to 0.81 | 0.99 to 1.00 |
+| Zen 4, AVX2 | 0.78 to 0.93 | 0.99 to 1.00 |
 | Sapphire Rapids, AVX-512 | 0.95 to 1.04 | 0.92 to 1.36, median 1.30 |
 | Cascade Lake, AVX-512 | 0.96 to 1.03 | 0.94 to 1.48, median 1.18 |
 
 **Open:**
 
 - The build does not say which processor it took. It only reports an unknown name.
-- AVX2 on Zen 4: copying in pieces straight from the register was up to 1.5 times as fast as the array that TSL uses.
+- AVX2 on Zen 4 and Zen 1: a plain loop is still faster than every version with AVX2, except on Zen 1 with 32-bit
+  lanes and nearly all rows kept.
 - Zen 2 and Zen 3 are not measured. They take the version for Zen 1 and Zen 4.
 - Clang does not reveal Intel processors, so its users have to name them.
 
-The rest of this file is the plan as it was decided.
+**A mistake that was found in time:** the first AVX2 version for AMD copied the lanes in pieces from an array. It
+looked up to 3.2 times as fast as the masked store, because the test repeated 65,536 rows and the processor learned
+the jumps. With 64 selections in rotation it was up to 2.2 times as slow. The version of today makes no jump that
+depends on the data.
+
+The rest of this file is the plan as it was decided. Its numbers for AVX2 come from the old test.
 
 **Decisions of the user:**
 

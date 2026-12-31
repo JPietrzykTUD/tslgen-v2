@@ -199,9 +199,9 @@ variant that names the processors on which it is faster:
 implementation:
   tsil """..."""
 variants:
-  copy_in_pieces:
+  store_halves:
     tailored_for [amd::zen1, amd::zen2]
-    reason "a masked store takes 6 to 12 cycles there"
+    reason "a masked store is slow there"
     tsil """..."""
 ```
 
@@ -211,6 +211,8 @@ variants:
   the same results. The generated tests also run it.
 - The default serves every build that names no processor, so choose the body
   whose worst case is best.
+- Measure with data that does not repeat. A processor learns the jumps of a small
+  test, and a version with jumps then looks faster than it is.
 - A measured policy still wins over the named processor.
 - Free functions and primitives with overloads cannot have such variants.
 
