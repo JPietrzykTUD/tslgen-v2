@@ -142,6 +142,7 @@ VS Code extension have independent version lines.
 - The source of the combined Rust crate is much smaller. The file with its safe
   interface had 415 MB and is now split into files of 27 MB together. `rustc`
   needs less than half the memory for it.
+  The documentation package unpacks to 0.2 GB instead of 2.1 GB.
 
 ### Explicitly unsupported in v1
 
