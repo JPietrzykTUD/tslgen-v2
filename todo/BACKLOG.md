@@ -9,7 +9,6 @@ The order was agreed on 29 December 2026. The rule behind it: what changes users
 
 | Item | Note |
 | --- | --- |
-| `expand_load` without jumps for AVX2, SSE, NEON, and WebAssembly | Measured on 31 December 2026: with AVX2 and SSE it is 2 to 3 times as slow as a simple loop on Zen 1, Zen 4, Cascade Lake, and Sapphire Rapids, because it tests every lane. A table can order the lanes, as in `compress`. The code of `expand` and of NEON and WebAssembly has to be checked for the same |
 | A `gather` for `intel::cascade_lake` | Measured on 31 December 2026: with 256 bits it is 2.3 to 3.8 times as slow as a simple loop there |
 | [Fuzzing](stack-buffers-and-fuzzing.md) for variable-length SVE and RISC-V, and for Rust | It may still find wrong results. The stack buffers of the same plan are done |
 | Run the authored tests of `store` with one scalar value | No test pattern fits them, so its 40 cases for each language never run. Two tests that CI does not run fail because of it, and pytest then needs more than 9 GB to print why |
@@ -29,6 +28,7 @@ The order was agreed on 29 December 2026. The rule behind it: what changes users
 | Item | Note |
 | --- | --- |
 | Functions that are 1.2 to 2 times as slow as a simple loop on some processors | Measured on 31 December 2026: `gather` with 256 bits on Zen 1 and with 512 bits on Cascade Lake, the masked `store` with AVX2 on Zen 4, `scatter` with AVX-512 on Zen 4 |
+| `expand_load` where it is still about twice as slow as a simple loop | Measured on 31 December 2026: with 64-bit lanes on Zen 1, because one masked load takes 12 cycles there, with 8-bit lanes in 128 bits on all x86 processors, and with 32- and 64-bit lanes on a Cortex-A73. For Zen 1, loading lane by lane without jumps takes 1.2 to 1.3 ns for each value instead of 1.8 to 2.1. It needs a helper that reads a zero for inactive lanes, and a version for `amd::zen1` |
 | The compiler check should reject `#` comments inside a function body | They end up in the C++ code, where only the C++ compiler complains. The body needs `//` |
 | The compiler check should reject a bare `sizeof` where Rust is generated, and `type::size_bytes` should know the integral mask type | Today only the Rust build notices |
 | Keep the headers free of Clang's conversion warnings | No test yet. Clang 21 also gives about 500 warnings about signs |

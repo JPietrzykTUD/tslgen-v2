@@ -153,6 +153,26 @@ inline constexpr compress_lane_index_table compress_lane_index_rows{};
 inline std::uint64_t compress_lane_indices(std::uint64_t imask) {
     return compress_lane_index_rows.rows[imask & 0xFFu];
 }
+// The counterpart for `expand`: byte k is the number of set bits below bit k, which is the packed
+// lane that an active lane k takes. Inactive lanes get a valid lane number as well.
+struct expand_lane_index_table {
+    std::uint64_t rows[256];
+    constexpr expand_lane_index_table() : rows{} {
+        for (unsigned mask = 0; mask < 256; ++mask) {
+            std::uint64_t row = 0;
+            std::uint64_t active = 0;
+            for (unsigned lane = 0; lane < 8; ++lane) {
+                row |= active << (8 * lane);
+                active += (mask >> lane) & 1u;
+            }
+            rows[mask] = row;
+        }
+    }
+};
+inline constexpr expand_lane_index_table expand_lane_index_rows{};
+inline std::uint64_t expand_lane_indices(std::uint64_t imask) {
+    return expand_lane_index_rows.rows[imask & 0xFFu];
+}
 inline constexpr std::uint64_t imask_low_bits(std::size_t count) {
     return count >= 64
         ? std::numeric_limits<std::uint64_t>::max()

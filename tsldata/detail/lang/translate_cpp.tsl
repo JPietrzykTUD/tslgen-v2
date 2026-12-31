@@ -91,6 +91,7 @@ translation cpp:
   helper_popcount "::tsl::detail::helpers::popcount({args})"
   helper_ctz "::tsl::detail::helpers::ctz({args})"
   helper_compress_lane_indices "::tsl::detail::helpers::compress_lane_indices({args})"
+  helper_expand_lane_indices "::tsl::detail::helpers::expand_lane_indices({args})"
   helper_store_prefix "::tsl::detail::helpers::store_prefix({args})"
   helper_store_prefix_halves "::tsl::detail::helpers::store_prefix_halves({args})"
   helper_load_unaligned "::tsl::detail::helpers::load_unaligned{template}({args})"

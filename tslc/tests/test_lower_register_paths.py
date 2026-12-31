@@ -913,10 +913,12 @@ def _fixed_native_mask_slot(catalog: Catalog, machine_profiles):
     )
 
 
+@pytest.mark.parametrize("primitive", ["compress", "expand"])
 @pytest.mark.parametrize("extension", ["clang_v128", "clang_v128_bool"])
-def test_clang_byte_compress_delegates_to_the_ssse3_leaf_without_vbmi2(
+def test_clang_byte_compress_expand_delegate_to_the_ssse3_leaf_without_vbmi2(
     catalog: Catalog,
     machine_profiles,
+    primitive: str,
     extension: str,
 ) -> None:
     slot = next(
@@ -925,7 +927,7 @@ def test_clang_byte_compress_delegates_to_the_ssse3_leaf_without_vbmi2(
         .select_profile(
             catalog,
             machine_profiles["skylake"],
-            "compress",
+            primitive,
             ("ui8",),
             backend_id="cpp",
         )
@@ -944,10 +946,8 @@ def test_clang_byte_compress_delegates_to_the_ssse3_leaf_without_vbmi2(
         ("compress", "clang_v512"),
         ("compress", "clang_v256_bool"),
         ("compress", "clang_v512_bool"),
-        ("expand", "clang_v128"),
         ("expand", "clang_v256"),
         ("expand", "clang_v512"),
-        ("expand", "clang_v128_bool"),
         ("expand", "clang_v256_bool"),
         ("expand", "clang_v512_bool"),
     ],

@@ -110,6 +110,11 @@ VS Code extension have independent version lines.
   shuffles for 8-bit lanes on SSSE3 and for all lane types on NEON.
 - Counting the bits of a mask in C++ needs no jump any more, also for an empty
   mask.
+- `expand` and `expand_load` on AVX2, SSE, NEON, and WebAssembly no longer make a
+  jump for every lane. With half of the lanes active, `expand` is 5 to 50 times
+  and `expand_load` 2.8 to 25 times as fast on four x86 processors. If all lanes
+  are active, the old jumps were easy to predict, and `expand_load` can now take
+  up to twice as long.
 - `compress_store` for 8- and 16-bit lanes on AVX-512 packs in the register and
   stores with a mask, which is faster than packing into memory.
 - `convert_lanes` from floating point to integers of the same width uses vector
