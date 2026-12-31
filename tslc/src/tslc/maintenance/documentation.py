@@ -51,6 +51,7 @@ _CPP_PUBLIC_DOCUMENTATION_HEADERS = (
     "tsl_algorithm_tags.hpp",
     "tsl_algorithm.hpp",
     "tsl_algorithm_checked.hpp",
+    "tsl_lane_bits.hpp",
 )
 
 

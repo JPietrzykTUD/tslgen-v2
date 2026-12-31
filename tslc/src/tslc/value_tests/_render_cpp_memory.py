@@ -167,10 +167,15 @@ def _mask_store(case: ValueTestCasePlan) -> str:
         f"  static const {buffer_type} expected[{buflen}] = {{{expected}}};",
         f"  tsl::{case.call_name}<Vec{axis}>("
         f"{_mask_pointer(case, 'typename Vec::base_type *')}, mask);",
-        f"  return tsl::test::check_lanes<{buffer_type}>("
+        f"  int failures = tsl::test::check_lanes<{buffer_type}>("
         f'"{case.case_name}", buf, expected, {buflen});',
-        "}",
     ]
+    if _memory(case).storage == "lane_bits":
+        lines.append(
+            f'  failures += tsl::test::check_lane_bits("{case.case_name}", '
+            f"tsl::lane_bits<Vec>(mask), {_mask_pointer(case, '')}, {case.lanes});"
+        )
+    lines.extend(["  return failures;", "}"])
     return "\n".join(lines)
 
 def _masked_pointer_load(case: ValueTestCasePlan) -> str:
@@ -860,8 +865,11 @@ def _scalable_lane_bits_store(case: ValueTestCasePlan) -> str:
             f"  typename Vec::mask_type mask = {_scalable_mask_from_bits(case, 0)};",
             "  std::vector<std::uint8_t> actual(bytes + 2, 0xA5);",
             f"  tsl::{case.call_name}<Vec>(actual.data() + 1, mask);",
-            "  return tsl::test::check_lanes<std::uint8_t>("
+            "  int failures = tsl::test::check_lanes<std::uint8_t>("
             f'"{case.case_name}", actual.data(), expected.data(), expected.size());',
+            f'  failures += tsl::test::check_lane_bits("{case.case_name}", '
+            "tsl::lane_bits<Vec>(mask), actual.data() + 1, lanes);",
+            "  return failures;",
             "}",
         ]
     )

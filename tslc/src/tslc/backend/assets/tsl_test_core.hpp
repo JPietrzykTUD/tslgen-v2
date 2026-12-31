@@ -219,6 +219,29 @@ inline int check_mask_match(const char *name, A hw, B reference, std::size_t n) 
     return failures;
 }
 
+// Compare a `tsl::lane_bits` with the bytes that `store_lane_bits` wrote for the same mask.
+template <class Bits>
+inline int check_lane_bits(const char *name, const Bits &bits, const std::uint8_t *stored,
+                           std::size_t n) {
+    int failures = 0;
+    std::size_t active = 0;
+    for (std::size_t i = 0; i < n; ++i) {
+        const bool expected = ((stored[i / 8] >> (i % 8)) & 1u) != 0;
+        active += expected ? 1 : 0;
+        if (bits.test(i) != expected || ((bits.word(i / 64) >> (i % 64)) & 1u) != expected) {
+            std::fprintf(stderr, "FAIL %s lane %zu: lane_bits expected %s\n", name, i,
+                         expected ? "set" : "clear");
+            ++failures;
+        }
+    }
+    if (bits.count() != active || bits.any() != (active != 0)) {
+        std::fprintf(stderr, "FAIL %s: lane_bits counted %zu of %zu active lanes\n", name,
+                     bits.count(), active);
+        ++failures;
+    }
+    return failures;
+}
+
 // Compare a mask result against a per-lane set/clear expectation. The generic reference's mask
 // is an integer bitset (bit `i` = lane `i`); `expected_set[i]` is 1 if lane `i` should be set.
 // Representation-neutral: only which lanes are set is asserted, never the bit width/pattern.

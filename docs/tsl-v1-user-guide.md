@@ -206,6 +206,21 @@ std::vector<std::uint8_t> bits((Vec::lane_count() + 7) / 8);
 tsl::store_lane_bits<Vec>(bits.data(), mask);
 ```
 
+In C++, `tsl::lane_bits<Vec>` does the same without a buffer of your own:
+
+```cpp
+const tsl::lane_bits<Vec> bits(mask);
+if (bits.any()) {
+  use(bits.count(), bits.test(0));
+}
+```
+
+It also gives the bits as 64-bit words, `word(0)` to `word(word_count() - 1)`.
+`as_number()` returns all of them as one number and exists only for vectors that
+never have more than 64 lanes. The object has room for the widest register of
+the architecture. That is one word for most vectors. With 8-bit lanes it is
+32 bytes for `sve` and 1 KiB for `rvv`.
+
 A build with a fixed SVE or RVV length needs a processor with exactly that
 vector length. On any other, the program gives wrong results or crashes, and
 nothing warns about it. A program that may meet another processor should check

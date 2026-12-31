@@ -23,6 +23,7 @@ from tslc.catalog.validation.invariants import (
     validate_primitive_overload_families,
     validate_primitive_semantic_contracts,
     validate_required_backends,
+    validate_max_vector_bits,
     validate_scalable_runtime_lane_counts,
 )
 from tslc.catalog.validation.schema_validation import validate_parsed_documents
@@ -70,6 +71,7 @@ def validate_catalog(
         parsed,
     )
     validate_scalable_runtime_lane_counts(catalog, backends, diagnostics, parsed)
+    validate_max_vector_bits(catalog, diagnostics, parsed)
     if parsed is not None:
         validate_parsed_documents(
             parsed,

@@ -194,6 +194,15 @@ class CppProfileRenderModel:
     def overlay_headers(self) -> tuple[CppProfileHeader, ...]:
         return self.headers[1:]
 
+    @property
+    def has_lane_bits(self) -> bool:
+        """Whether the profile has the primitive that `tsl::lane_bits` calls."""
+
+        return any(
+            declared.name == "store_lane_bits"
+            for declared in self.base_header.declarations
+        )
+
 
 @dataclass(frozen=True, slots=True)
 class CppProjectRenderModel:

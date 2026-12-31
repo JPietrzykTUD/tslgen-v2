@@ -310,6 +310,7 @@ def _cpp_sized_registration(
             "    using with_extension = simd<T, ToExtension>;\n"
             "    static constexpr bool has_static_lane_count_v = true;\n"
             "    static constexpr std::size_t lane_count_v = LANES;\n"
+            "    static constexpr std::size_t max_lane_count_v = lane_count_v;\n"
             "    static constexpr std::size_t vector_element_count = lane_count_v;\n"
             "    static constexpr std::size_t lane_count() noexcept {\n"
             "        return lane_count_v;\n"
@@ -358,6 +359,7 @@ def _cpp_static_element_count_metadata(count_expr: str) -> str:
     return (
         "    static constexpr bool has_static_lane_count_v = true;\n"
         f"    static constexpr std::size_t lane_count_v = {count_expr};\n"
+        "    static constexpr std::size_t max_lane_count_v = lane_count_v;\n"
         "    static constexpr std::size_t vector_element_count = lane_count_v;\n"
         "    static constexpr std::size_t lane_count() noexcept {\n"
         "        return lane_count_v;\n"
@@ -385,6 +387,8 @@ def _cpp_element_count_metadata(
     ).render()
     return (
         "    static constexpr bool has_static_lane_count_v = false;\n"
+        "    static constexpr std::size_t max_lane_count_v = "
+        f"{extension.max_vector_bits // 8} / sizeof({base_type});\n"
         "    static std::size_t lane_count() noexcept {\n"
         f"        return {runtime};\n"
         "    }\n"

@@ -35,6 +35,9 @@ VS Code extension have independent version lines.
   lane, for every vector and also for runtime-sized SVE and RVV. They access
   exactly `(lane_count + 7) / 8` bytes at any address, and
   `store_lane_bits_checked` and `load_lane_bits_checked` check that length.
+- `tsl::lane_bits<Vec>` in C++ holds these bits and tests, counts, and reads them
+  as 64-bit words. `Vec::max_lane_count_v` is the largest number of lanes that
+  `Vec` can have on any processor.
 - The generated documentation of `min`, `max`, `hmin`, `hmax`, and `hadd` states
   what happens to NaN and signed zeros, and whether the order of a sum is fixed.
 

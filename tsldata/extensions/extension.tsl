@@ -383,6 +383,7 @@ extension sve:
   family "arm"
   documentation_width "SVE"
   vector_bits "scalable"
+  max_vector_bits 2048
   native_sort_order 700
   runtime_lane_count:
     cpp "svcntb() / sizeof({base_type})"
@@ -456,6 +457,7 @@ extension rvv:
   family "rvv"
   documentation_width "RVV"
   vector_bits "scalable"
+  max_vector_bits 65536
   native_sort_order 750
   runtime_lane_count:
     cpp "__riscv_vlenb() / sizeof({base_type})"

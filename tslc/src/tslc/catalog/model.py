@@ -818,6 +818,8 @@ class Extension:
     supersedes: frozenset[str] = frozenset()
     vector_bits: int = 0  # register width (sse=128, avx2=256, avx512=512); 0 for scalar
     vector_bits_kind: VectorBitsKind = "fixed"
+    # The widest register the architecture allows; 0 unless the width is scalable.
+    max_vector_bits: int = 0
     size_parameter_name: str | None = None
     vector_register_type_policy: str = ""
     mask_policy: MaskPolicy = field(default_factory=MaskPolicy)  # how masks are represented

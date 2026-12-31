@@ -134,6 +134,7 @@ struct simd<T, scalar> {
     using with_extension = simd<T, ToExtension>;
     static constexpr bool has_static_lane_count_v = true;
     static constexpr std::size_t lane_count_v = 1;
+    static constexpr std::size_t max_lane_count_v = lane_count_v;
     static constexpr std::size_t vector_element_count = lane_count_v;
     static constexpr std::size_t lane_count() noexcept {
         return lane_count_v;
@@ -213,6 +214,7 @@ struct simd<T, generic<LANES>> {
     using with_extension = simd<T, ToExtension>;
     static constexpr bool has_static_lane_count_v = true;
     static constexpr std::size_t lane_count_v = LANES;
+    static constexpr std::size_t max_lane_count_v = lane_count_v;
     static constexpr std::size_t vector_element_count = lane_count_v;
     static constexpr std::size_t lane_count() noexcept {
         return lane_count_v;

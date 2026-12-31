@@ -173,6 +173,12 @@ int check_lane_bits() {
       return 9;
     }
   }
+  const tsl::lane_bits<Vec> stored(mask);
+  if (stored.as_number() != std::uint64_t{bits} ||
+      stored.any() != (bits != 0) ||
+      stored.count() != tsl::detail::helpers::popcount(bits)) {
+    return 12;
+  }
 
   auto error = tsl::precondition_error::none;
   (void)tsl::load_lane_bits_checked<Vec>(

@@ -21,7 +21,6 @@ The order was agreed on 29 December 2026. The rule behind it: what changes users
 
 | Item | Note |
 | --- | --- |
-| A type for the bits of a mask in C++ | `store_lane_bits` and `load_lane_bits` exist now for every vector. A small class on top of them could hold the bits, count them and test a lane without a buffer of one's own. Its form is proposed in finding 1 of [the findings for rc.3](tsl-rc3-findings.md) |
 | [Tests on real ARM hardware](native-hardware-runs.md) with SVE | The CI job is written. Watch its first run on GitHub, because nobody has checked yet that the processor there has SVE with 128 bits |
 | Less memory for generating the documentation reference | A GitHub runner has 16 GB. The generator needs 10.6 GB for all 54 profile builds and `rustfmt` 10.2 GB for the combined Rust crate, where one file has 415 MB. Together they ran out of memory before rc.3, so formatting is now a step of its own. Split that file, or generate the two languages one after the other |
 | Smaller documentation package | In rc.3 it unpacks to 2.1 GB (rc.2: 1.0 GB). One page, the source view of the combined Rust crate, has 1.95 GB (rc.2: 0.85 GB), because that file is now really formatted: 16.4 million lines instead of 0.6 million. It is also on the website, where GitHub allows 1 GB in total. Leave the source view of this file out |

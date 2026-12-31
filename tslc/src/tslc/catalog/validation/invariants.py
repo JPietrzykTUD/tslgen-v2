@@ -355,6 +355,37 @@ def validate_scalable_runtime_lane_counts(
             )
 
 
+def validate_max_vector_bits(
+    catalog: Catalog,
+    diagnostics: list[Diagnostic],
+    parsed: OuterTslParseResult | None,
+) -> None:
+    extension_sources = _extension_sources(parsed)
+    for name, extension in sorted(catalog.extensions.items()):
+        if DEFAULT_SUPPORT_POLICY.uses_scalable_vector(extension):
+            if extension.max_vector_bits > 0 and extension.max_vector_bits % 128 == 0:
+                continue
+            message = (
+                f"scalable extension {name!r} needs 'max_vector_bits', the widest "
+                "register of its architecture, as a positive multiple of 128"
+            )
+        elif extension.max_vector_bits:
+            message = (
+                f"extension {name!r} has a fixed register width and must not state "
+                "'max_vector_bits'"
+            )
+        else:
+            continue
+        diagnostics.append(
+            diagnostic_at(
+                severity="error",
+                code="TSL-CATALOG-MAX-VECTOR-BITS",
+                message=message,
+                source=extension_sources.get(name),
+            )
+        )
+
+
 def _catalog_type_tags(catalog: Catalog) -> tuple[str, ...]:
     tags: set[str] = set()
     for members in catalog.type_groups.values():
