@@ -141,11 +141,14 @@ def test_index_vector_needs_its_own_array_helper(generated: GenerationResult) ->
 
     specializations = generated.emitted_profiles[0].specializations_by_backend["cpp"]
 
-    assert _missing_differential_helpers(case, specializations) == ()
+    assert (
+        _missing_differential_helpers(case, specializations, compares_result=True) == ()
+    )
     without_index = {
         **specializations,
         "from_array": tuple(
             spec for spec in specializations["from_array"] if spec.type_tag != "si32"
         ),
     }
-    assert _missing_differential_helpers(case, without_index) == ("from_array",)
+    missing = _missing_differential_helpers(case, without_index, compares_result=True)
+    assert missing == ("from_array",)
