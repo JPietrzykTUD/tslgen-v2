@@ -590,9 +590,11 @@ def _cpp_imask_type(
     *,
     base_type: str = "T",
 ) -> str:
-    """The C++ integral-mask type for one x86 `simd<T, ext>` registration."""
+    """The C++ integral-mask type for one `simd<T, ext>` registration."""
 
     kind = extension.imask_policy.kind if extension is not None else "lane_bitmask"
     if kind == "same_as_mask_type":
         return mask
+    if kind == "none":
+        return "void"
     return f"typename detail::lane_bitmask_int<{vector_bits}, {base_type}>::type"

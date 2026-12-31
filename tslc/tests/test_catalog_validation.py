@@ -3046,7 +3046,7 @@ def test_validator_kind_sets_derive_from_typed_catalog_kinds() -> None:
     }
     assert schema_extensions.KNOWN_IMASK_POLICY_KINDS == frozenset(
         get_args(model.ImaskPolicyKind)
-    ) == {"lane_bitmask", "same_as_mask_type", "unsigned_scalar"}
+    ) == {"lane_bitmask", "none", "same_as_mask_type", "unsigned_scalar"}
     assert frozenset(get_args(model.TestArgKind)) == {"vector", "mask", "scalar"}
 
 

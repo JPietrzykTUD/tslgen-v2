@@ -1255,7 +1255,7 @@ def test_sve_profile_registers_scalable_cpp_simd_types(
     assert "struct simd<int32_t, sve>" in cpp
     assert "using register_type = svint32_t;" in cpp
     assert "using mask_type = svbool_t;" in cpp
-    assert "using imask_type = svbool_t;" in cpp
+    assert "using imask_type = void;" in cpp
     sve_i32_start = cpp.index("struct simd<int32_t, sve>")
     sve_i32_end = cpp.index("};", sve_i32_start)
     sve_i32_registration = cpp[sve_i32_start:sve_i32_end]
@@ -1396,31 +1396,6 @@ def test_sve_profile_plans_scalable_mask_constant_values(
     assert "::tsl::test::check_mask_bits<tsl::simd<uint32_t, tsl::sve>>" in values
     assert "typename Vec::mask_type result = tsl::mask_true<Vec>();" in values
     assert "typename Vec::mask_type result = tsl::mask_false<Vec>();" in values
-
-
-def test_sve_profile_plans_scalable_mask_conversion_values(
-    sve_value_project,
-    sve_value_artifacts: dict[str, str],
-) -> None:
-    result = sve_value_project
-    assert result.rendered is not None
-    values = sve_value_artifacts["cpp/tests/values_sve.cpp"]
-
-    assert any(
-        case.kind == "scalable_mask_conversion"
-        and case.scalable is not None
-        and case.scalable.source_extension == "sve"
-        for profile in result.rendered.value_tests.profiles_for("cpp")
-        for case in profile.cases
-    )
-    assert "test_scalable_sve_to_integral" in values
-    assert "test_scalable_sve_to_mask" in values
-    assert "::tsl::test::mask_from_bits<tsl::simd<uint32_t, tsl::sve>>" in values
-    assert "::tsl::test::check_mask_bits<tsl::simd<uint32_t, tsl::sve>>" in values
-    assert "typename Vec::mask_type input = " in values
-    assert "typename Vec::imask_type input = " in values
-    assert "typename Vec::imask_type result = tsl::to_integral<Vec>(input);" in values
-    assert "typename Vec::mask_type result = tsl::to_mask<Vec>(input);" in values
 
 
 def test_sve_profile_plans_scalable_mask_to_vector_values(

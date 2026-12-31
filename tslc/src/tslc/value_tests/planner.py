@@ -367,7 +367,9 @@ class ValueTestPlanner:
                 *(
                     case
                     for case in hardware
-                    if not _missing_differential_helpers(case, profile.specializations)
+                    if not _missing_differential_helpers(
+                        case, profile.specializations, compares_result=False
+                    )
                 ),
                 *((scalable,) if scalable is not None else ()),
             ),
@@ -447,7 +449,12 @@ class ValueTestPlanner:
                     )
                 )
                 continue
-            missing_helpers = _missing_differential_helpers(case, specializations)
+            missing_helpers = _missing_differential_helpers(
+                case,
+                specializations,
+                # A checked call with an invalid operand has no result to compare.
+                compares_result=case.checked_precondition is None,
+            )
             if missing_helpers:
                 assert case.differential is not None
                 drops.append(
@@ -554,6 +561,8 @@ class ValueTestPlanner:
 def _missing_differential_helpers(
     case: ValueTestCasePlan,
     specializations: Mapping[str, tuple[LoweredSpecialization, ...]],
+    *,
+    compares_result: bool,
 ) -> tuple[str, ...]:
     """Harness helper names the profile closure does not provide for this case."""
 
@@ -581,10 +590,11 @@ def _missing_differential_helpers(
             if case.index is not None and case.index.type_tag is not None
             else ()
         ),
-        (result_role, result_helper, result_type),
+        *(((result_role, result_helper, result_type),) if compares_result else ()),
         *(
             (("to_mask", differential.to_mask_name, case.type_tag),)
             if "m" in case.invocation.param_kinds
+            and differential.mask_from_bits_template is None
             else ()
         ),
     ):

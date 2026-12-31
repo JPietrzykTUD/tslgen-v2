@@ -30,6 +30,7 @@ class SignatureKindCapability:
     index_vector: bool = False
     target_vector_parameter: bool = False
     test_mask_argument: bool = False
+    integral_mask: bool = False
     requires_static_lane_count: bool = False
     requires_vector_axis: bool = True
     overload_token: str = "base"
@@ -163,6 +164,14 @@ class SignatureKindCatalog:
         )
 
     @property
+    def integral_mask_kinds(self) -> frozenset[str]:
+        return frozenset(
+            capability.kind
+            for capability in self.capabilities
+            if capability.integral_mask
+        )
+
+    @property
     def immediate_kind(self) -> str:
         return self._immediate_kind
 
@@ -254,6 +263,7 @@ DEFAULT_SIGNATURE_KINDS = SignatureKindCatalog(
             "im",
             maskable_result=True,
             test_mask_argument=True,
+            integral_mask=True,
         ),
         SignatureKindCapability(
             "usize",
@@ -311,6 +321,7 @@ DEFAULT_SIGNATURE_KINDS = SignatureKindCatalog(
             "imt",
             target_vector_parameter=True,
             test_mask_argument=True,
+            integral_mask=True,
             overload_token="target_imask",
         ),
         SignatureKindCapability(

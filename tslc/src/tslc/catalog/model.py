@@ -24,13 +24,13 @@ from tslc.catalog.overloads import (
 )
 from tslc.catalog.preconditions import PrimitivePrecondition
 from tslc.catalog.register_shapes import RegisterMultiplicity
-from tslc.catalog.scalar_types import KNOWN_SCALAR_TYPE_TAGS
+from tslc.catalog.scalar_types import KNOWN_SCALAR_TYPE_TAGS, scalar_bit_width
 from tslc.catalog.semantics import (
     PrimitiveProviderRequirement,
     PrimitiveSemanticContract,
 )
 from tslc.catalog.shift import PrimitiveShiftContract
-from tslc.catalog.signature_kinds import PointerMutability
+from tslc.catalog.signature_kinds import DEFAULT_SIGNATURE_KINDS, PointerMutability
 from tslc.catalog.signatures import parse_signature
 from tslc.catalog.target_families import (
     ExtensionFamilyCapability,
@@ -171,7 +171,11 @@ MaskPolicyKind = Literal[
     "native_predicate_by_type",
     "native_predicate_by_lanes",
 ]
-ImaskPolicyKind = Literal["lane_bitmask", "same_as_mask_type", "unsigned_scalar"]
+# No generated integer has more bits, and an integral mask needs one for each lane.
+MAX_INTEGRAL_MASK_LANES = 64
+ImaskPolicyKind = Literal[
+    "lane_bitmask", "none", "same_as_mask_type", "unsigned_scalar"
+]
 # The relation of a `width(self::base) <op> width(base::in)` generic-param constraint.
 BaseWidthRelation = Literal[">=", ">", "=="]
 # How an extension's `vector_bits` declares register width: "fixed" is promoted from a
@@ -660,8 +664,11 @@ class ImaskPolicy:
 
     - ``"same_as_mask_type"`` (avx512 / ``_vl``): the integral mask *is* the native
       ``__mmaskN`` predicate, so ``imask_type`` mirrors ``mask_type``.
-    - ``"lane_bitmask"`` (sse / avx2): the smallest unsigned integer with at least one bit
-      per lane (``movemask`` returns an ``int``, not the register).
+    - ``"lane_bitmask"`` (sse / avx2, fixed SVE and RVV lengths): the smallest unsigned
+      integer with at least one bit per lane (``movemask`` returns an ``int``, not the
+      register).
+    - ``"none"`` (runtime-sized SVE and RVV): no integer is sure to hold all lanes, so the
+      primitives with an integral mask do not exist there.
 
     Scalar/generic carry their ``imask_type`` in the static substrate (like ``mask_type``),
     so their declared policy (``unsigned_scalar`` / ``lane_bitmask``) is not consumed here.
@@ -1170,6 +1177,23 @@ class Catalog:
         return any(
             self.type_group_contains(group, type_tag)
             for group in extension.vector_register_types
+        )
+
+    def extension_offers_integral_mask(
+        self, primitive: Primitive, extension: Extension, type_tag: str
+    ) -> bool:
+        """Whether the extension has the integral mask that the signature needs, if any."""
+
+        shape = parse_signature(primitive.signature)
+        if shape is None or DEFAULT_SIGNATURE_KINDS.integral_mask_kinds.isdisjoint(
+            (shape.result_kind, *shape.param_kinds)
+        ):
+            return True
+        if extension.imask_policy.kind == "none":
+            return False
+        type_bits = scalar_bit_width(type_tag)
+        return type_bits is None or (
+            extension.vector_bits // type_bits <= MAX_INTEGRAL_MASK_LANES
         )
 
 

@@ -126,7 +126,7 @@ def _mask_pointer_load(case: ValueTestCasePlan) -> str:
         lines.extend(
             [
                 f"  auto result = tsl::{case.differential.to_integral_name}<Vec>({call});",
-                f'  return tsl::test::check_mask_match_for<Vec>("{case.case_name}", result, '
+                f'  return tsl::test::check_mask_match("{case.case_name}", result, '
                 f"{_uint_literal(str(expected_bits))}, {case.lanes});",
                 "}",
             ]

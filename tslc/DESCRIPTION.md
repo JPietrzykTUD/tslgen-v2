@@ -263,7 +263,11 @@ prim<v:=(v,v)> add(left, right):
   scalar, `ptr`/`usize` (presence makes it a free function), `lanes<s>` a lane
   list. Representation changes may use target-owned operands such as `vt`
   (target register) and `imt` (target integral mask); a target result projects
-  the declared result kind through the target vector.
+  the declared result kind through the target vector. An integral mask is always
+  one unsigned integer with a bit per lane. Runtime-sized SVE and RVV declare
+  `integral_mask_type_policy` kind `none`, and a register with more than 64
+  lanes has none either; selection records both as
+  `TSL-SELECT-NO-INTEGRAL-MASK`.
 - **Primitive attribute semantics**: closed `cast`, `mask`, and `value`
   spellings are promoted once into `PrimitiveCastMode`, `PrimitiveMaskMode`,
   and `PrimitiveValueMode`. Selection, lowering, dependency closure, benchmark

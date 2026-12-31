@@ -17,7 +17,7 @@ constant) or a scalable SVE vector (lane count known only at runtime). Only the 
    mask-check expression — an SVE predicate cannot be read as a flat bit array).
 
 A :class:`LaneModel` encapsulates those four. The renderers (:func:`render_value_case`,
-:func:`render_mask_case`, :func:`render_mask_conversion`) ask :func:`lane_model_for` and drive
+:func:`render_mask_case`) ask :func:`lane_model_for` and drive
 the model, never branching on fixed-vs-scalable themselves. This collapses what used to be two
 parallel renderer families (``_generic_*``/``_mask_*`` and ``_scalable_*``) into one renderer
 per shape.
@@ -292,30 +292,9 @@ def render_mask_case(case: ValueTestCasePlan) -> str:
     return "\n".join(lines)
 
 
-def render_mask_conversion(case: ValueTestCasePlan) -> str:
-    """Render a mask<->imask conversion: a typed input and a typed result, verified as a mask."""
-
-    model = lane_model_for(case)
-    scalable = case.scalable
-    assert scalable is not None
-    lines = model.open(case)
-    input_type = (
-        "typename Vec::mask_type" if case.invocation.param_kinds == ("m",) else "typename Vec::imask_type"
-    )
-    result_type = (
-        "typename Vec::mask_type" if case.invocation.result_kind == "m" else "typename Vec::imask_type"
-    )
-    lines.append(f"  {input_type} input = {scalable_mask_from_bits(case, 0)};")
-    lines.append(f"  {result_type} result = tsl::{case.call_name}<Vec>(input);")
-    model.verify_mask(lines, case)
-    lines.append("}")
-    return "\n".join(lines)
-
-
 __all__ = [
     "LaneModel",
     "lane_model_for",
     "render_mask_case",
-    "render_mask_conversion",
     "render_value_case",
 ]

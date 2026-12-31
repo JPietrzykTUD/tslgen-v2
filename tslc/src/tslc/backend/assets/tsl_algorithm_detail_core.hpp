@@ -234,8 +234,13 @@ inline typename Vec::register_type load_selected_vector(
 
 template <class Vec>
 inline constexpr bool integral_mask_can_represent_vec() noexcept {
-    return Vec::has_static_lane_count_v &&
-           (Vec::vector_element_count <= (sizeof(typename Vec::imask_type) * 8));
+    // `imask_type` is void where no integer has a bit for every lane.
+    if constexpr (!Vec::has_static_lane_count_v ||
+                  std::is_void<typename Vec::imask_type>::value) {
+        return false;
+    } else {
+        return Vec::vector_element_count <= (sizeof(typename Vec::imask_type) * 8);
+    }
 }
 
 template <class Vec>

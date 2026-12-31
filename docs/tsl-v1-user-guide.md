@@ -191,9 +191,13 @@ and do not prove vector-length-agnostic behavior. RVV256M1 and RVV1024M1 also
 offer half their register (`fixed<16>` and `fixed<64>` for 8-bit lanes) for 8-
 to 32-bit lanes. Every other such compilation mode emits one fixed width, so
 operations that require a distinct smaller or larger same-family register have
-no applicable type pair in that profile. Base-width
-integral-mask extraction/insertion remains available and rebuilds the native
-predicate through reviewed semantic fallback code.
+no applicable type pair in that profile.
+
+An integral mask (`Vec::imask_type`) is an unsigned integer with one bit for
+each lane. `to_integral`, `to_mask`, and the `*_imask` functions exist where one
+integer can hold all lanes. They are missing for runtime-scalable `sve` and
+`rvv`, and for the 128 lanes that `rvv1024m1` and `rvv1024m4` have for 8-bit
+types. `Vec::imask_type` is `void` there.
 
 A build with a fixed SVE or RVV length needs a processor with exactly that
 vector length. On any other, the program gives wrong results or crashes, and

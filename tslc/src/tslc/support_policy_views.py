@@ -207,6 +207,9 @@ def concrete_target_candidates(
                 for target in targets
                 if (candidate := catalog.extensions.get(target)) is not None
                 and catalog.extension_offers_type(candidate, type_tag)
+                and catalog.extension_offers_integral_mask(
+                    primitive, candidate, type_tag
+                )
                 and (
                     profile is None
                     or candidate.active_when.is_satisfied_by(
@@ -218,12 +221,13 @@ def concrete_target_candidates(
         )
     extension = catalog.extensions.get(extension_name)
     if dim == RESULT_DIM_BASE and extension is not None:
-        # The result is a register of the same extension, so its base must be one
-        # the extension has registers for.
+        # The result belongs to the same extension, so its base must be one the
+        # extension has registers, and for a mask result an integral mask, for.
         targets = {
             target
             for target in targets
             if catalog.extension_offers_type(extension, target)
+            and catalog.extension_offers_integral_mask(primitive, extension, target)
         }
     if (
         dim == RESULT_DIM_BASE

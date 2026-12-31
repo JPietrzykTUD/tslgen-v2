@@ -5,7 +5,6 @@ from __future__ import annotations
 from tslc.catalog.preconditions import PreconditionKind
 from tslc.value_tests.lane_model import (
     render_mask_case,
-    render_mask_conversion,
     render_value_case,
 )
 from tslc.value_tests.model import (
@@ -137,7 +136,6 @@ CPP_VALUE_TEST_RENDERER = ValueTestRendererCapability(
         "scalable_scalar_vector": render_value_case,
         "scalable_scalar_result": _scalable_scalar_result,
         "scalable_mask_constant": render_mask_case,
-        "scalable_mask_conversion": render_mask_conversion,
         "scalable_mask_count": _scalable_mask_count,
         "scalable_mask_logic": render_mask_case,
         "scalable_mask_lane": _scalable_mask_lane,

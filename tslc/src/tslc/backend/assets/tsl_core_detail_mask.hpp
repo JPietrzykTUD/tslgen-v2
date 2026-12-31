@@ -35,11 +35,14 @@ template <> struct uint_for_bits<8> { using type = std::uint8_t; };
 template <> struct uint_for_bits<16> { using type = std::uint16_t; };
 template <> struct uint_for_bits<32> { using type = std::uint32_t; };
 template <> struct uint_for_bits<64> { using type = std::uint64_t; };
+// More than 64 lanes: no integer has a bit for each of them.
+template <> struct uint_for_bits<0> { using type = void; };
 
 template <int Bits, class T>
 struct lane_bitmask_int {
     static constexpr int lanes = Bits / (static_cast<int>(sizeof(T)) * 8);
-    static constexpr int bits = lanes <= 8 ? 8 : lanes <= 16 ? 16 : lanes <= 32 ? 32 : 64;
+    static constexpr int bits =
+        lanes <= 8 ? 8 : lanes <= 16 ? 16 : lanes <= 32 ? 32 : lanes <= 64 ? 64 : 0;
     using type = typename uint_for_bits<bits>::type;
 };
 

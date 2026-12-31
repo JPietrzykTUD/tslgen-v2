@@ -270,12 +270,6 @@ _CASE_REQUIREMENTS = {
     "scalable_mask_constant": ValueTestCaseRequirements(
         expected="one", required_facts=_SCALABLE_MASK_FACTS
     ),
-    "scalable_mask_conversion": ValueTestCaseRequirements(
-        expected="one",
-        mask_inputs="one",
-        required_facts=_SCALABLE_MASK_FACTS
-        | frozenset({ValueTestFact.SCALABLE_MASK_INPUTS}),
-    ),
     "scalable_mask_count": ValueTestCaseRequirements(
         expected="one",
         mask_inputs="one",

@@ -117,10 +117,14 @@ VS Code extension have independent version lines.
   Cargo features, with an exact generated generic fallback.
 - Runtime-scalable vectors use runtime lane counts. Fixed-width compatibility
   profiles remain distinct products.
-- **Planned change before 1.0.0:** `to_integral` on SVE and RVV, including their
-  fixed-width profiles, returns the mask register itself and not a number. This
-  type will change, and with it the functions that take an integral mask and the
-  packed form of `load_mask_repr` and `store_mask_repr`.
+- `to_integral` returns a number on the fixed-width SVE and RVV profiles. It
+  returned the mask register itself, which could not be shifted, counted, or
+  stored. `Vec::imask_type` is now an unsigned integer in every profile, so
+  `to_mask`, `test_imask`, `overlay_imask`, `insert_imask`, `extract_imask`,
+  `shift_left_imask`, and `shift_right_imask` take one there as well.
+- These functions no longer exist where no integer has a bit for every lane: on
+  runtime-sized `sve` and `rvv`, and for the 128 lanes of 8-bit types in
+  `rvv1024m1` and `rvv1024m4`. `Vec::imask_type` is `void` there.
 - The release archive provides one standalone project per C++ profile and one
   combined Rust crate, with a contract-bound bundle index. The monolithic
   all-profile tree remains only an internal documentation and stress reference.
