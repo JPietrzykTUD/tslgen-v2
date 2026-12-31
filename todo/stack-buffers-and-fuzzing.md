@@ -21,6 +21,8 @@ Status: decided, planned for rc.5. Added 29 December 2026.
 - **Small change:** only the translation of `var<runtime_array>` changes, not the 108 places, except for boxes that need more than one register.
 - **Risk:** today's box starts filled with zeros, a stack box doesn't. A test build fills it with garbage, to find code that relies on the zeros.
 
+**Also for masks,** decided on 31 December 2026: `tsl::with_lane_bits<Vec>(mask, function)` calls `function(words, count)` with the bits of the mask in such a box. `tsl::lane_bits` reserves room for the longest vector the standard allows, up to 1 KiB on RISC-V, because a C++ type has a fixed size. The box takes 16 bytes with 128-bit vectors. Not tried yet for masks. `to_integral` stays a number and does not exist for variable lengths.
+
 ## Step 2: fuzz the variable-length builds
 - **The problem:** the reference must know the vector length when it is compiled. These builds learn it only when they run.
 - **The trick:** compare in pieces of 128 bits. If each result lane depends only on the same input lane, the reference can check piece by piece, for any length.

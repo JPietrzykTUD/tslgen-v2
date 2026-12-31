@@ -23,6 +23,7 @@ The order was agreed on 29 December 2026. The rule behind it: what changes users
 | --- | --- |
 | [Versions for named processors](processor-specific-versions.md), such as Zen 2 and Intel | First use: `compress_store` on AMD. Start with Zen 1, which is measured, and add Zen 2 to Zen 4 after the Zen 4 measurement |
 | [Stack buffers and fuzzing](stack-buffers-and-fuzzing.md) for SVE, RISC-V and Rust | A buffer is as big as one register, so small devices are fine too. Fuzzing the variable-length builds and Rust may still find wrong results |
+| `tsl::with_lane_bits` for masks on small devices | Hands the words of a mask to a function, from a stack buffer of one register. `tsl::lane_bits` needs up to 1 KiB on RISC-V, because a C++ type has a fixed size. Part of the stack buffers above. Decided on 31 December 2026: `to_integral` stays a number and does not exist for variable lengths, and `lane_bits` stays as it is |
 
 ## 1.0.0
 
