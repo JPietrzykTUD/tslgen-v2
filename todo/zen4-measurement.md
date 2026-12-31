@@ -1,6 +1,7 @@
 # compress_store on AMD Zen 4
 
-Status: measured on 31 December 2026 on a Threadripper PRO 7955WX. The change to TSL is open.
+Status: measured on 31 December 2026 on a Threadripper PRO 7955WX. The change to TSL is
+built, see [versions for named processors](processor-specific-versions.md).
 
 **Why:** TSL's `compress_store` was measured on Intel (Cascade Lake, Sapphire Rapids) and on an old AMD Ryzen 5 1600
 (Zen 1, no AVX-512). For Zen 4 there were only published instruction costs.

@@ -1,6 +1,28 @@
 # Backlog: versions tailored to named processors
 
-Status: decided on 29 December 2026, not built. Planned for rc.5, starting with Zen 1.
+Status: built on 31 December 2026 for rc.5. The first use is `compress_store`. The user guide describes it under
+"Naming the processor", and `docs/add-primitive.md` tells authors how to write such a version.
+
+**What was built differently from the proposal below:** names have the form `amd::zen4`, vendor first. The list of
+processors is `tsldata/detail/processors.tsl`. For native builds the compiler tells the processor; TSL does not ask it.
+
+**Measured with the generated library** (10 percent or more of the rows kept, time compared with rc.4):
+
+| Build | Processor named | Not named |
+| --- | --- | --- |
+| Zen 4, AVX-512 | 0.05 to 0.10 | 0.06 to 0.10 |
+| Zen 4, AVX2 | 0.31 to 0.81 | 0.99 to 1.00 |
+| Sapphire Rapids, AVX-512 | 0.95 to 1.04 | 0.92 to 1.36, median 1.30 |
+| Cascade Lake, AVX-512 | 0.96 to 1.03 | 0.94 to 1.48, median 1.18 |
+
+**Open:**
+
+- The build does not say which processor it took. It only reports an unknown name.
+- AVX2 on Zen 4: copying in pieces straight from the register was up to 1.5 times as fast as the array that TSL uses.
+- Zen 2 and Zen 3 are not measured. They take the version for Zen 1 and Zen 4.
+- Clang does not reveal Intel processors, so its users have to name them.
+
+The rest of this file is the plan as it was decided.
 
 **Decisions of the user:**
 
@@ -62,7 +84,7 @@ native build, or a package would carry the taste of the machine it was built on.
 **Relation to tuning:** both choose among the same variants. A measured policy wins over the named processor, and
 the named processor over the default.
 
-**To solve while building it:** how the value tests force each version on a machine that is not the named one.
+**Tests:** the value tests run once more for each named processor that changes a version, with the name set by hand.
 
 **Facts checked on 29 December 2026:** SSE4a would not work as a marker anyway. It cannot tell Zen 4 from Zen 5, and
 Rust 1.89 does not show it at compile time.
@@ -71,6 +93,6 @@ Rust 1.89 does not show it at compile time.
 `__znver5__` for the matching `-march`. For Intel, GCC defines names such as `__sapphirerapids__`, but Clang
 defines none. `rustc` shows only instruction sets, so the build script has to read `-C target-cpu`.
 
-**Open:** which version is the default for AVX-512 `compress_store` if nobody named the processor.
+**Default for AVX-512 `compress_store`** if nobody named the processor: packing in the register (31 December 2026).
 
 **Evidence:** our own runs of 29 December 2026. The records are not in this repository.

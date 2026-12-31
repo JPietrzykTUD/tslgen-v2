@@ -272,8 +272,10 @@ takes them when the build names the processor, in this order:
    Rust. With `native` it is the processor of the computer that compiles.
 3. In C++, the profile names it, such as `TSL_PROFILE=zen4`.
 
-Otherwise TSL takes the default version, which is never far from the best one.
-Clang does not reveal Intel processors, so name those yourself. The known names
+Otherwise TSL takes the default version. Naming the processor pays off: without a
+name, `compress_store` with AVX-512 took up to 1.5 times as long on two Intel
+processors, and with AVX2 up to about 3 times as long on AMD Zen 4. Clang does
+not reveal Intel processors, so name those yourself. The known names
 are `amd::zen1` to `amd::zen5`, `intel::cascade_lake`, and
 `intel::sapphire_rapids`.
 

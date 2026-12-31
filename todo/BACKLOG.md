@@ -9,8 +9,7 @@ The order was agreed on 29 December 2026. The rule behind it: what changes users
 
 | Item | Note |
 | --- | --- |
-| `compress_store` on AMD Zen 4 with AVX-512 | Measured on 31 December 2026: for 32- and 64-bit lanes it is 3.6 to 100 times as slow as a plain loop, because the instruction that packs into memory is very slow there. Packing in the register first is 10 to 19 times as fast on Zen 4, but up to 1.5 times as slow on Intel. See [the measurement](zen4-measurement.md) |
-| [Versions for named processors](processor-specific-versions.md), such as Zen 2 and Intel | First use: `compress_store` on AMD. Zen 1 and Zen 4 are measured |
+| Rest of the [versions for named processors](processor-specific-versions.md) | Built and measured. Open: tell the user which processor a build took, and a faster `compress_store` for AVX2 on Zen 4 |
 | [Fuzzing](stack-buffers-and-fuzzing.md) for variable-length SVE and RISC-V, and for Rust | It may still find wrong results. The stack buffers of the same plan are done |
 
 ## 1.0.0
