@@ -66,7 +66,9 @@ namespace tsl {
   }
 
  private:
+  /// \cond
   std::uint64_t words_[(Vec::max_lane_count_v + 63) / 64];
+  /// \endcond
 };
 
 }  // namespace tsl
