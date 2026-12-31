@@ -62,6 +62,16 @@ FetchContent_MakeAvailable(tsl)
 target_link_libraries(my_target PRIVATE tsl::tsl)
 ```
 
+Parsing the headers takes several seconds for each source file. If more than
+one file includes them, let CMake parse them once:
+
+```cmake
+target_precompile_headers(my_target PRIVATE <tsl.hpp>)
+```
+
+In our measurement with GCC 15 and Clang 21, a source file then needed 13 to 16
+percent of the time. The precompiled file has 35 to 210 MB.
+
 For Rust, use the extracted crate as a path dependency. Profile selection comes
 from Rust compile-target features as described below; do not add a profile-named
 Cargo feature.
