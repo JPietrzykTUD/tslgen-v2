@@ -9,7 +9,9 @@ The order was agreed on 29 December 2026. The rule behind it: what changes users
 
 | Item | Note |
 | --- | --- |
-| Rest of the [versions for named processors](processor-specific-versions.md) | Built and measured. Open: tell the user which processor a build took, and a faster `compress_store` for AVX2 on Zen 4 |
+| [The build says which processor it took](processor-specific-versions.md) | Decided for rc.5 on 31 December 2026. Otherwise nobody notices the slower version, for example with Clang on Intel |
+| [A faster `compress_store`](processor-specific-versions.md) for AVX2 on Zen 4 | Decided for rc.5 on 31 December 2026. Up to 1.5 times as fast in the measurement |
+| Measure `gather`, `scatter`, `expand_load`, and the masked `store` on AVX2 per processor | Proposed for rc.5, not decided. The masked `store` uses the instruction that made `compress_store` slow on Zen 1 and Zen 4. The other three are only a suspicion. Each one against a simple loop |
 | [Fuzzing](stack-buffers-and-fuzzing.md) for variable-length SVE and RISC-V, and for Rust | It may still find wrong results. The stack buffers of the same plan are done |
 
 ## 1.0.0
