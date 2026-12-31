@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from tslc.catalog.processors import Processor
+from tslc.names import identifier_slug
 
 CPP_PROCESSOR_HEADER = "tsl_processor.hpp"
 
@@ -32,7 +33,10 @@ def cpp_processor_detection(processors: Sequence[Processor]) -> str:
     conditions += [
         (
             cpp_processor_macro(processor.name),
-            tuple(f"TSL_PROFILE_{profile.upper()}" for profile in processor.profiles),
+            tuple(
+                f"TSL_PROFILE_{identifier_slug(profile).upper()}"
+                for profile in processor.profiles
+            ),
         )
         for processor in processors
         if processor.profiles

@@ -8,6 +8,7 @@ from tslc.backend.cpp import (
     variant_enum_name,
     variant_selector_name,
 )
+from tslc.backend.processor_choice import tailored_variants
 from tslc.backend.signature_types import CPP_SIGNATURE_TYPES
 from tslc.benchmark.model import (
     BenchmarkCandidateSet,
@@ -193,13 +194,19 @@ def _render_policy_branch(candidate_set: BenchmarkCandidateSet) -> str:
             ),
         )
     )
+    # Without a specialization the selector takes the default, or the version that is
+    # tailored for the processor. Only then the measured default has to be stated.
+    first = 0 if tailored_variants(spec) else 1
     branches: list[str] = []
-    for candidate in candidate_set.candidates[1:]:
+    for candidate in candidate_set.candidates[first:]:
+        enumerator = (
+            "default_" if candidate.variant_id == "default" else candidate.variant_id
+        )
         branches.append(
             f'''        if (decision.stable_id == {_cpp_string(candidate_set.stable_id)} &&
             decision.selected == {_cpp_string(candidate.variant_id)}) {{
             output << "template <>\\nstruct {variant_selector_name(spec.primitive_name)}<{selector_arguments}> {{\\n"
-                   << "    static constexpr auto value = {variant_enum_name(spec.primitive_name)}::{candidate.variant_id};\\n"
+                   << "    static constexpr auto value = {variant_enum_name(spec.primitive_name)}::{enumerator};\\n"
                    << "}};\\n\\n";
             continue;
         }}'''

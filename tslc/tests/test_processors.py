@@ -11,6 +11,7 @@ from tslc.api import generate_project
 from tslc.backend.cpp_processor import cpp_processor_detection
 from tslc.backend.emitted_profile import EmittedProfile
 from tslc.backend.processor_choice import validate_tailored_shapes
+from tslc.benchmark.render_cpp import _render_policy_branch
 from tslc.catalog.builder import CatalogBuilder
 from tslc.catalog.model import Catalog
 from tslc.catalog.processors import BackendProcessorMarkers, Processor
@@ -141,7 +142,7 @@ def test_cpp_takes_the_compiler_option_before_the_profile() -> None:
             Processor(
                 "acme",
                 "fast",
-                profiles=("quick",),
+                profiles=("quick-one",),
                 backends={"cpp": BackendProcessorMarkers(("__acme_fast__",))},
             ),
             Processor(
@@ -157,7 +158,7 @@ def test_cpp_takes_the_compiler_option_before_the_profile() -> None:
         "#    define TSL_PROCESSOR_ACME_FAST 1",
         "#  elif defined(__acme_slow__)",
         "#    define TSL_PROCESSOR_ACME_SLOW 1",
-        "#  elif defined(TSL_PROFILE_QUICK)",
+        "#  elif defined(TSL_PROFILE_QUICK_ONE)",
         "#    define TSL_PROCESSOR_ACME_FAST 1",
         "#  endif",
     ]
@@ -235,6 +236,40 @@ def test_each_distinct_choice_is_tested_once_under_its_processor(
     assert verified["rust", "avx2"] == ("amd::zen1",)
     assert verified["rust", "icelake_rockerlake"] == ("intel::cascade_lake",)
     assert verified["rust", "skylake"] == ()
+
+
+def test_measured_default_wins_over_the_processor(
+    data_root: Path, machine_profiles_path: Path
+) -> None:
+    result = generate_project(
+        [data_root],
+        machine_profiles_path=machine_profiles_path,
+        primitives=["mul"],
+        profiles=["sse2"],
+        type_tags=["si8"],
+        backends=["cpp"],
+    )
+    assert result.rendered is not None
+    profile = result.rendered.benchmarks.profile("cpp", "sse2")
+    assert profile is not None
+    candidate_set = profile.candidate_sets[0]
+    assert '"default"' not in _render_policy_branch(candidate_set)
+    spec = candidate_set.specialization
+    tailored = replace(
+        candidate_set,
+        specialization=replace(
+            spec,
+            variant_bodies=tuple(
+                replace(variant, tailored_for=("amd::zen1",))
+                for variant in spec.variant_bodies
+            ),
+        ),
+    )
+
+    branch = _render_policy_branch(tailored)
+
+    assert 'decision.selected == "default"' in branch
+    assert "mul_variant::default_;" in branch
 
 
 def test_cmake_accepts_only_known_processors(compress_store_project) -> None:
