@@ -10,10 +10,10 @@ from tslc.value_tests.model import ValueTestCasePlan, ValueTestMemory
 from tslc.value_tests.render_cpp_helpers import (
     append_runtime_vector_input as _append_runtime_vector_input,
     axis_suffix as _axis_suffix,
-    cast_literal_list as _cast_literal_list,
     cpp_string_literal as _cpp_string_literal,
     hardware_mask as _hardware_mask,
     scalable_header as _scalable_header,
+    scalable_mask_check as _scalable_mask_check,
     scalable_mask_from_bits as _scalable_mask_from_bits,
     uint_literal as _uint_literal,
 )
@@ -97,23 +97,34 @@ def _scalar_pointer_load(case: ValueTestCasePlan) -> str:
     ]
     return "\n".join(lines)
 
-def _mask_pointer_load(case: ValueTestCasePlan) -> str:
-    memory = _memory(case)
+def _mask_storage(case: ValueTestCasePlan) -> tuple[str, str]:
+    """The element type of the buffer that holds a mask, and its type tag."""
+
+    if _memory(case).storage == "lane_bits":
+        return "std::uint8_t", "ui8"
     target = case.target
+    assert target is not None
+    assert target.type_tag is not None and target.base_spelling is not None
+    return target.base_spelling, target.type_tag
+
+
+def _mask_pointer(case: ValueTestCasePlan, pointer_type: str) -> str:
+    memory = _memory(case)
+    pointer = f"buf + {memory.buffer_offset}"
+    if memory.storage == "lane_bits":
+        return pointer
+    return f"reinterpret_cast<{pointer_type}>({pointer})"
+
+
+def _mask_pointer_load(case: ValueTestCasePlan) -> str:
     expected_bits = int(case.expectation.values[0])
-    if target is not None:
-        assert target.type_tag is not None and target.base_spelling is not None
-        storage_type = target.base_spelling
-        literals = cpp_literal_list(case.inputs.vectors[0], target.type_tag)
-    else:
-        assert memory.storage == "packed"
-        storage_type = "typename Vec::imask_type"
-        literals = _cast_literal_list(case.inputs.vectors[0], storage_type)
+    storage_type, storage_tag = _mask_storage(case)
+    literals = cpp_literal_list(case.inputs.vectors[0], storage_tag)
     axis = _axis_suffix(case)
     buflen = _buffer_length(case)
     call = (
         f"tsl::{case.call_name}<Vec{axis}>("
-        f"reinterpret_cast<typename Vec::base_type const *>(buf + {memory.buffer_offset}))"
+        f"{_mask_pointer(case, 'typename Vec::base_type const *')})"
     )
     lines = [
         f"int {case.function_name}() {{",
@@ -144,16 +155,8 @@ def _mask_pointer_load(case: ValueTestCasePlan) -> str:
     return "\n".join(lines)
 
 def _mask_store(case: ValueTestCasePlan) -> str:
-    memory = _memory(case)
-    target = case.target
-    if target is not None:
-        assert target.base_spelling is not None and target.type_tag is not None
-        buffer_type = target.base_spelling
-        expected = cpp_literal_list(case.expectation.values, target.type_tag)
-    else:
-        assert memory.storage == "packed"
-        buffer_type = "typename Vec::imask_type"
-        expected = _cast_literal_list(case.expectation.values, buffer_type)
+    buffer_type, storage_tag = _mask_storage(case)
+    expected = cpp_literal_list(case.expectation.values, storage_tag)
     axis = _axis_suffix(case)
     buflen = _buffer_length(case)
     lines = [
@@ -163,7 +166,7 @@ def _mask_store(case: ValueTestCasePlan) -> str:
         f"  {_memory_alignment(case)}{buffer_type} buf[{buflen}] = {{0}};",
         f"  static const {buffer_type} expected[{buflen}] = {{{expected}}};",
         f"  tsl::{case.call_name}<Vec{axis}>("
-        f"reinterpret_cast<typename Vec::base_type *>(buf + {memory.buffer_offset}), mask);",
+        f"{_mask_pointer(case, 'typename Vec::base_type *')}, mask);",
         f"  return tsl::test::check_lanes<{buffer_type}>("
         f'"{case.case_name}", buf, expected, {buflen});',
         "}",
@@ -815,7 +818,59 @@ def _scalable_mask_store(case: ValueTestCasePlan) -> str:
     )
     return "\n".join(lines)
 
+
+
+def _scalable_lane_bytes(case: ValueTestCasePlan) -> list[str]:
+    """Bytes with the authored mask repeated over all lanes, between two guard bytes."""
+
+    scalable = case.scalable
+    assert scalable is not None and len(scalable.mask_bits) == 1
+    lane = _runtime_tile_index("i", case.lanes)
+    return [
+        "  const std::size_t bytes = (lanes + 7) / 8;",
+        "  std::vector<std::uint8_t> expected(bytes + 2, 0);",
+        "  expected.front() = expected.back() = 0xA5;",
+        "  for (std::size_t i = 0; i < lanes; ++i) {",
+        f"    if (({scalable.mask_bits[0]}ull >> ({lane})) & 1) "
+        "expected[1 + i / 8] |= static_cast<std::uint8_t>(1u << (i % 8));",
+        "  }",
+    ]
+
+
+def _scalable_lane_bits_load(case: ValueTestCasePlan) -> str:
+    lines = _scalable_header(case)
+    lines.extend(
+        [
+            *_scalable_lane_bytes(case),
+            "  // The bits after the last lane must not matter.",
+            "  if (lanes < 8) expected[1] |= static_cast<std::uint8_t>(0xFFu << lanes);",
+            f"  typename Vec::mask_type result = tsl::{case.call_name}<Vec>(expected.data() + 1);",
+            f"  return {_scalable_mask_check(case)};",
+            "}",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def _scalable_lane_bits_store(case: ValueTestCasePlan) -> str:
+    lines = _scalable_header(case)
+    lines.extend(
+        [
+            *_scalable_lane_bytes(case),
+            f"  typename Vec::mask_type mask = {_scalable_mask_from_bits(case, 0)};",
+            "  std::vector<std::uint8_t> actual(bytes + 2, 0xA5);",
+            f"  tsl::{case.call_name}<Vec>(actual.data() + 1, mask);",
+            "  return tsl::test::check_lanes<std::uint8_t>("
+            f'"{case.case_name}", actual.data(), expected.data(), expected.size());',
+            "}",
+        ]
+    )
+    return "\n".join(lines)
+
+
 __all__ = (
+    "_scalable_lane_bits_load",
+    "_scalable_lane_bits_store",
     "_scalar_pointer_load",
     "_mask_pointer_load",
     "_mask_store",

@@ -147,10 +147,6 @@ def uint_literal(token: str) -> str:
     return f"{stripped}ull"
 
 
-def cast_literal_list(values: tuple[str, ...], target: str) -> str:
-    return ", ".join(f"static_cast<{target}>({uint_literal(value)})" for value in values)
-
-
 def cpp_string_literal(value: str) -> str:
     escaped = (
         value.replace("\\", "\\\\")
@@ -296,7 +292,6 @@ __all__ = (
     "append_call_args",
     "append_runtime_vector_input",
     "axis_suffix",
-    "cast_literal_list",
     "cpp_string_literal",
     "hardware_mask",
     "plus_zero",

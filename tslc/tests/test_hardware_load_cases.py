@@ -8,12 +8,14 @@ import pytest
 
 from tslc.api import generate_project
 from tslc.catalog.scalar_types import SCALAR_TYPE_INFOS
+from tslc.lower.lowerer import LoweredSpecialization
 from tslc.pipeline import GenerationResult
 from tslc.value_tests.model import ValueTestCasePlan
 from tslc.value_tests.planner import _missing_differential_helpers
 
 _LOADS = ("load", "load_maskz", "load_mask", "expand_load")
-_MASK_MEMORY = ("load_mask_repr", "store_mask_repr")
+_LANE_BITS = ("load_lane_bits", "store_lane_bits")
+_LANE_WORDS = ("load_mask_repr", "store_mask_repr")
 _EXTENSIONS = ("sse", "avx2", "avx512")
 
 
@@ -22,7 +24,7 @@ def generated(data_root: Path, machine_profiles_path: Path) -> GenerationResult:
     result = generate_project(
         [data_root],
         machine_profiles_path=machine_profiles_path,
-        primitives=["load", "expand_load", *_MASK_MEMORY],
+        primitives=["load", "expand_load", *_LANE_BITS, *_LANE_WORDS],
         profiles=["skylake"],
         type_tags=["si8", "f32"],
         backends=["cpp", "rust"],
@@ -79,10 +81,37 @@ def test_loads_compute_their_lanes_from_the_operands(
 
 
 @pytest.mark.parametrize("backend", ("cpp", "rust"))
-def test_mask_memory_holds_lane_bits_or_lane_words(
+def test_mask_memory_holds_lane_bits_in_bytes(
     generated: GenerationResult, backend: str
 ) -> None:
-    cases = _hardware_cases(generated, backend, _MASK_MEMORY)
+    cases = _hardware_cases(generated, backend, _LANE_BITS)
+
+    assert {(case.call_name, case.lanes) for case in cases} >= {
+        ("load_lane_bits", 4),
+        ("store_lane_bits", 4),
+        ("load_lane_bits", 64),
+        ("store_lane_bits", 64),
+    }
+    for case in cases:
+        assert case.memory is not None and case.target is None
+        assert case.memory.storage == "lane_bits" and case.memory.buffer_offset == 1
+        loads = case.call_name == "load_lane_bits"
+        mask = int(case.expectation.values[0] if loads else case.inputs.masks[0])
+        buffer = case.inputs.vectors[0] if loads else case.expectation.values
+        first, *memory, last = (int(byte) for byte in buffer)
+        assert first == last == 0 and len(memory) == (case.lanes + 7) // 8
+        stored = int.from_bytes(bytes(memory), "little")
+        assert stored & ((1 << case.lanes) - 1) == mask, case.function_name
+        # A load gets set bits after the last lane, and a store must clear them.
+        padding = stored >> case.lanes
+        assert padding == ((1 << 8 * len(memory) - case.lanes) - 1 if loads else 0)
+
+
+@pytest.mark.parametrize("backend", ("cpp", "rust"))
+def test_mask_memory_holds_one_word_per_lane(
+    generated: GenerationResult, backend: str
+) -> None:
+    cases = _hardware_cases(generated, backend, _LANE_WORDS)
 
     assert cases
     for case in cases:
@@ -92,10 +121,7 @@ def test_mask_memory_holds_lane_bits_or_lane_words(
         buffer = case.inputs.vectors[0] if loads else case.expectation.values
         words = [int(word) for word in buffer[case.memory.buffer_offset :]]
         assert not any(int(word) for word in buffer[: case.memory.buffer_offset])
-        if case.memory.storage == "packed":
-            assert case.target.type_tag == "ui8"
-            assert int.from_bytes(bytes(words), "little") == int(mask), case.function_name
-            continue
+        assert case.memory.storage == "lane_words"
         assert case.target.type_tag is not None
         word_bits = SCALAR_TYPE_INFOS[case.target.type_tag].bit_width
         assert word_bits == SCALAR_TYPE_INFOS[case.type_tag].bit_width
@@ -114,7 +140,7 @@ def test_every_hardware_type_runs_every_attribute_value_with_opposite_masks(
 ) -> None:
     masks: dict[tuple[str, str, str, tuple[str, ...]], list[int]] = {}
     offsets: dict[str, set[int]] = {"true": set(), "false": set()}
-    for case in _hardware_cases(generated, backend, (*_LOADS, *_MASK_MEMORY)):
+    for case in _hardware_cases(generated, backend, (*_LOADS, *_LANE_WORDS)):
         assert case.differential is not None and case.memory is not None
         axis = case.invocation.axis_args
         offsets[axis[0]].add(case.memory.buffer_offset)
@@ -132,10 +158,9 @@ def test_every_hardware_type_runs_every_attribute_value_with_opposite_masks(
         for aligned in ("true", "false"):
             for name in ("load_maskz", "load_mask"):
                 assert (extension, name, "si8", (aligned,)) in masks
-            for name in _MASK_MEMORY:
-                for packed in ("true", "false"):
-                    for type_tag in ("si8", "f32"):
-                        assert (extension, name, type_tag, (aligned, packed)) in masks
+            for name in _LANE_WORDS:
+                for type_tag in ("si8", "f32"):
+                    assert (extension, name, type_tag, (aligned,)) in masks
         assert (extension, "expand_load", "f32", ("true",)) in masks
 
 
@@ -151,22 +176,22 @@ def test_hardware_loads_use_native_types_and_aligned_memory(
     assert "using Vec = tsl::simd<float, tsl::avx512>;" in body
     assert "alignas(64) float buf[16]" in body
     assert "tsl::to_array<Vec>(tsl::load_mask<Vec, true>(mask, buf + 0, v1))" in body
-    start = cpp.index("int test_diff_avx2_store_mask_repr_si8_aligned_false_packed_true()")
+    start = cpp.index("int test_diff_avx2_store_lane_bits_si8()")
     body = cpp[start : cpp.index("\n}\n", start)]
     # One byte behind an aligned address is not aligned for the 32-bit integral mask.
-    assert "alignas(64) uint8_t buf[17]" in body
-    assert "(buf + 1)" in body
+    assert "alignas(64) std::uint8_t buf[6]" in body
+    assert "tsl::store_lane_bits<Vec>(buf + 1, mask);" in body
     assert "tsl::to_mask<Vec>(static_cast<typename Vec::imask_type>(" in body
 
     rust = content["rust/tests/values.rs"]
-    start = rust.index("fn test_diff_sse_load_mask_repr_f32_aligned_true_packed_false()")
+    start = rust.index("fn test_diff_sse_load_mask_repr_f32_aligned_true()")
     body = rust[start : rust.index("\n    }\n", start)]
     assert "type Vec = Simd<f32, Sse>;" in body
     assert "#[repr(C, align(64))]" in body
     assert "to_integral::<Vec>(result)" in body
     # `Self` is not in scope inside a target-feature function.
     library = content["rust/src/tsl_skylake.rs"]
-    assert "load_unaligned::<<Simd<i8, Sse> as SimdVector>::ImaskType>(ptr)" in library
+    assert "load_unaligned::<<Simd<i8, Sse> as SimdVector>::ImaskType>(bytes)" in library
     assert "load_unaligned::<Self" not in library
 
 
@@ -174,7 +199,7 @@ def test_mask_memory_type_needs_no_vector_helper(generated: GenerationResult) ->
     case = next(
         case
         for case in _hardware_cases(generated, "cpp", ("load_mask_repr",))
-        if case.function_name == "test_diff_avx2_load_mask_repr_f32_aligned_true_packed_true"
+        if case.function_name == "test_diff_avx2_load_mask_repr_f32_aligned_true"
     )
     specializations = generated.emitted_profiles[0].specializations_by_backend["cpp"]
     only_float = {
@@ -182,21 +207,27 @@ def test_mask_memory_type_needs_no_vector_helper(generated: GenerationResult) ->
         for name, specs in specializations.items()
     }
 
-    assert _missing_differential_helpers(case, only_float) == ()
-    without_result = {**only_float, "to_integral": ()}
-    assert _missing_differential_helpers(case, without_result) == ("to_integral",)
+    def missing(
+        available: dict[str, tuple[LoweredSpecialization, ...]],
+    ) -> tuple[str, ...]:
+        return _missing_differential_helpers(case, available, compares_result=True)
+
+    assert missing(only_float) == ()
+    assert missing({**only_float, "to_integral": ()}) == ("to_integral",)
 
 
 def test_mask_loads_do_not_convert_an_element_to_a_mask(generated: GenerationResult) -> None:
     specializations = generated.emitted_profiles[0].specializations_by_backend["cpp"]
-    checked = set()
-    for spec in specializations["load_mask_repr"]:
-        axis = dict(spec.axis)
-        if axis["packed"] == "true":
-            assert "(*ptr)" not in spec.body_text and "load_unaligned<" in spec.body_text
-        elif spec.extension_name == "scalar":
-            # A nonzero word may have its low bits clear.
-            assert "!= static_cast<" in spec.body_text
-        checked.add((spec.extension_name, axis["packed"]))
-    assert {(name, "true") for name in ("scalar", "generic", *_EXTENSIONS)} <= checked
-    assert ("scalar", "false") in checked
+    bits = {
+        spec.extension_name: spec.body_text for spec in specializations["load_lane_bits"]
+    }
+    assert {"scalar", "generic", *_EXTENSIONS} <= set(bits)
+    for name in _EXTENSIONS:
+        assert "(*bytes)" not in bits[name] and "load_unaligned<" in bits[name]
+    # A nonzero word may have its low bits clear.
+    words = [
+        spec.body_text
+        for spec in specializations["load_mask_repr"]
+        if spec.extension_name == "scalar"
+    ]
+    assert words and all("!= static_cast<" in body for body in words)

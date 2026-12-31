@@ -179,6 +179,16 @@ CPP_SIGNATURE_TYPES = BackendSignatureTypes(
             free_with_pointer_base="const {base}",
             member_parameter="typename {vector}::base_type const*",
         ),
+        "bptr": SignatureTypeForms(
+            parameter="std::uint8_t *",
+            free="std::uint8_t *",
+            member_parameter="std::uint8_t*",
+        ),
+        "cbptr": SignatureTypeForms(
+            parameter="std::uint8_t const *",
+            free="std::uint8_t const *",
+            member_parameter="std::uint8_t const*",
+        ),
         "void": SignatureTypeForms(result="void", free="void", member="void"),
         "s[]": SignatureTypeForms(
             result="typename ::tsl::array_for<Vec>::type",
@@ -264,6 +274,15 @@ RUST_SIGNATURE_TYPES = BackendSignatureTypes(
             free="*const {base}",
             free_with_pointer_base="*const {base}",
             concrete="*const {base}",
+        ),
+        "bptr": SignatureTypeForms(
+            owner="*mut u8", parameter="*mut u8", free="*mut u8", concrete="*mut u8"
+        ),
+        "cbptr": SignatureTypeForms(
+            owner="*const u8",
+            parameter="*const u8",
+            free="*const u8",
+            concrete="*const u8",
         ),
         "void": SignatureTypeForms(owner="()", free="()", concrete="()"),
         "s[]": SignatureTypeForms(

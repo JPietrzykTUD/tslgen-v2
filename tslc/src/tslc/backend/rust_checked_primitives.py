@@ -284,6 +284,8 @@ def _checked_memory_extent(
         return "1"
     if payload_extents == (MemoryPayloadExtent.VECTOR,):
         return f"{owner}::lane_count()"
+    if condition.covers_lane_bits:
+        return f"{owner}::lane_count().div_ceil(8)"
     if payload_extents == (MemoryPayloadExtent.TARGET_VECTOR,):
         if target_owner is None:
             raise ValueError("target-vector checked memory requires a target owner")

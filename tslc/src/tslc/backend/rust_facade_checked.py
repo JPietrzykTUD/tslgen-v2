@@ -287,6 +287,8 @@ def rust_checked_public_parameter_type(
     memory = checked_memory_condition(conditions)
     if memory is None or parameter.source_name != memory.parameter_name:
         return None
+    if memory.covers_lane_bits:
+        element = "u8"
     if memory.memory_access is MemoryAccess.READ:
         return f"&[{element}]"
     if memory.memory_access is MemoryAccess.WRITE:
@@ -302,6 +304,8 @@ def _checked_memory_extent(
         return "1"
     if condition.memory_payload_extents == (MemoryPayloadExtent.VECTOR,):
         return lanes
+    if condition.covers_lane_bits:
+        return f"usize::div_ceil({lanes}, 8)"
     raise ValueError("checked Rust facade requires one memory payload extent")
 
 

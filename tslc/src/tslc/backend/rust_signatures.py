@@ -283,7 +283,8 @@ def checked_parameter_types(
             if name != memory_name:
                 raise ValueError("Rust checked memory binding has changed parameter name")
             borrow = "&" if memory_access is MemoryAccess.READ else "&mut "
-            parts.append((index, name, f"{borrow}[{owner}::BaseType]"))
+            element = "u8" if memory.covers_lane_bits else f"{owner}::BaseType"
+            parts.append((index, name, f"{borrow}[{element}]"))
         elif shape.effective_param_type_overrides[index] is not None:
             override = shape.effective_param_type_overrides[index]
             assert override is not None

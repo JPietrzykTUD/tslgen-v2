@@ -553,6 +553,8 @@ def _signature_kind_phrase(kind: str) -> str:
         "ptr": "mutable pointer",
         "cptr": "const pointer",
         "cptr+": "const pointer with source element type",
+        "bptr": "mutable byte pointer",
+        "cbptr": "const byte pointer",
         "s[]": "scalar array",
         "lanes<s>": "lane value list",
         "o": "output stream",

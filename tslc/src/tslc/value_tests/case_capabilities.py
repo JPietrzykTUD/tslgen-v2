@@ -305,6 +305,23 @@ _CASE_REQUIREMENTS = {
         required_facts=_SCALABLE_MASK_FACTS
         | frozenset({ValueTestFact.SCALABLE_LOAD}),
     ),
+    "scalable_lane_bits_load": ValueTestCaseRequirements(
+        expected="one",
+        mask_inputs="one",
+        required_facts=_SCALABLE_MASK_FACTS
+        | frozenset({ValueTestFact.SCALABLE_MASK_INPUTS}),
+    ),
+    "scalable_lane_bits_store": ValueTestCaseRequirements(
+        expected="one",
+        mask_inputs="one",
+        required_facts=frozenset(
+            {
+                ValueTestFact.RESULT_KIND,
+                ValueTestFact.SCALABLE_RUNTIME,
+                ValueTestFact.SCALABLE_MASK_INPUTS,
+            }
+        ),
+    ),
     "scalable_mask_store": ValueTestCaseRequirements(
         expected="non_empty",
         mask_inputs="one",

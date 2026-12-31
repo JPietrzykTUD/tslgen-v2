@@ -205,8 +205,6 @@ def scalable_mask_store_cases(
         return ()
     if not tiling_is_safe(specs, catalog):
         return ()
-    if case.attrs.get("packed") != "false":
-        return ()
     offset = case.offset or 0
     if len(case.expected) < offset + case.lanes:
         return ()

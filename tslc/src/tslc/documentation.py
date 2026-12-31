@@ -219,6 +219,8 @@ _KIND_DESCRIPTIONS = {
     "ptr+": "mutable advancing element pointer",
     "cptr": "const element pointer",
     "cptr+": "const advancing element pointer",
+    "bptr": "mutable byte pointer",
+    "cbptr": "const byte pointer",
     "void": "no value",
     "s[]": "lane array",
     "lanes<s>": "lane list",

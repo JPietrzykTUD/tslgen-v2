@@ -38,6 +38,7 @@ class CppCheckedApiPlan:
     memory_parameter_index: int | None
     memory_access: MemoryAccess | None
     memory_addressing: MemoryAddressing | None
+    memory_element_type: str | None
     required_extent_expression: str | None
     required_alignment_expression: str | None
     alignment_parameter_name: str | None
@@ -122,6 +123,7 @@ def plan_cpp_checked_api(
     memory_parameter_index: int | None = None
     memory_access: MemoryAccess | None = None
     memory_addressing: MemoryAddressing | None = None
+    memory_element_type: str | None = None
     required_extent_expression: str | None = None
     required_alignment_expression: str | None = None
     alignment_parameter_name: str | None = None
@@ -142,6 +144,11 @@ def plan_cpp_checked_api(
             memory_condition.memory_payload_extents,
             memory_condition.memory_alignment_axis_name,
         )
+        memory_element_type = (
+            "std::uint8_t"
+            if memory_condition.covers_lane_bits
+            else "typename Vec::base_type"
+        ) + (" const" if memory_access is MemoryAccess.READ else "")
         alignment_parameter_name = (
             alignment_axis_name[:1].upper() + alignment_axis_name[1:]
             if alignment_axis_name is not None
@@ -163,6 +170,8 @@ def plan_cpp_checked_api(
         elif payload_extents == (MemoryPayloadExtent.VECTOR,):
             required_extent_expression = "Vec::lane_count()"
             required_alignment_expression = "Vec::vector_alignment"
+        elif memory_condition.covers_lane_bits:
+            required_extent_expression = "((Vec::lane_count() + 7) / 8)"
         elif payload_extents == (MemoryPayloadExtent.TARGET_VECTOR,):
             required_extent_expression = "ToVec::lane_count()"
             required_alignment_expression = "alignof(typename Vec::base_type)"
@@ -237,6 +246,7 @@ def plan_cpp_checked_api(
         memory_parameter_index=memory_parameter_index,
         memory_access=memory_access,
         memory_addressing=memory_addressing,
+        memory_element_type=memory_element_type,
         required_extent_expression=required_extent_expression,
         required_alignment_expression=required_alignment_expression,
         alignment_parameter_name=alignment_parameter_name,

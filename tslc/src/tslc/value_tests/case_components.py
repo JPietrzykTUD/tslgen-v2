@@ -21,7 +21,7 @@ from tslc.catalog.preconditions import (
 ExpectedArity = Literal["optional", "non_empty", "one", "lanes", "target_lanes"]
 InputArity = Literal["optional", "non_empty", "one"]
 ScalableExpectedLayout = Literal["tiled", "indexed_lane", "indexed_partial"]
-MemoryStorage = Literal["packed", "unpacked"]
+MemoryStorage = Literal["lane_bits", "lane_words"]
 IndexStyle = Literal["register", "pointer"]
 ValueTestFailurePhase = Literal["runtime", "compile"]
 
@@ -237,10 +237,9 @@ class ValueTestMemory:
     buffer_length: int | None = None
     source_offset: int = 0
     alignment: int | None = None
-    # Whether the stored bytes are the packed integral-mask representation or
-    # unpacked per-lane values. Decided once at planning; the primitive's real
-    # result kind stays on the invocation. The case's target names the buffer
-    # type; packed memory without a target uses the integral mask type.
+    # How memory holds a mask: bytes with one bit per lane, or one word per lane.
+    # Decided once at planning; the primitive's real result kind stays on the
+    # invocation. The case's target names the word type.
     storage: MemoryStorage | None = None
 
     def __post_init__(self) -> None:
@@ -250,9 +249,9 @@ class ValueTestMemory:
             raise ValueError("value-test memory buffer length must be positive")
         if self.alignment is not None and self.alignment <= 0:
             raise ValueError("value-test memory alignment must be positive")
-        if self.storage is not None and self.storage not in ("packed", "unpacked"):
+        if self.storage is not None and self.storage not in ("lane_bits", "lane_words"):
             raise ValueError(
-                "value-test memory storage must be 'packed' or 'unpacked'"
+                "value-test memory storage must be 'lane_bits' or 'lane_words'"
             )
 
 

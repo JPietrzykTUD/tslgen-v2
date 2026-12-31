@@ -116,16 +116,16 @@ def test_extension_test_config_is_promoted(catalog: Catalog) -> None:
 
 def test_param_type_rules_are_promoted(catalog: Catalog) -> None:
     store = _first(catalog, "store_mask_repr", masked=False)
-    packed_false = next(
+    unaligned = next(
         rule
         for rule in store.param_type_rules
         if rule.parameter_name == "ptr"
-        and rule.attribute_name == "packed"
+        and rule.attribute_name == "aligned"
         and rule.attribute_value == "false"
     )
 
-    assert "base::unsigned_of" in packed_false.type_expr.pointee_expr
-    assert packed_false.source is not None
+    assert "base::unsigned_of" in unaligned.type_expr.pointee_expr
+    assert unaligned.source is not None
 
     gather_narrow = _first(catalog, "gather_narrow", masked=False)
     index_ptr = next(

@@ -1,5 +1,6 @@
 use tsl::profile::{
-    load_checked, load_maskz_checked, mask_false, store_checked, store_mask_checked, Avx2,
+    load_checked, load_lane_bits_checked, load_maskz_checked, mask_false, store_checked,
+    store_lane_bits_checked, store_mask_checked, to_integral, to_mask, Avx2,
 };
 use tsl::tsl_core::{Simd, SimdVector};
 use tsl::PreconditionError;
@@ -81,4 +82,21 @@ fn main() {
     assert_eq!(output.0, [-7; 10]);
 
     assert_eq!(<Vec as SimdVector>::lane_count(), 8);
+
+    type Bytes = Simd<i8, Avx2>;
+    let mask = to_mask::<Bytes>(0xA5C3_F00F);
+    let mut bytes = [0x5A_u8; 6];
+    assert_eq!(
+        store_lane_bits_checked::<Bytes>(&mut bytes[1..4], mask),
+        Err(PreconditionError::InsufficientExtent)
+    );
+    assert_eq!(bytes, [0x5A; 6]);
+    store_lane_bits_checked::<Bytes>(&mut bytes[1..5], mask).unwrap();
+    assert_eq!(bytes, [0x5A, 0x0F, 0xF0, 0xC3, 0xA5, 0x5A]);
+    assert!(matches!(
+        load_lane_bits_checked::<Bytes>(&bytes[1..4]),
+        Err(PreconditionError::InsufficientExtent)
+    ));
+    let loaded = load_lane_bits_checked::<Bytes>(&bytes[1..5]).unwrap();
+    assert_eq!(to_integral::<Bytes>(loaded), 0xA5C3_F00F);
 }

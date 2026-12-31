@@ -170,17 +170,20 @@ def _scalar_pointer_load(case: ValueTestCasePlan) -> str:
     )
 
 
+def _mask_storage(case: ValueTestCasePlan) -> tuple[str, str]:
+    """The element type of the buffer that holds a mask, and its type tag."""
+
+    if _memory(case).storage == "lane_bits":
+        return "u8", "ui8"
+    target = case.target
+    assert target is not None
+    assert target.type_tag is not None and target.base_spelling is not None
+    return target.base_spelling, target.type_tag
+
+
 def _mask_pointer_load(case: ValueTestCasePlan) -> str:
     memory = _memory(case)
-    target = case.target
-    if target is not None:
-        assert target.type_tag is not None and target.base_spelling is not None
-        input_type = target.type_tag
-        storage_type = target.base_spelling
-    else:
-        assert memory.storage == "packed"
-        input_type = "ui64"
-        storage_type = "<Vec as SimdVector>::ImaskType"
+    storage_type, input_type = _mask_storage(case)
     literals = rust_literal_list(case.inputs.vectors[0], input_type)
     expected = int(case.expectation.values[0])
     axis = axis_args(case)
@@ -193,7 +196,8 @@ def _mask_pointer_load(case: ValueTestCasePlan) -> str:
         *_zeroed_memory(case, storage_type, buflen),
         f"        for i in 0..{buflen} {{ buf[i] = in0[i]; }}",
         f"        let result = unsafe {{ {rust_raw_identifier(case.call_name)}::<Vec{axis}>(",
-        f"            buf.as_ptr().add({memory.buffer_offset}) as *const <Vec as SimdVector>::BaseType",
+        f"            buf.as_ptr().add({memory.buffer_offset})"
+        + ("" if memory.storage == "lane_bits" else " as *const <Vec as SimdVector>::BaseType"),
         "        ) };",
     ]
     if case.differential is not None:
@@ -220,15 +224,7 @@ def _mask_pointer_load(case: ValueTestCasePlan) -> str:
 
 def _mask_store(case: ValueTestCasePlan) -> str:
     memory = _memory(case)
-    target = case.target
-    if target is not None:
-        assert target.base_spelling is not None and target.type_tag is not None
-        storage_type = target.base_spelling
-        expected_type = target.type_tag
-    else:
-        assert memory.storage == "packed"
-        storage_type = "<Vec as SimdVector>::ImaskType"
-        expected_type = "ui64"
+    storage_type, expected_type = _mask_storage(case)
     expected = rust_literal_list(case.expectation.values, expected_type)
     axis = axis_args(case)
     buflen = _buffer_length(case)
@@ -240,7 +236,8 @@ def _mask_store(case: ValueTestCasePlan) -> str:
         *_zeroed_memory(case, storage_type, buflen),
         f"        let expected: [{storage_type}; {buflen}] = [{expected}];",
         f"        unsafe {{ {rust_raw_identifier(case.call_name)}::<Vec{axis}>(",
-        f"            buf.as_mut_ptr().add({memory.buffer_offset}) as *mut <Vec as SimdVector>::BaseType,",
+        f"            buf.as_mut_ptr().add({memory.buffer_offset})"
+        + ("," if memory.storage == "lane_bits" else " as *mut <Vec as SimdVector>::BaseType,"),
         "            mask,",
         "        ); }",
         f"        for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), ",

@@ -137,12 +137,16 @@ Conditional rules use the same wrappers:
 ```tsl
 param_types:
   ptr:
-    "if packed=true" "ptr(type(vector::imask))"
-    "if packed=false" "ptr(type(base::unsigned_of(type(base::in))))"
+    "if aligned=true" "ptr(type(base::unsigned_of(type(base::in))))"
+    "if aligned=false" "ptr(type(base::unsigned_of(type(base::in))))"
 ```
 
 C/C++ declarations such as `T *` or `T const *` are rejected immediately; the
 catalog carries pointer mutability and the pointee expression as typed values.
+
+A mask in memory with one bit per lane uses the signature kinds `bptr` and
+`cbptr`, a mutable and a const pointer to bytes. With a `memory` contract, the
+checked twin then takes a range of bytes and requires `(lane_count + 7) / 8`.
 
 ## 5. Declare A Registered Semantic Overload Only When Needed
 

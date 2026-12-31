@@ -141,16 +141,51 @@ int check_native_alignment() {
   return 0;
 }
 
-// The integral mask of 8-bit lanes is wider than one lane, so the second element of an
-// aligned buffer is not aligned for it. The sanitizer build rejects a plain access.
+// A mask takes one bit per lane, rounded up to whole bytes, at any address.
 template <class Vec>
-int check_packed_mask_at_any_address() {
-  using Mask = typename Vec::imask_type;
-  alignas(64) typename Vec::base_type buffer[2 * sizeof(Mask)]{};
-  const auto bits = static_cast<Mask>(0xA5C3F00Fu);
-  tsl::store_mask_repr<Vec, false, true>(buffer + 1, tsl::to_mask<Vec>(bits));
-  const auto loaded = tsl::load_mask_repr<Vec, false, true>(buffer + 1);
-  return buffer[0] != 0 || tsl::to_integral<Vec>(loaded) != bits ? 7 : 0;
+int check_lane_bits() {
+  constexpr std::size_t lanes = Vec::lane_count_v;
+  constexpr std::size_t bytes = (lanes + 7) / 8;
+  const auto bits = static_cast<typename Vec::imask_type>(
+      0xA5C3F00Fu & (~std::uint64_t{0} >> (64 - lanes)));
+  const auto mask = tsl::to_mask<Vec>(bits);
+  std::uint8_t buffer[bytes + 2];
+  std::fill_n(buffer, bytes + 2, std::uint8_t{0x5A});
+  const auto untouched = [](std::uint8_t byte) { return byte == 0x5A; };
+
+  auto status = tsl::store_lane_bits_checked<Vec>(
+      tsl::span<std::uint8_t>{buffer + 1, bytes - 1}, mask);
+  if (status != tsl::precondition_error::insufficient_extent ||
+      !std::all_of(buffer, buffer + bytes + 2, untouched)) {
+    return 7;
+  }
+  status = tsl::store_lane_bits_checked<Vec>(
+      tsl::span<std::uint8_t>{buffer + 1, bytes}, mask);
+  if (status != tsl::precondition_error::none || !untouched(buffer[0]) ||
+      !untouched(buffer[bytes + 1])) {
+    return 8;
+  }
+  for (std::size_t lane = 0; lane < 8 * bytes; ++lane) {
+    const bool stored = ((buffer[1 + lane / 8] >> (lane % 8)) & 1) != 0;
+    const bool active =
+        lane < lanes && ((std::uint64_t{bits} >> lane) & 1) != 0;
+    if (stored != active) {
+      return 9;
+    }
+  }
+
+  auto error = tsl::precondition_error::none;
+  (void)tsl::load_lane_bits_checked<Vec>(
+      tsl::span<std::uint8_t const>{buffer + 1, bytes - 1}, error);
+  if (error != tsl::precondition_error::insufficient_extent) {
+    return 10;
+  }
+  const auto loaded = tsl::load_lane_bits_checked<Vec>(
+      tsl::span<std::uint8_t const>{buffer + 1, bytes}, error);
+  return error != tsl::precondition_error::none ||
+                 tsl::to_integral<Vec>(loaded) != bits
+             ? 11
+             : 0;
 }
 
 int main() {
@@ -158,8 +193,8 @@ int main() {
   using Native = tsl::simd<std::int32_t, tsl::avx2>;
   return check_common<Generic>() | check_common<Native>() |
          check_native_alignment() |
-         check_packed_mask_at_any_address<tsl::simd<std::int8_t, tsl::sse>>() |
-         check_packed_mask_at_any_address<tsl::simd<std::int8_t, tsl::avx2>>() |
-         check_packed_mask_at_any_address<
-             tsl::simd<std::int8_t, tsl::generic<32>>>();
+         check_lane_bits<tsl::simd<std::int8_t, tsl::sse>>() |
+         check_lane_bits<tsl::simd<std::int8_t, tsl::avx2>>() |
+         check_lane_bits<tsl::simd<std::int32_t, tsl::sse>>() |
+         check_lane_bits<tsl::simd<std::int8_t, tsl::generic<32>>>();
 }

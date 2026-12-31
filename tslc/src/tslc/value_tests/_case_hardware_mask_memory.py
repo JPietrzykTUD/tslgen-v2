@@ -1,7 +1,6 @@
-"""Mask load and store cases for hardware types.
+"""Mask load and store cases for hardware types, with one word per lane in memory.
 
-Packed memory holds one bit per lane, lowest lane first. Unpacked memory holds one word per
-lane: a load takes any nonzero word as active, and a store writes all bits of the word."""
+A load takes any nonzero word as active, and a store writes all bits of the word."""
 
 from __future__ import annotations
 
@@ -33,9 +32,6 @@ from tslc.value_tests.model import (
 )
 from tslc.value_tests.param_layouts import param_layout_rule
 
-# Enough for every integral mask type, whose unused bits must be zero.
-_PACKED_MASK_BYTES = 8
-
 
 @dataclass(frozen=True, slots=True)
 class _MaskMemory:
@@ -47,21 +43,16 @@ class _MaskMemory:
     active: tuple[bool, ...]
     case_name: str
     target: ValueTestTarget
-    packed: bool
     offset: int
     word_bits: int
 
     def tokens(self, active_words: list[int]) -> tuple[str, ...]:
-        """The buffer content, given the unpacked word of each lane while it is active."""
+        """The buffer content, given the word of each lane while it is active."""
 
-        words = (
-            list(mask_bits(self.active).to_bytes(_PACKED_MASK_BYTES, "little"))
-            if self.packed
-            else [
-                word if used else 0
-                for word, used in zip(active_words, self.active, strict=True)
-            ]
-        )
+        words = [
+            word if used else 0
+            for word, used in zip(active_words, self.active, strict=True)
+        ]
         return tuple(str(word) for word in [0] * self.offset + words)
 
 
@@ -143,19 +134,10 @@ def _mask_memories(
         rule = param_layout_rule(primitive, "ptr", attrs)
         if lanes is None or lanes > MAX_LANES or rule is None:
             continue
-        packed = attrs.get("packed") == "true"
-        word_tag = (
-            "ui8"
-            if packed
-            else resolve_param_type_scalar_tag(rule.type_expr, spec.type_tag).type_tag
-        )
+        word_tag = resolve_param_type_scalar_tag(rule.type_expr, spec.type_tag).type_tag
         word_spelling = spellings.get(normalize_scalar_tag(word_tag)) if word_tag else None
         if word_tag is None or word_spelling is None:
             continue
-        # One element behind an aligned address, which is not aligned for a wider integral mask.
-        unaligned_offset = (
-            SCALAR_TYPE_INFOS[spec.type_tag].bit_width // 8 if packed else 1
-        )
         for label, active in opposite_lane_masks(lanes):
             yield _MaskMemory(
                 spec=spec,
@@ -164,8 +146,7 @@ def _mask_memories(
                 active=active,
                 case_name=f"{spec.type_tag}{axis_name_suffix(spec.axis)}{label}",
                 target=ValueTestTarget(type_tag=word_tag, base_spelling=word_spelling),
-                packed=packed,
-                offset=0 if is_aligned(spec) else unaligned_offset,
+                offset=0 if is_aligned(spec) else 1,
                 word_bits=SCALAR_TYPE_INFOS[word_tag].bit_width,
             )
 
@@ -200,7 +181,7 @@ def _case(
         memory=ValueTestMemory(
             buffer_offset=memory.offset,
             buffer_length=buffer_length,
-            storage="packed" if memory.packed else "unpacked",
+            storage="lane_words",
         ),
         differential=hardware_differential(
             memory.extension, harness, backend_id, masked="m" in spec.param_kinds

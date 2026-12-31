@@ -31,12 +31,17 @@ class MemoryAlignment(StrEnum):
 
 
 class MemoryPayloadExtent(StrEnum):
-    """How a memory operation determines its element payload."""
+    """How a memory operation determines its element payload.
+
+    ``LANE_BITS`` counts bytes: one bit for each lane, rounded up to whole bytes. All other
+    extents count elements of the memory operand.
+    """
 
     SCALAR = "scalar"
     VECTOR = "vector"
     TARGET_VECTOR = "target_vector"
     ACTIVE_LANES = "active_lanes"
+    LANE_BITS = "lane_bits"
 
 
 class MemoryIndexedLaneExtent(StrEnum):

@@ -1492,10 +1492,10 @@ def checked_memory_project(
         machine_profiles_path=machine_profiles_path,
         primitives=[
             "load",
-            "load_mask_repr",
+            "load_lane_bits",
             "mask_false",
             "store",
-            "store_mask_repr",
+            "store_lane_bits",
             "to_integral",
             "to_mask",
         ],

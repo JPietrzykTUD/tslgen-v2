@@ -197,7 +197,14 @@ An integral mask (`Vec::imask_type`) is an unsigned integer with one bit for
 each lane. `to_integral`, `to_mask`, and the `*_imask` functions exist where one
 integer can hold all lanes. They are missing for runtime-scalable `sve` and
 `rvv`, and for the 128 lanes that `rvv1024m1` and `rvv1024m4` have for 8-bit
-types. `Vec::imask_type` is `void` there.
+types. `Vec::imask_type` is `void` there. `store_lane_bits` and
+`load_lane_bits` work for every vector. They keep one bit for each lane in
+memory, in `(Vec::lane_count() + 7) / 8` bytes:
+
+```cpp
+std::vector<std::uint8_t> bits((Vec::lane_count() + 7) / 8);
+tsl::store_lane_bits<Vec>(bits.data(), mask);
+```
 
 A build with a fixed SVE or RVV length needs a processor with exactly that
 vector length. On any other, the program gives wrong results or crashes, and

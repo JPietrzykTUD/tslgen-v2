@@ -1437,7 +1437,7 @@ def test_sve_profile_plans_scalable_mask_store_values(
     assert "test_scalable_sve_store_mask_repr" in values
     assert "::tsl::test::mask_from_bits<tsl::simd<uint32_t, tsl::sve>>" in values
     assert "std::vector<uint32_t> actual(1 + lanes);" in values
-    assert "tsl::store_mask_repr<Vec, false, false>(" in values
+    assert "tsl::store_mask_repr<Vec, false>(" in values
     assert "reinterpret_cast<typename Vec::base_type *>(actual.data() + 1), mask);" in values
 
 def _rvv_project(

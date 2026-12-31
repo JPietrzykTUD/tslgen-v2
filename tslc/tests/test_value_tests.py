@@ -676,27 +676,26 @@ def test_value_full_corpus_avx2_coverage_is_complete(
         in {"missing_authored_tests", "authored_unplanned", "backend_unsupported"}
     ]
     assert not blocking
-    store_mask_repr_unpacked = {
+    store_mask_repr_cases = {
         entry.case_name
         for entry in plan.coverage
         if entry.primitive_name == "store_mask_repr"
         and entry.status == "emitted"
         and entry.case_name is not None
-        and "_packed_false_" in entry.case_name
     }
     assert {
-        "store_mask_repr_ui32_aligned_true_packed_false_mask_unpacked",
-        "store_mask_repr_ui32_aligned_false_packed_false_mask_unpacked",
-        "store_mask_repr_f32_aligned_true_packed_false_mask_unpacked",
-    } <= store_mask_repr_unpacked
-    unpacked_cases = {
+        "store_mask_repr_ui32_aligned_true_mask_words",
+        "store_mask_repr_ui32_aligned_false_mask_words",
+        "store_mask_repr_f32_aligned_true_mask_words",
+    } <= store_mask_repr_cases
+    word_cases = {
         case.case_name: case
         for profile in plan.profiles
         for case in profile.cases
-        if case.call_name == "store_mask_repr" and "_packed_false_" in case.case_name
+        if case.call_name == "store_mask_repr"
     }
-    assert unpacked_cases[
-        "store_mask_repr_f32_aligned_true_packed_false_mask_unpacked"
+    assert word_cases[
+        "store_mask_repr_f32_aligned_true_mask_words"
     ].target.type_tag == "ui32"
     assert any(entry.status == "compile_only_emitted" for entry in plan.coverage)
     assert len(plan.coverage) >= 1000
@@ -751,7 +750,7 @@ def test_value_full_corpus_avx2_rust_parity_inventory_is_explicit(
         ("lzc", "lzc_ui32_clang_v512_clang_edge"),
         (
             "load_mask_repr",
-            "load_mask_repr_ui32_clang_v256_aligned_false_packed_false_mask_clang_unpacked",
+            "load_mask_repr_ui32_clang_v256_aligned_false_mask_clang_words",
         ),
         (
             "permute_lanes",

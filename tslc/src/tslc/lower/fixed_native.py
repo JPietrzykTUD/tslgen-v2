@@ -57,6 +57,8 @@ _PASSTHROUGH_PARAM_KINDS = frozenset(
         "o",
         "ptr",
         "ptr+",
+        "bptr",
+        "cbptr",
         "cptr",
         "cptr+",
         "s",

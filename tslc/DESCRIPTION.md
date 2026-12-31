@@ -260,8 +260,8 @@ prim<v:=(v,v)> add(left, right):
   [render/cpp_build.py](src/tslc/render/cpp_build.py) only formats those values.
 
 - **Signatures** (`v:=(v,v)`): `v` vector, `m` mask, `im` integral mask, `s`
-  scalar, `ptr`/`usize` (presence makes it a free function), `lanes<s>` a lane
-  list. Representation changes may use target-owned operands such as `vt`
+  scalar, `ptr`/`usize` (presence makes it a free function), `bptr`/`cbptr` a
+  pointer to bytes that hold one bit per lane, `lanes<s>` a lane list. Representation changes may use target-owned operands such as `vt`
   (target register) and `imt` (target integral mask); a target result projects
   the declared result kind through the target vector. An integral mask is always
   one unsigned integer with a bit per lane. Runtime-sized SVE and RVV declare

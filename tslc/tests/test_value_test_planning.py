@@ -1901,41 +1901,38 @@ def test_pointer_layout_planning_consumes_param_types() -> None:
     # primitive's honest result kind.
     assert cases[0].invocation.result_kind == "void"
     assert cases[0].memory is not None
-    assert cases[0].memory.storage == "unpacked"
+    assert cases[0].memory.storage == "lane_words"
 
 
-def test_packed_mask_store_plan_keeps_honest_result_kind(
+def test_lane_bits_store_plan_uses_a_byte_buffer(
     render_assets: RenderAssets,
 ) -> None:
     primitive = Primitive(
-        "store_mask_repr",
-        "void:=(ptr,m)",
-        ("ptr", "mask"),
+        "store_lane_bits",
+        "void:=(bptr,m)",
+        ("bytes", "mask"),
         (),
         (),
-        attributes={"packed": "true"},
         tests=(
             TslTestCase(
-                name="store_mask_repr_packed",
+                name="store_lane_bits_si32",
                 type_tag="si32",
                 tags=("layout",),
                 lanes=4,
                 inputs=(TslTestArg("mask", mask_bits="5"),),
                 expected=("5",),
-                attrs={"packed": "true"},
             ),
         ),
     )
     catalog = _catalog(primitive, *_harness_primitives())
     spec = _spec(
-        "store_mask_repr",
-        "store_mask_repr",
-        param_kinds=("ptr", "m"),
+        "store_lane_bits",
+        "store_lane_bits",
+        param_kinds=("bptr", "m"),
         result_kind="void",
-        axis=(("packed", "true"),),
     )
     profile = _profile(
-        cpp={"store_mask_repr": (spec,)}, rust={"store_mask_repr": (spec,)}
+        cpp={"store_lane_bits": (spec,)}, rust={"store_lane_bits": (spec,)}
     )
 
     plan = ValueTestPlanner(catalog, _VALUE_TEST_SUPPORTS).plan(_inputs(profile))
@@ -1945,14 +1942,14 @@ def test_packed_mask_store_plan_keeps_honest_result_kind(
         assert case.kind == "mask_store"
         assert case.invocation.result_kind == "void"
         assert case.memory is not None
-        assert case.memory.storage == "packed"
+        assert case.memory.storage == "lane_bits"
         assert case.memory.buffer_length == 1
     cpp_source = render_cpp_values_runner(plan.profiles_for("cpp")[0], render_assets)
     rust_source = render_rust_values_file(
         (plan.profiles_for("rust")[0],), render_assets
     )
-    assert "typename Vec::imask_type buf[1]" in cpp_source
-    assert "<Vec as SimdVector>::ImaskType; 1]" in rust_source
+    assert "std::uint8_t buf[1]" in cpp_source
+    assert "[u8; 1]" in rust_source
 
 
 def test_pointer_layout_scalar_resolver_uses_param_type_expression_parser() -> None:
@@ -2528,7 +2525,7 @@ def test_renderers_consume_prebuilt_plans_without_catalog(
         axis_args=("false", "false"),
         target_base_spelling="u32",
         buffer_length=4,
-        storage="unpacked",
+        storage="lane_words",
     )
     rust_mask_store_source = render_rust_values_file(
         (ValueTestProfilePlan("rust", "unit-profile", (rust_mask_store_case,)),),

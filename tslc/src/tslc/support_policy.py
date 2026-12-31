@@ -68,6 +68,10 @@ class SupportPolicy:
         return self.signature_kinds.const_pointer_kinds
 
     @property
+    def byte_pointer_kinds(self) -> frozenset[str]:
+        return self.signature_kinds.byte_pointer_kinds
+
+    @property
     def mutable_pointer_kinds(self) -> frozenset[str]:
         return self.signature_kinds.mutable_pointer_kinds
 

@@ -79,6 +79,12 @@ class CheckedConditionPlan:
     def errors(self) -> tuple[PreconditionErrorKind, ...]:
         return (self.error, *self.additional_errors)
 
+    @property
+    def covers_lane_bits(self) -> bool:
+        """Whether the memory holds bytes with one bit for each lane."""
+
+        return self.memory_payload_extents == (MemoryPayloadExtent.LANE_BITS,)
+
     def provider_name(
         self,
         requirement: PrimitiveProviderRequirement,
