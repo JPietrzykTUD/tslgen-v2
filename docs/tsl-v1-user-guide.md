@@ -223,16 +223,22 @@ the architecture. That is one word for most vectors. With 8-bit lanes it is
 
 A build with a fixed SVE or RVV length needs a processor with exactly that
 vector length. On any other, the program gives wrong results or crashes, and
-nothing warns about it. A program that may meet another processor should check
-the length first. `svcntb()` and `__riscv_vlenb()` cannot do this, because
-the compiler may replace them by the length of the build. These instructions
-ask the processor:
+nothing warns about it. A C++ program that may meet another processor should
+check the length before its first function that uses vectors:
 
 ```cpp
-unsigned long bytes;
-__asm__ volatile("csrr %0, vlenb" : "=r"(bytes));  // RISC-V, 32 for the VLEN 256 profiles
-__asm__ volatile("rdvl %0, #1" : "=r"(bytes));     // SVE, 32 for sve256
+if (!tsl::vector_length_matches()) {
+  std::fputs("this program needs another vector length\n", stderr);
+  return 1;
+}
 ```
+
+`tsl::vector_length_matches()` exists in every C++ build and is always true
+where the build has no fixed length. It compares only the length. Whether the
+processor has the other features of the build is a separate question. A program
+that contains several builds can call it in each of them and use one that
+matches. `svcntb()` and `__riscv_vlenb()` cannot do this, because the compiler
+may replace them by the length of the build.
 
 The exact excluded callable identities and edge scalar types are generated in
 the [support contract](tsl-v1-support.md). QEMU multi-vector-length correctness

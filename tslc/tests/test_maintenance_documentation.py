@@ -74,6 +74,7 @@ def test_document_generated_writes_assets_and_runs_tools(
         "tsl_algorithm.hpp",
         "tsl_algorithm_checked.hpp",
         "tsl_lane_bits.hpp",
+        "tsl_vector_length.hpp",
     ):
         assert str((output_root / f"cpp/include/{name}").resolve()) in (
             doxyfile.read_text()
@@ -437,6 +438,7 @@ inline int add(int left, int right) { return left + right; }
         "tsl_algorithm.hpp",
         "tsl_algorithm_checked.hpp",
         "tsl_lane_bits.hpp",
+        "tsl_vector_length.hpp",
     ):
         (root / f"cpp/include/{name}").write_text(
             "#pragma once\n", encoding="utf-8"

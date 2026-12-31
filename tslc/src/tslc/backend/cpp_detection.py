@@ -257,6 +257,10 @@ def aarch64_profile_detection_source(
         guard_condition = (
             f" && {cpp_compiler_capability_condition(guards)}" if guards else ""
         )
+        # The guards compare the length of the build, the probe that of the processor.
+        fixed_length = any(
+            mode.startswith("sve_vector_bits_") for mode in profile.compile_modes
+        )
         return "\n".join(
             (
                 "#if defined(__linux__) && defined(__aarch64__)",
@@ -268,7 +272,16 @@ def aarch64_profile_detection_source(
                     "#if defined(__linux__) && defined(__aarch64__) "
                     f"&& defined(HWCAP_SVE){guard_condition}"
                 ),
-                "  return (getauxval(AT_HWCAP) & HWCAP_SVE) ? 0 : 1;",
+                *(
+                    (
+                        "  if ((getauxval(AT_HWCAP) & HWCAP_SVE) == 0) return 1;",
+                        "  unsigned long bytes = 0;",
+                        '  __asm__ volatile("rdvl %0, #1" : "=r"(bytes));',
+                        "  return bytes * 8 == __ARM_FEATURE_SVE_BITS ? 0 : 1;",
+                    )
+                    if fixed_length
+                    else ("  return (getauxval(AT_HWCAP) & HWCAP_SVE) ? 0 : 1;",)
+                ),
                 "#else",
                 "  return 1;",
                 "#endif",

@@ -364,6 +364,7 @@ def test_static_assets_have_one_hole_for_each_owned_declaration_fragment() -> No
             "tsl_dataparallel.hpp",
             "tsl_algorithm_tags.hpp",
             "tsl_lane_bits.hpp",
+            "tsl_vector_length.hpp",
         )
     }
     by_asset["tsl_core.rs"] = rust_static_declaration_holes()

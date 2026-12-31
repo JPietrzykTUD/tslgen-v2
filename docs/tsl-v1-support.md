@@ -110,7 +110,7 @@ The exact callable-family records below are projected from
 `coverage/tsl-v1-public-api.json`; generated projects also carry their
 scope-exact backend declaration manifests.
 
-Public-API baseline SHA-256: `e28f7388786decb0fb3222b5a06637bcfbbb2c71b581ce62f03697122fced8c8`.
+Public-API baseline SHA-256: `dab7e189b95c8b7038365febe679aa5a009e9a2d7d7f8d6466a1d90e33d46f71`.
 
 ### Primitive callable families
 

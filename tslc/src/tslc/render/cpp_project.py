@@ -26,6 +26,7 @@ from tslc.backend.cpp_profile_model import (
 from tslc.backend.cpp_public_api import cpp_public_api_manifest
 from tslc.backend.cpp_static_public_declarations import (
     CPP_LANE_BITS_HEADER,
+    CPP_VECTOR_LENGTH_HEADER,
     cpp_static_declaration_holes,
 )
 from tslc.backend.emitted_profile import EmittedProfile
@@ -211,6 +212,7 @@ def _cpp_static_headers(model: CppProjectRenderModel) -> tuple[str, ...]:
         "tsl_algorithm.hpp",
         "tsl_algorithm_checked.hpp",
         CPP_LANE_BITS_HEADER,
+        CPP_VECTOR_LENGTH_HEADER,
         "tsl_x86_traits.hpp",
     )
 

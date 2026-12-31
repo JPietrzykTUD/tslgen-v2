@@ -573952,6 +573952,48 @@
           "classification_scope": "descendants"
         },
         {
+          "identity": "tsl::vector_length_matches",
+          "name": "vector_length_matches",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "tsl_vector_length.hpp"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector-length",
+          "template_parameters": [
+            {
+              "name": "BuildBits",
+              "kind": "value",
+              "type": "std::size_t",
+              "default": "TSL_DETAIL_BUILD_VECTOR_BITS",
+              "constraint": null
+            }
+          ],
+          "parameters": [],
+          "result_type": "bool",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [
+            "[[nodiscard]]"
+          ],
+          "noexcept": true,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
           "identity": "tsl::wasm128#extension-tag",
           "name": "wasm128",
           "owner": "tsl",

@@ -33,6 +33,7 @@ CPP_CORE_PUBLIC_IDENTITIES = (
 _CPP_CORE_TYPES_ASSET = "tsl_core_detail_types.hpp"
 # Profile headers include this one after they declare `store_lane_bits`.
 CPP_LANE_BITS_HEADER = "tsl_lane_bits.hpp"
+CPP_VECTOR_LENGTH_HEADER = "tsl_vector_length.hpp"
 
 
 @dataclass(frozen=True, slots=True)
@@ -630,6 +631,27 @@ _DECLARATIONS = (
         ),
     ),
     _StaticDeclaration(
+        CPP_VECTOR_LENGTH_HEADER,
+        "vector_length_function_matches",
+        _member(
+            "tsl::vector_length_matches",
+            name="vector_length_matches",
+            owner="tsl",
+            header=CPP_VECTOR_LENGTH_HEADER,
+            kind=PublicDeclarationKind.FUNCTION,
+            overload="vector-length",
+            templates=(
+                cpp_value_parameter(
+                    "std::size_t", "BuildBits", default="TSL_DETAIL_BUILD_VECTOR_BITS"
+                ),
+            ),
+            result_type="bool",
+            specifiers=("inline",),
+            attributes=("[[nodiscard]]",),
+            noexcept=True,
+        ),
+    ),
+    _StaticDeclaration(
         CPP_LANE_BITS_HEADER,
         "lane_bits_declaration",
         _type(
@@ -854,6 +876,7 @@ def cpp_static_declaration_holes(asset: str) -> dict[str, str]:
 __all__ = (
     "CPP_CORE_PUBLIC_IDENTITIES",
     "CPP_LANE_BITS_HEADER",
+    "CPP_VECTOR_LENGTH_HEADER",
     "cpp_static_declaration_holes",
     "cpp_static_public_declarations",
 )
