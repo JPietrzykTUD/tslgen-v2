@@ -64,6 +64,7 @@ from tslc.value_tests._render_cpp_memory import (
     _scalable_masked_pointer_load,
     _scalable_masked_pointer_store,
     _scalar_pointer_load,
+    _scalar_pointer_store,
     _store,
     _stream,
 )
@@ -128,6 +129,7 @@ CPP_VALUE_TEST_RENDERER = ValueTestRendererCapability(
         "runtime_failure": _runtime_failure,
         "repr_cast": _repr_cast,
         "scalar_pointer_load": _scalar_pointer_load,
+        "scalar_pointer_store": _scalar_pointer_store,
         "scalar_result": _scalar_result,
         "scalar_vector": _scalar_vector,
         "scalable_golden": render_value_case,

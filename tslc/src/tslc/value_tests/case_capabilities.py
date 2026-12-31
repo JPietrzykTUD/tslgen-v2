@@ -201,6 +201,11 @@ _CASE_REQUIREMENTS = {
         vector_inputs="one",
         required_facts=frozenset({ValueTestFact.MEMORY_LENGTH}),
     ),
+    "scalar_pointer_store": ValueTestCaseRequirements(
+        expected="non_empty",
+        scalar_inputs="one",
+        required_facts=frozenset({ValueTestFact.MEMORY_LENGTH}),
+    ),
     "scalar_result": ValueTestCaseRequirements(
         expected="one", required_facts=_RESULT
     ),

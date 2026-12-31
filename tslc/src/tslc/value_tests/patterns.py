@@ -25,6 +25,7 @@ from tslc.value_tests._case_memory import (
     masked_pointer_store_case,
     memory_copy_case,
     scalar_pointer_load_case,
+    scalar_pointer_store_case,
     store_case,
     stream_case,
 )
@@ -137,6 +138,9 @@ def default_value_test_patterns(
             support=support,
             allow_axis=True,
             differential=True,
+        ),
+        _simple(
+            scalar_pointer_store_case, "void", ("ptr", "s"), support=support, allow_axis=True
         ),
         _simple(
             masked_pointer_store_case,

@@ -1952,6 +1952,62 @@ def test_lane_bits_store_plan_uses_a_byte_buffer(
     assert "[u8; 1]" in rust_source
 
 
+@pytest.mark.parametrize(
+    ("expected", "status"),
+    # The case must say what the buffer holds at the place of the value.
+    ((("0", "5", "0"), "emitted"), (("0",), "authored_unplanned")),
+)
+def test_scalar_store_plan_checks_the_whole_buffer(
+    render_assets: RenderAssets, expected: tuple[str, ...], status: str
+) -> None:
+    primitive = Primitive(
+        "store",
+        "void:=(ptr,s)",
+        ("ptr", "scalar"),
+        (),
+        (),
+        attributes={"aligned": "false"},
+        tests=(
+            TslTestCase(
+                name="store_si32_scalar",
+                type_tag="si32",
+                tags=("scalar",),
+                inputs=(TslTestArg("scalar", scalar="5"),),
+                expected=expected,
+                offset=1,
+                attrs={"aligned": "false"},
+            ),
+        ),
+    )
+    catalog = _catalog(primitive, *_harness_primitives())
+    spec = _spec(
+        "store",
+        "store",
+        param_kinds=("ptr", "s"),
+        result_kind="void",
+        axis=(("aligned", "false"),),
+    )
+    profile = _profile(cpp={"store": (spec,)}, rust={"store": (spec,)})
+
+    plan = ValueTestPlanner(catalog, _VALUE_TEST_SUPPORTS).plan(_inputs(profile))
+
+    assert {entry.status for entry in plan.coverage} == {status}
+    if status != "emitted":
+        return
+    for backend in ("cpp", "rust"):
+        case = plan.profiles_for(backend)[0].cases[0]
+        assert case.kind == "scalar_pointer_store"
+        assert case.inputs.scalars == ("5",)
+        assert case.memory is not None
+        assert (case.memory.buffer_offset, case.memory.buffer_length) == (1, 3)
+    cpp_source = render_cpp_values_runner(plan.profiles_for("cpp")[0], render_assets)
+    rust_source = render_rust_values_file((plan.profiles_for("rust")[0],), render_assets)
+    assert "tsl::store<Vec, false>(buf + 1, value);" in cpp_source
+    assert "expected[3] = {0, 5, 0};" in cpp_source
+    assert "store::<Vec, false, _>(" in rust_source
+    assert "buf.as_mut_ptr().add(1)," in rust_source
+
+
 def test_pointer_layout_scalar_resolver_uses_param_type_expression_parser() -> None:
     assert (
         scalar_type_tag_from_expr(

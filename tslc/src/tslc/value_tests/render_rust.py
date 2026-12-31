@@ -49,6 +49,7 @@ from tslc.value_tests._render_rust_memory import (
     _pointer_free,
     _pointer_lifetime,
     _scalar_pointer_load,
+    _scalar_pointer_store,
     _store,
     _stream,
 )
@@ -145,6 +146,7 @@ RUST_VALUE_TEST_RENDERER = ValueTestRendererCapability(
         "runtime_failure": _runtime_failure,
         "repr_cast": _repr_cast,
         "scalar_pointer_load": _scalar_pointer_load,
+        "scalar_pointer_store": _scalar_pointer_store,
         "scalar_result": _scalar_result,
         "scalar_vector": _scalar_vector,
         "store": _store,

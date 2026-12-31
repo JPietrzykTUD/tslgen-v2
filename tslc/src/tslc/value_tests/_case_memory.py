@@ -107,6 +107,32 @@ def scalar_pointer_load_case(
         lanes=lanes,
     )
 
+def scalar_pointer_store_case(
+    name: str,
+    index: int,
+    case: TestCase,
+    specs: tuple[LoweredSpecialization, ...],
+) -> ValueTestCasePlan | None:
+    base_spelling = _ordinary_base_spelling(case, specs)
+    scalar_inputs = _scalar_inputs(case)
+    offset = case.offset or 0
+    if base_spelling is None or len(scalar_inputs) != 1 or len(case.expected) <= offset:
+        return None
+    return _plan(
+        "scalar_pointer_store",
+        name,
+        index,
+        case,
+        specs,
+        base_spelling,
+        scalar_inputs=scalar_inputs,
+        expected=case.expected,
+        axis_args=_axis_args(specs[0], case),
+        buffer_offset=offset,
+        buffer_length=len(case.expected),
+        lanes=_valid_generic_lanes(case.type_tag, case.lanes or len(case.expected)),
+    )
+
 def mask_pointer_load_case(
     name: str,
     index: int,
@@ -437,6 +463,7 @@ __all__ = (
     "store_case",
     "load_case",
     "scalar_pointer_load_case",
+    "scalar_pointer_store_case",
     "mask_pointer_load_case",
     "mask_store_case",
     "masked_pointer_load_case",

@@ -42,6 +42,7 @@ from tslc.value_tests._case_memory import (
     pointer_free_case,
     pointer_lifetime_case,
     scalar_pointer_load_case,
+    scalar_pointer_store_case,
     store_case,
     stream_case,
 )
@@ -78,6 +79,7 @@ __all__ = (
     "runtime_failure_case",
     "repr_cast_case",
     "scalar_pointer_load_case",
+    "scalar_pointer_store_case",
     "scalar_result_case",
     "scalar_vector_case",
     "status_pointer_case",

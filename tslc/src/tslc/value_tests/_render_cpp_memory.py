@@ -103,6 +103,24 @@ def _scalar_pointer_load(case: ValueTestCasePlan) -> str:
     ]
     return "\n".join(lines)
 
+def _scalar_pointer_store(case: ValueTestCasePlan) -> str:
+    memory = _memory(case)
+    value = cpp_literal(case.inputs.scalars[0], case.type_tag)
+    expected = cpp_literal_list(case.expectation.values, case.type_tag)
+    buflen = _buffer_length(case)
+    lines = [
+        f"int {case.function_name}() {{",
+        f"  using Vec = tsl::simd<{case.base_spelling}, tsl::generic<{case.lanes}>>;",
+        f"  const {case.base_spelling} value = {value};",
+        f"  {case.base_spelling} buf[{buflen}] = {{0}};",
+        f"  tsl::{case.call_name}<Vec{_axis_suffix(case)}>(buf + {memory.buffer_offset}, value);",
+        f"  static const {case.base_spelling} expected[{buflen}] = {{{expected}}};",
+        f'  return tsl::test::check_lanes<{case.base_spelling}>('
+        f'"{case.case_name}", buf, expected, {buflen});',
+        "}",
+    ]
+    return "\n".join(lines)
+
 def _mask_storage(case: ValueTestCasePlan) -> tuple[str, str]:
     """The element type of the buffer that holds a mask, and its type tag."""
 
@@ -886,6 +904,7 @@ __all__ = (
     "_scalable_lane_bits_load",
     "_scalable_lane_bits_store",
     "_scalar_pointer_load",
+    "_scalar_pointer_store",
     "_mask_pointer_load",
     "_mask_store",
     "_scalable_mask_store",

@@ -170,6 +170,32 @@ def _scalar_pointer_load(case: ValueTestCasePlan) -> str:
     )
 
 
+def _scalar_pointer_store(case: ValueTestCasePlan) -> str:
+    memory = _memory(case)
+    value = rust_literal(case.inputs.scalars[0], case.type_tag)
+    expected = rust_literal_list(case.expectation.values, case.type_tag)
+    buflen = _buffer_length(case)
+    return "\n".join(
+        [
+            "    #[test]",
+            f"    fn {case.function_name}() {{",
+            f"        type Vec = Simd<{case.base_spelling}, Generic<{case.lanes}>>;",
+            f"        let value: {case.base_spelling} = {value};",
+            f"        let mut buf: [{case.base_spelling}; {buflen}] = "
+            f"[Default::default(); {buflen}];",
+            f"        unsafe {{ {rust_raw_identifier(case.call_name)}::<Vec{axis_args(case)}, _>(",
+            f"            buf.as_mut_ptr().add({memory.buffer_offset}),",
+            "            value,",
+            "        ); }",
+            f"        let expected: [{case.base_spelling}; {buflen}] = [{expected}];",
+            f"        for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), "
+            f'"{case.case_name} element {{}}: expected {{:?}}, got {{:?}}", '
+            "i, expected[i], buf[i]); }",
+            "    }",
+        ]
+    )
+
+
 def _mask_storage(case: ValueTestCasePlan) -> tuple[str, str]:
     """The element type of the buffer that holds a mask, and its type tag."""
 
@@ -545,6 +571,7 @@ __all__ = (
     "_pointer_free",
     "_pointer_lifetime",
     "_scalar_pointer_load",
+    "_scalar_pointer_store",
     "_store",
     "_stream",
 )
