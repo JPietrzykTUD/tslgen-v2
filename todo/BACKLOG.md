@@ -12,6 +12,7 @@ The order was agreed on 29 December 2026. The rule behind it: what changes users
 | Should the library offer a function that checks the vector length? | The user guide now warns that a build with a fixed SVE or RISC-V length needs a processor with exactly that length, and shows how to ask the processor. The obvious way, `svcntb()` or `__riscv_vlenb()`, gives the length of the build and not of the processor. A check that runs by itself at program start would break programs that hold several builds and choose one at run time |
 | Should CI also run the SVE and RISC-V tests with Clang? | Today only GCC runs them. On our machine Clang needs 3 to 9 minutes for one build, with random tests. No wrapper is needed: `./dev.sh test --compiler 'cpp=clang++-22 --target=riscv64-linux-gnu'` |
 | Should CI run all tests that build generated projects? | It runs one of the 75 in `test_build_verify.py`. One of the others failed on `main` since the shifts got a precondition for rc.3, and nobody noticed. It is repaired |
+| Should CMake compare the vector length when it chooses the SVE build? | With `TSL_PROFILE=auto` and a fixed `-msve-vector-bits`, it only checks that the processor has SVE. A 256-bit build is therefore chosen on a 128-bit processor. The test program already runs there and could ask for the length. RISC-V has no automatic choice at all. Belongs to the length check above |
 
 ## Waits for a machine
 
