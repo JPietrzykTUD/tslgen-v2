@@ -453,8 +453,8 @@ def target_imask_case(
     )
     if match is None or match.target is None or not _args_match(case, match.param_kinds):
         return None
-    source_bits = _fixed_extension_bits(catalog, match.extension_name)
-    target_bits = _fixed_extension_bits(catalog, match.target.extension_isa)
+    source_bits = fixed_extension_bits(catalog, match.extension_name)
+    target_bits = fixed_extension_bits(catalog, match.target.extension_isa)
     source_lanes = (
         _whole_lanes(source_bits, match.type_tag) if source_bits is not None else None
     )
@@ -496,7 +496,7 @@ def target_imask_case(
     )
 
 
-def _fixed_extension_bits(catalog: Catalog, name: str) -> int | None:
+def fixed_extension_bits(catalog: Catalog, name: str) -> int | None:
     extension = catalog.extensions.get(name)
     if extension is not None:
         return (
@@ -544,9 +544,10 @@ def differential_fuzz_cases(
     """Random-input differential cases: one runtime PRNG loop per hardware extension, comparing
     ``prim<Hw>`` against the generic scalar reference ``prim<Ref>`` over ``iterations`` random
     inputs. Needs no authored inputs — the generic impl is the oracle. Every argument must be a
-    vector, a mask of either form, a lane-typed scalar or the destination of a store; each slot derives
-    its own lane count from the extension width, and boolean generic parameters are swept over
-    both values. A floating-point sum whose order is open gets inputs that sum exactly."""
+    vector of lanes or lane indexes, a mask of either form, a lane-typed scalar, a lane position, an
+    immediate, or the destination of a store. Each slot derives its own lane count from the
+    extension width. Immediates run through a few values and generic parameters through all that
+    matter. A floating-point sum whose order is open gets inputs that sum exactly."""
 
     spec0 = specs[0]
     if harness.from_array is None:
@@ -558,7 +559,10 @@ def differential_fuzz_cases(
             not in (
                 {"m", "ptr", "v"}
                 if spec0.result_kind == "void"
-                else {"im", "m", "s", "v"}
+                else {
+                    "im", "m", "s", "sImm", "usize", "v", "vidx",
+                    DEFAULT_SUPPORT_POLICY.lane_list_kind,
+                }
             )
             for kind in spec0.param_kinds
         )
@@ -575,13 +579,23 @@ def differential_fuzz_cases(
         base_spelling = _base_spelling((spec,), spec.type_tag)
         if lanes is None or base_spelling is None or lanes > _GENERIC_MASK_LANES:
             continue
+        index = _fuzz_index_vector(spec, lanes)
+        if "vidx" in spec.param_kinds and index is None:
+            continue
         nonzero_argument_index = _fuzz_nonzero_argument_index(
             primitive,
             spec.type_tag,
         )
+        immediates = _fuzz_immediates(spec, lanes)
         # A scalar overload shares its name with the per-lane one; keep both functions apart.
         shape = "_scalar" if "s" in spec.param_kinds else ""
-        for suffix, generic_values in _fuzz_generic_values(spec):
+        if index is not None:
+            shape += f"_by_{index.type_tag}"
+        for (suffix, generic_values), immediate in product(
+            _fuzz_generic_values(spec, lanes), immediates
+        ):
+            if immediate is not None:
+                suffix += f"_imm_{immediate.replace('-', 'minus_')}"
             function_name = (
                 f"fuzz_diff_{target.name}_{_sanitize(name)}{shape}"
                 f"_{spec.type_tag}{axis_name_suffix(spec.axis)}{suffix}"
@@ -600,8 +614,10 @@ def differential_fuzz_cases(
                         param_kinds=spec.param_kinds,
                         axis_args=tuple(value for _name, value in spec.axis),
                         generic_defaults=generic_values,
+                        immediate=immediate,
                         caller_unsafe=public_call_requires_unsafe(specs),
                     ),
+                    index=index,
                     expectation=ValueTestExpectation(either_zero=either_zero(spec)),
                     differential=replace(
                         target.differential(
@@ -611,9 +627,11 @@ def differential_fuzz_cases(
                         lane_bit_count_argument_index=(
                             _fuzz_lane_bit_count_argument_index(primitive)
                         ),
+                        lane_index_argument_index=_fuzz_lane_index_argument_index(primitive),
+                        lane_bits_only=_mask_may_exceed_lanes(spec),
                         exact_sum_inputs=_sum_order_is_open(spec),
                         fuzz_seed=fuzz_seed(function_name),
-                        fuzz_iterations=iterations,
+                        fuzz_iterations=max(32, iterations // len(immediates)),
                     ),
                     memory=_store_destination(spec),
                 )
@@ -627,6 +645,12 @@ def _store_destination(spec: LoweredSpecialization) -> ValueTestMemory | None:
     if "ptr" not in spec.param_kinds or dict(spec.axis).get("aligned") != "false":
         return None
     return ValueTestMemory(buffer_offset=1)
+
+
+def _mask_may_exceed_lanes(spec: LoweredSpecialization) -> bool:
+    """Moving the bits of an integral mask cuts them off at the mask type, not at the last lane."""
+
+    return spec.result_kind == "im" and "usize" in spec.param_kinds
 
 
 def _sum_order_is_open(spec: LoweredSpecialization) -> bool:
@@ -696,13 +720,55 @@ def _repeat_mask(mask: str, source_lanes: int, lanes: int) -> str:
     return str(repeated & ((1 << lanes) - 1))
 
 
+def _fuzz_immediates(spec: LoweredSpecialization, lanes: int) -> tuple[str | None, ...]:
+    """Both ends of the declared range, lane positions near the vector length, and the selector
+    0b00011011, which reverses four lanes. Without a range, small factors of both parities."""
+
+    if spec.immediate is None:
+        return (None,)
+    bounds = spec.immediate_valid_range or spec.immediate_range
+    values: tuple[int, ...]
+    if bounds is None:
+        values = (-3, -1, 1, 2, 3, 10, 100)
+    else:
+        low, high, inclusive = bounds
+        last = high if inclusive else high - 1
+        candidates = (low, low + 1, lanes - 1, lanes, lanes + 1, 27, last - 1, last)
+        values = tuple(value for value in candidates if low <= value <= last)
+    spelled = (_immediate_value(str(value), spec.immediate) for value in sorted(values))
+    return tuple(dict.fromkeys(spelled))
+
+
+def _fuzz_index_vector(spec: LoweredSpecialization, lanes: int) -> ValueTestIndex | None:
+    """The index type that the specialization is bound to."""
+
+    if "vidx" not in spec.param_kinds:
+        return None
+    for param in spec.type_params:
+        if param.base_type_binding is not None:
+            return ValueTestIndex(
+                type_tag=param.base_type_binding,
+                base_spelling=param.base_type_binding_spelling,
+                lanes=lanes,
+                style="register",
+            )
+    return None
+
+
 def _fuzz_generic_values(
-    spec: LoweredSpecialization,
+    spec: LoweredSpecialization, lanes: int
 ) -> tuple[tuple[str, tuple[str, ...]], ...]:
-    """Name suffix and values for each boolean combination; other parameters keep defaults."""
+    """Name suffix and values for each combination of booleans and lane positions."""
+
+    def values_of(typ: str, default: str) -> tuple[str, ...]:
+        if typ == "bool":
+            return (default, "true", "false")
+        if typ == "int" and spec.param_kinds == ("v",) and spec.result_kind == "s":
+            return (default, "0", "1", str(lanes // 2), str(lanes - 1))
+        return (default,)
 
     choices = tuple(
-        tuple(dict.fromkeys((default, "true", "false"))) if typ == "bool" else (default,)
+        tuple(dict.fromkeys(values_of(typ, default)))
         for _name, typ, default in spec.generic_params
     )
     defaults = tuple(default for _name, _typ, default in spec.generic_params)
@@ -741,6 +807,14 @@ def _fuzz_nonzero_argument_index(
     return binding.parameter_index
 
 
+def _fuzz_lane_index_argument_index(primitive: Primitive | None) -> int | None:
+    for condition in () if primitive is None else primitive.preconditions:
+        if condition.kind is PreconditionKind.LANE_INDEX_IN_RANGE:
+            binding = condition.binding(OperandRole.INDEX)
+            return None if binding is None else binding.parameter_index
+    return None
+
+
 def _fuzz_lane_bit_count_argument_index(primitive: Primitive | None) -> int | None:
     """The count its caller must keep below the lane width. Wrapping shifts have no such
     precondition, so fuzzing gives them any count."""
@@ -750,6 +824,44 @@ def _fuzz_lane_bit_count_argument_index(primitive: Primitive | None) -> int | No
             binding = condition.binding(OperandRole.COUNT)
             return None if binding is None else binding.parameter_index
     return None
+
+
+def constant_cases(
+    name: str,
+    specs: tuple[LoweredSpecialization, ...],
+    catalog: Catalog,
+    harness: HarnessPrimitiveNames,
+    backend_id: str,
+    primitive: Primitive,
+) -> list[ValueTestCasePlan]:
+    """Results without operands, one case for each hardware type."""
+
+    del primitive
+    emitted: list[ValueTestCasePlan] = []
+    for target in hardware_targets(specs, catalog, harness, backend_id):
+        spec = target.spec
+        lanes = target.lanes(spec.type_tag)
+        if harness.from_array is None or lanes is None or lanes > _GENERIC_MASK_LANES:
+            continue
+        emitted.append(
+            ValueTestCasePlan(
+                kind="differential",
+                function_name=(
+                    f"test_diff_{target.name}_{_sanitize(name)}_{spec.type_tag}"
+                ),
+                case_name=f"{name}:{target.name}:{spec.type_tag}",
+                call_name=name,
+                type_tag=spec.type_tag,
+                base_spelling=spec.base_type_spelling,
+                lanes=lanes,
+                invocation=ValueTestInvocation(
+                    result_kind=spec.result_kind,
+                    caller_unsafe=public_call_requires_unsafe(specs),
+                ),
+                differential=target.differential(harness, backend_id, masked=False),
+            )
+        )
+    return emitted
 
 
 def differential_cases(
@@ -830,8 +942,11 @@ def differential_cases(
                     immediate=immediate,
                     caller_unsafe=public_call_requires_unsafe(specs),
                 ),
-                differential=target.differential(
-                    harness, backend_id, masked="m" in spec.param_kinds
+                differential=replace(
+                    target.differential(
+                        harness, backend_id, masked="m" in spec.param_kinds
+                    ),
+                    lane_bits_only=_mask_may_exceed_lanes(spec),
                 ),
                 memory=_store_destination(spec),
             )
@@ -851,8 +966,10 @@ __all__ = (
     "repr_cast_case",
     "extension_repr_case",
     "axis_name_suffix",
+    "constant_cases",
     "differential_cases",
     "extension_harness_available",
+    "fixed_extension_bits",
     "fuzz_seed",
     "hardware_checked_bases",
 )

@@ -157,6 +157,26 @@ macro_rules! float_fuzz_lane {
 float_fuzz_lane!(f32, u32);
 float_fuzz_lane!(f64, u64);
 
+/// One lane of iteration `iteration`. Two random lanes of 32 bits are practically never equal, so
+/// one iteration in four takes all its lanes from four values.
+pub fn fuzz_lane<T: FuzzLane>(state: &mut u64, iteration: usize) -> T {
+    if iteration % 4 != 3 {
+        return T::fuzz_next(state);
+    }
+    let mut repeated = (fuzz_step(state) >> 62) + 4 * iteration as u64 + 1;
+    T::fuzz_next(&mut repeated)
+}
+
+/// The bits of a mask, now and then with no lane or with all lanes active.
+pub fn fuzz_mask(state: &mut u64, iteration: usize) -> u64 {
+    let bits = fuzz_step(state);
+    match iteration % 16 {
+        5 => 0,
+        10 => !0,
+        _ => bits,
+    }
+}
+
 /// Whether converting `value` to the integer type `To` has a result every target agrees on.
 pub fn in_integer_range<To: FuzzLane>(value: impl FuzzLane) -> bool {
     match (value.as_float(), To::INTEGER_DIGITS) {

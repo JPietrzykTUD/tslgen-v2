@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from tslc.catalog.model import TestComparison
+from tslc.support_policy import DEFAULT_SUPPORT_POLICY
 from tslc.value_tests.lane_math import runtime_tile_index
 from tslc.value_tests.literals import cpp_literal, cpp_literal_list
 from tslc.value_tests.model import ValueTestCasePlan
@@ -514,6 +515,16 @@ def _hardware_checked_precondition(case: ValueTestCasePlan) -> str:
     return "\n".join(lines)
 
 
+def _integral_mask(case: ValueTestCasePlan, call: str) -> str:
+    """The integral mask that ``call`` returns, without bits that its contract leaves open."""
+
+    assert case.differential is not None
+    bits = f"static_cast<std::uint64_t>({call})"
+    if case.differential.lane_bits_only and case.lanes < 64:
+        return f"{bits} & 0x{(1 << case.lanes) - 1:X}ULL"
+    return bits
+
+
 def _differential(case: ValueTestCasePlan) -> str:
     differential = case.differential
     assert differential is not None
@@ -551,6 +562,17 @@ def _differential(case: ValueTestCasePlan) -> str:
         lines.append(
             f"  return {hardware_mask_check(case, case.function_name, 'hw', 'ref')};"
         )
+    elif case.invocation.result_kind == "im":
+        lines.append(f"  const std::uint64_t hw = {_integral_mask(case, hw_call)};")
+        lines.append(f"  const auto ref = {ref_call};")
+        lines.append(
+            f"  return {hardware_mask_check(case, case.function_name, 'hw', 'ref')};"
+        )
+    elif case.invocation.result_kind == "usize":
+        lines.append(
+            f'  return tsl::test::check_scalar<std::size_t>("{case.function_name}", '
+            f"{hw_call}, {ref_call});"
+        )
     elif case.invocation.result_kind == "s":
         zero = _plus_zero(case)
         lines.append(f"  {case.base_spelling} hw = {hw_call}{zero};")
@@ -575,6 +597,18 @@ def _differential(case: ValueTestCasePlan) -> str:
     return "\n".join(lines)
 
 
+def _fuzz_index_types(case: ValueTestCasePlan) -> list[str]:
+    if "vidx" not in case.invocation.param_kinds:
+        return []
+    index, differential = case.index, case.differential
+    assert index is not None and differential is not None
+    return [
+        f"  using HwIndex = tsl::simd<{index.base_spelling}, "
+        f"tsl::{differential.hardware_extension}>;",
+        f"  using RefIndex = tsl::simd<{index.base_spelling}, tsl::generic<{case.lanes}>>;",
+    ]
+
+
 def _differential_fuzz(case: ValueTestCasePlan) -> str:
     """A runtime PRNG loop comparing `prim<Hw>` to the generic reference `prim<Ref>` over many
     random inputs. On the first disagreement it prints the failing lane (via check_match) plus the
@@ -584,7 +618,9 @@ def _differential_fuzz(case: ValueTestCasePlan) -> str:
     assert differential is not None
     param_kinds = case.invocation.param_kinds
     vector_positions = [
-        position for position, kind in enumerate(param_kinds) if kind == "v"
+        position
+        for position, kind in enumerate(param_kinds)
+        if kind in {"v", DEFAULT_SUPPORT_POLICY.lane_list_kind}
     ]
     vector_index_by_position = {
         position: vector_index
@@ -596,9 +632,17 @@ def _differential_fuzz(case: ValueTestCasePlan) -> str:
     scalar_positions = [
         position for position, kind in enumerate(param_kinds) if kind == "s"
     ]
-    if any(kind not in {"im", "m", "ptr", "s", "v"} for kind in param_kinds):
+    if any(
+        kind
+        not in {
+            "im", "m", "ptr", "s", "sImm", "usize", "v", "vidx",
+            DEFAULT_SUPPORT_POLICY.lane_list_kind,
+        }
+        for kind in param_kinds
+    ):
         raise ValueError(
-            "differential fuzz supports only mask, scalar, vector, and store arguments"
+            "differential fuzz supports only mask, scalar, position, immediate, vector, "
+            "and store arguments"
         )
     if differential.nonzero_argument_index is not None and len(mask_positions) > 1:
         raise ValueError("differential fuzz supports one control mask for a divisor")
@@ -612,13 +656,14 @@ def _differential_fuzz(case: ValueTestCasePlan) -> str:
             return f"static_cast<{base}>(tsl::test::fuzz_step(rng) % (8 * sizeof({base})))"
         if differential.exact_sum_inputs:
             return f"tsl::test::fuzz_exact_summand<{base}>(rng)"
-        return f"tsl::test::fuzz_next<{base}>(rng)"
+        return f"tsl::test::fuzz_lane<{base}>(rng, iter)"
 
     lines = [
         f"int {case.function_name}() {{",
         *hardware_length_guard(case),
         f"  using Hw = tsl::simd<{base}, tsl::{differential.hardware_extension}>;",
         f"  using Ref = tsl::simd<{base}, tsl::generic<{lanes}>>;",
+        *_fuzz_index_types(case),
         f"  std::uint64_t rng = {differential.fuzz_seed}ULL;",
         f"  for (std::size_t iter = 0; iter < {differential.fuzz_iterations}; ++iter) {{",
     ]
@@ -633,7 +678,7 @@ def _differential_fuzz(case: ValueTestCasePlan) -> str:
         bits = f"mask_bits{mask_index}"
         lines.append(
             f"    const std::uint64_t {bits} = "
-            f"tsl::test::fuzz_next<std::uint64_t>(rng){lane_bits};"
+            f"tsl::test::fuzz_mask(rng, iter){lane_bits};"
         )
         if param_kinds[position] == "im":
             continue
@@ -650,6 +695,16 @@ def _differential_fuzz(case: ValueTestCasePlan) -> str:
         lines.extend(_store_destinations(case, indent="    "))
     for position in scalar_positions:
         lines.append(f"    const {base} s{position} = {random_value(position)};")
+    lane_positions = [
+        position for position, kind in enumerate(param_kinds) if kind == "usize"
+    ]
+    for position in lane_positions:
+        # Only a declared lane index must exist.
+        bound = lanes if position == differential.lane_index_argument_index else 2 * lanes
+        lines.append(
+            f"    const std::size_t s{position} = "
+            f"static_cast<std::size_t>(tsl::test::fuzz_step(rng) % {bound});"
+        )
     for vector_index in range(len(vector_positions)):
         lines.append(f"    {hardware_array(case, lanes)} hin{vector_index};")
         lines.append(f"    typename Ref::register_type r{vector_index};")
@@ -682,6 +737,16 @@ def _differential_fuzz(case: ValueTestCasePlan) -> str:
             f"r{vector_index}[i] = v{vector_index};"
         )
     lines.append("    }")
+    if "vidx" in param_kinds:
+        assert case.index is not None and case.index.base_spelling is not None
+        lines.extend(
+            (
+                f"    {hardware_array(case, lanes, vector='HwIndex')} hindex;",
+                "    typename RefIndex::register_type rindex;",
+                f"    for (std::size_t i = 0; i < {lanes}; ++i) hindex[i] = rindex[i] = "
+                f"tsl::test::fuzz_lane<{case.index.base_spelling}>(rng, iter);",
+            )
+        )
     hw_args: list[str] = []
     ref_args: list[str] = []
     for position, kind in enumerate(param_kinds):
@@ -693,23 +758,38 @@ def _differential_fuzz(case: ValueTestCasePlan) -> str:
             bits = f"mask_bits{mask_positions.index(position)}"
             hw_args.append(f"static_cast<typename Hw::imask_type>({bits})")
             ref_args.append(f"static_cast<typename Ref::imask_type>({bits})")
-        elif kind == "s":
+        elif kind in {"s", "usize"}:
             hw_args.append(f"s{position}")
             ref_args.append(f"s{position}")
+        elif kind == "vidx":
+            hw_args.append(hardware_register(case, "hindex", vector="HwIndex"))
+            ref_args.append("rindex")
         elif kind == "ptr":
             offset = case.memory.buffer_offset if case.memory is not None else 0
             hw_args.append(f"hw_out + {offset}")
             ref_args.append(f"ref_out + {offset}")
-        else:
+        elif kind == DEFAULT_SUPPORT_POLICY.lane_list_kind:
+            # Buffers of equal length have the same type on all targets.
+            hw_args.append(f"hin{vector_index_by_position[position]}")
+            ref_args.append(f"hin{vector_index_by_position[position]}")
+        elif kind != "sImm":
             vector_index = vector_index_by_position[position]
             hw_args.append(hardware_register(case, f"hin{vector_index}"))
             ref_args.append(f"r{vector_index}")
+    immediate = case.invocation.immediate
     generic_values = "".join(
         f", {value}"
-        for value in (*case.invocation.axis_args, *case.invocation.generic_defaults)
+        for value in (
+            *(() if immediate is None else (immediate,)),
+            *case.invocation.axis_args,
+            *case.invocation.generic_defaults,
+        )
     )
-    hw_call = f"tsl::{case.call_name}<Hw{generic_values}>({', '.join(hw_args)})"
-    ref_call = f"tsl::{case.call_name}<Ref{generic_values}>({', '.join(ref_args)})"
+    hw_index, ref_index = (
+        (", HwIndex", ", RefIndex") if "vidx" in param_kinds else ("", "")
+    )
+    hw_call = f"tsl::{case.call_name}<Hw{hw_index}{generic_values}>({', '.join(hw_args)})"
+    ref_call = f"tsl::{case.call_name}<Ref{ref_index}{generic_values}>({', '.join(ref_args)})"
     if case.invocation.result_kind == "void":
         lines.append(f"    {hw_call};")
         lines.append(f"    {ref_call};")
@@ -722,7 +802,7 @@ def _differential_fuzz(case: ValueTestCasePlan) -> str:
         lines.append(f"    typename Ref::mask_type ref = {ref_call};")
         check = hardware_mask_check(case, case.function_name, "hw", "ref")
     elif case.invocation.result_kind == "im":
-        lines.append(f"    const auto hw = {hw_call};")
+        lines.append(f"    const std::uint64_t hw = {_integral_mask(case, hw_call)};")
         lines.append(f"    const auto ref = {ref_call};")
         check = f'tsl::test::check_mask_match("{case.function_name}", hw, ref, {lanes})'
     elif case.invocation.result_kind == "s":
@@ -751,6 +831,8 @@ def _differential_fuzz(case: ValueTestCasePlan) -> str:
         lines.append(f'      std::fprintf(stderr, "    arg{position}=");')
         lines.append(f"      tsl::test::print_lane<{base}>(s{position});")
         lines.append('      std::fprintf(stderr, "\\n");')
+    for position in lane_positions:
+        lines.append(f'      std::fprintf(stderr, "    arg{position}=%zu\\n", s{position});')
     if vector_positions:
         lines.append(f"      for (std::size_t i = 0; i < {lanes}; ++i) {{")
         lines.append('        std::fprintf(stderr, "    lane %zu:", i);')
@@ -759,6 +841,12 @@ def _differential_fuzz(case: ValueTestCasePlan) -> str:
             lines.append(f'        std::fprintf(stderr, " arg{position}=");')
             lines.append(
                 f"        tsl::test::print_lane<{base}>(hin{vector_index}[i]);"
+            )
+        if "vidx" in param_kinds:
+            assert case.index is not None
+            lines.append('        std::fprintf(stderr, " index=");')
+            lines.append(
+                f"        tsl::test::print_lane<{case.index.base_spelling}>(hindex[i]);"
             )
         lines.append('        std::fprintf(stderr, "\\n");')
         lines.append("      }")

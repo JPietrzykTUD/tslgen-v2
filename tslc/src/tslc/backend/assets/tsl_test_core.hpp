@@ -349,5 +349,26 @@ inline T fuzz_next(std::uint64_t &state) {
     }
 }
 
+// One lane of iteration `iteration`. Two random lanes of 32 bits are practically never equal, so
+// one iteration in four takes all its lanes from four values.
+template <class T>
+inline T fuzz_lane(std::uint64_t &state, std::size_t iteration) {
+    if (iteration % 4 != 3) {
+        return fuzz_next<T>(state);
+    }
+    std::uint64_t repeated = (fuzz_step(state) >> 62) + 4 * iteration + 1;
+    return fuzz_next<T>(repeated);
+}
+
+// The bits of a mask, now and then with no lane or with all lanes active.
+inline std::uint64_t fuzz_mask(std::uint64_t &state, std::size_t iteration) {
+    const std::uint64_t bits = fuzz_step(state);
+    switch (iteration % 16) {
+        case 5: return 0;
+        case 10: return ~std::uint64_t{0};
+        default: return bits;
+    }
+}
+
 }  // namespace test
 }  // namespace tsl

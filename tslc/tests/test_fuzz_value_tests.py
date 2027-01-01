@@ -11,15 +11,20 @@ import pytest
 from tslc.api import generate_project
 from tslc.catalog.machine_profiles import MachineProfile
 from tslc.catalog.scalar_types import SCALAR_TYPE_INFOS
+from tslc.compiler_assets import RenderAssets
+from tslc.value_tests import render_rust
 from tslc.value_tests._case_conversion import FUZZ_ITERATIONS, fuzz_seed
 from tslc.value_tests._case_hardware_common import RUNTIME_VECTOR_BITS
 from tslc.value_tests._render_cpp_conversion import _differential_fuzz
 from tslc.value_tests._render_cpp_conversion_fuzz import _conversion_fuzz
 from tslc.value_tests._render_rust_fuzz import _differential_fuzz as _rust_differential_fuzz
+from tslc.value_tests.render_rust import render_rust_values_file
 from tslc.value_tests.model import (
     ValueTestCasePlan,
     ValueTestDifferential,
+    ValueTestIndex,
     ValueTestInvocation,
+    ValueTestProfilePlan,
     ValueTestRuntimeLength,
 )
 
@@ -79,7 +84,7 @@ def test_fuzz_renderer_wires_oracle_and_detector() -> None:
     assert "tsl::add<Hw>(" in code and "tsl::add<Ref>(" in code
     # runtime PRNG loop feeding both paths
     assert "for (std::size_t iter = 0; iter < 256" in code
-    assert "tsl::test::fuzz_next<int32_t>(rng)" in code
+    assert "tsl::test::fuzz_lane<int32_t>(rng, iter)" in code
     # the detector and a failing return that prints a reproducer
     assert 'tsl::test::check_match<int32_t>("fuzz_diff_avx2_add_si32"' in code
     assert "reproduce: fuzz iter" in code
@@ -102,7 +107,7 @@ def test_fuzz_renderer_compares_both_mask_conversions() -> None:
             to_mask_name="to_mask",
         )
     )
-    assert "const auto hw = tsl::to_integral<Hw>(hm0);" in to_number
+    assert "const std::uint64_t hw = static_cast<std::uint64_t>(tsl::to_integral<Hw>(hm0));" in to_number
     assert "const auto ref = tsl::to_integral<Ref>(rm0);" in to_number
     assert "tsl::test::check_mask_match(" in to_number
 
@@ -114,7 +119,7 @@ def test_fuzz_renderer_compares_both_mask_conversions() -> None:
         "static_cast<typename Hw::imask_type>(mask_bits0)))"
     ) in to_mask
     # Bits above the lanes would be a wrong input here, as the result is compared above them.
-    assert "fuzz_next<std::uint64_t>(rng) & 0xFFULL;" in to_mask
+    assert "fuzz_mask(rng, iter) & 0xFFULL;" in to_mask
 
 
 def test_fuzz_renderer_handles_unary_arity() -> None:
@@ -160,7 +165,7 @@ def test_fuzz_renderer_feeds_mask_operations_only_lane_bits() -> None:
         )
     )
 
-    assert code.count("fuzz_next<std::uint64_t>(rng) & 0xFFULL;") == 2
+    assert code.count("fuzz_mask(rng, iter) & 0xFFULL;") == 2
     assert "tsl::mask_binary_and<Hw>(hm0, hm1)" in code
     assert "tsl::mask_binary_and<Ref>(rm0, rm1)" in code
     assert "mask_bits0=" in code and "mask_bits1=" in code
@@ -172,7 +177,7 @@ def test_fuzz_renderer_keeps_noisy_mask_bits_for_vector_results() -> None:
         _plan(param_kinds=("m", "v", "v"), to_mask_name="to_mask")
     )
 
-    assert "fuzz_next<std::uint64_t>(rng);" in code
+    assert "fuzz_mask(rng, iter);" in code
 
 
 def test_fuzz_renderer_bounds_lane_bit_counts() -> None:
@@ -180,7 +185,7 @@ def test_fuzz_renderer_bounds_lane_bit_counts() -> None:
         _plan(call_name="shift_right", lane_bit_count_argument_index=1)
     )
 
-    assert "const int32_t v0 = tsl::test::fuzz_next<int32_t>(rng);" in code
+    assert "const int32_t v0 = tsl::test::fuzz_lane<int32_t>(rng, iter);" in code
     assert (
         "const int32_t v1 = static_cast<int32_t>("
         "tsl::test::fuzz_step(rng) % (8 * sizeof(int32_t)));"
@@ -270,10 +275,10 @@ def test_fuzz_cases_emitted_only_when_enabled(
     with_fuzz = _values_source(data_root, machine_profiles_path, fuzz=True)
     without_fuzz = _values_source(data_root, machine_profiles_path, fuzz=False)
     assert "fuzz_diff_avx2_add_si32" in with_fuzz
-    assert "fuzz_next" in with_fuzz
+    assert "fuzz_lane" in with_fuzz
     # default value-test generation is unchanged — no fuzz leaks in
     assert "fuzz_diff" not in without_fuzz
-    assert "fuzz_next" not in without_fuzz
+    assert "fuzz_lane" not in without_fuzz
 
 
 def test_division_fuzz_uses_typed_divisor_binding_only_for_integer_slots(
@@ -418,6 +423,7 @@ def test_fuzz_bounds_only_counts_with_a_range_precondition(
         if case.kind == "differential_fuzz"
         and case.differential is not None
         and case.call_name.startswith("shift_")
+        and "sImm" not in case.invocation.param_kinds
     }
 
     assert bounds == {
@@ -482,7 +488,7 @@ def test_reductions_run_on_hardware_types(
     )
     sum_fuzz = values.split("int fuzz_diff_avx2_hadd_f32()", 1)[1].split("\nint ", 1)[0]
     assert "tsl::test::fuzz_exact_summand<float>(rng)" in sum_fuzz
-    assert "fuzz_next<float>" not in sum_fuzz
+    assert "fuzz_lane<float>" not in sum_fuzz
     either = values.split("int test_hmax_f32_rule_mixed_zeros_x4()", 1)[1]
     assert either.split("\nint ", 1)[0].count(" + static_cast<float>(0);") == 2
     assert ("hmax", "f32") in cases("rust", "avx2", "differential")
@@ -637,6 +643,146 @@ def test_functions_that_move_lanes_are_compared_at_every_runtime_length(
         assert f"int test_diff_{profile}_{bits}_load_mask_repr_ui8" in source
 
 
+# --------------------------------------------------------------------------- operand kinds
+
+
+def _indexed_plan() -> ValueTestCasePlan:
+    return replace(
+        _plan(
+            call_name="table_lookup",
+            param_kinds=("v", "vidx", "v"),
+        ),
+        index=ValueTestIndex(
+            type_tag="ui32", base_spelling="uint32_t", lanes=8, style="register"
+        ),
+    )
+
+
+def test_fuzz_loops_draw_index_vectors_in_both_languages() -> None:
+    cpp = _differential_fuzz(_indexed_plan())
+    assert "using HwIndex = tsl::simd<uint32_t, tsl::avx2>;" in cpp
+    assert (
+        "tsl::table_lookup<Hw, HwIndex>(tsl::from_array<Hw>(hin0), "
+        "tsl::from_array<HwIndex>(hindex), tsl::from_array<Hw>(hin1))"
+    ) in cpp
+    assert "tsl::table_lookup<Ref, RefIndex>(r0, rindex, r1)" in cpp
+    rust = _rust_differential_fuzz(_indexed_plan())
+    assert "table_lookup::<Ref, RefIndex>(r0, rindex, r1)" in rust
+    assert "hindex[i] = value;" in rust
+
+
+def test_fuzz_loops_bound_only_lane_indexes_that_must_exist() -> None:
+    plan = _plan(
+        result_kind="m",
+        call_name="set_mask_lane",
+        param_kinds=("m", "usize", "usize"),
+        to_mask_name="to_mask",
+    )
+    assert plan.differential is not None
+    plan = replace(
+        plan, differential=replace(plan.differential, lane_index_argument_index=1)
+    )
+    cpp = _differential_fuzz(plan)
+    assert "const std::size_t s1 = static_cast<std::size_t>(tsl::test::fuzz_step(rng) % 8);" in cpp
+    assert "const std::size_t s2 = static_cast<std::size_t>(tsl::test::fuzz_step(rng) % 16);" in cpp
+    rust = _rust_differential_fuzz(plan)
+    assert "let s1 = (fuzz_step(&mut rng) % 8) as usize;" in rust
+    assert "let s2 = (fuzz_step(&mut rng) % 16) as usize;" in rust
+
+
+def test_fuzz_ignores_only_mask_bits_that_the_contract_leaves_open() -> None:
+    plan = _plan(result_kind="im", call_name="shift_left_imask", param_kinds=("im", "usize"))
+    assert plan.differential is not None
+    open_bits = replace(plan, differential=replace(plan.differential, lane_bits_only=True))
+    assert "& 0xFFULL;\n    const auto ref" in _differential_fuzz(open_bits)
+    assert "& 0xFFULL;\n    const auto ref" not in _differential_fuzz(plan)
+    assert ") as u64 & 0xFF;" in _rust_differential_fuzz(open_bits)
+    assert ") as u64 & 0xFF;" not in _rust_differential_fuzz(plan)
+
+
+def _hardware_cases(
+    data_root: Path, machine_profiles_path: Path, primitives: list[str]
+) -> dict[str, ValueTestCasePlan]:
+    types = ["si16", "si32", "f32"]
+    result = generate_project(
+        [data_root],
+        machine_profiles_path=machine_profiles_path,
+        primitives=primitives,
+        profiles=["avx2"],
+        type_tags=types,
+        backends=["cpp", "rust"],
+        test_harness=True,
+        value_test_fuzz=True,
+    )
+    assert not [d for d in result.diagnostics if d.severity == "error"]
+    assert result.rendered is not None
+    names = {
+        backend: {
+            case.function_name: case
+            for profile in result.rendered.value_tests.profiles_for(backend)
+            for case in profile.cases
+            # Rust has no types from the vector extension of Clang. Functions that only other
+            # functions need may differ.
+            if "clang_" not in case.function_name
+            and case.type_tag in types
+            and case.call_name in (*primitives, "shift_left_imm")
+            and (case.differential is not None or case.representation is not None)
+        }
+        for backend in ("cpp", "rust")
+    }
+    assert names["cpp"].keys() == names["rust"].keys()
+    return names["cpp"]
+
+
+def test_immediates_constants_and_chunks_run_on_hardware_types(
+    data_root: Path, machine_profiles_path: Path
+) -> None:
+    cases = _hardware_cases(
+        data_root,
+        machine_profiles_path,
+        ["shift_left", "mod_imm", "sequence", "mask_true", "set_undef", "convert_up"],
+    )
+
+    def immediates(prefix: str) -> set[str]:
+        return {name.removeprefix(prefix) for name in cases if name.startswith(prefix)}
+
+    # Both ends of the declared range, and counts around the number of lanes.
+    assert immediates("fuzz_diff_avx2_shift_left_imm_si32_imm_") == {
+        "0", "1", "7", "8", "9", "27", "30", "31",
+    }
+    assert "0" not in immediates("fuzz_diff_avx2_mod_imm_si32_imm_")
+    assert "test_diff_avx2_sequence_f32" in cases
+    assert "test_diff_sse_mask_true_si16" in cases
+    assert not [name for name in cases if "set_undef" in name]
+    assert immediates("fuzz_convert_avx2_convert_up_si16_to_si32_chunk_") == {"0", "1"}
+
+
+def test_resized_registers_expect_lanes_of_their_operands(
+    data_root: Path, machine_profiles_path: Path
+) -> None:
+    cases = _hardware_cases(
+        data_root,
+        machine_profiles_path,
+        ["extract", "insert", "concat", "resize_up_zero", "resize_up_undef", "insert_imask"],
+    )
+
+    def expected(name: str) -> tuple[str, ...]:
+        return cases[name].expectation.values
+
+    assert expected("test_diff_avx2_extract_si32_to_sse_chunk_1") == ("5", "6", "7", "8")
+    assert expected("test_diff_sse_insert_si32_to_avx2_chunk_1") == (
+        "33", "34", "35", "36", "1", "2", "3", "4",
+    )
+    assert expected("test_diff_sse_concat_f32_to_avx2")[3:5] == ("4.0", "5.0")
+    assert expected("test_diff_sse_resize_up_zero_si32_to_avx2") == (
+        "1", "2", "3", "4", "0", "0", "0", "0",
+    )
+    # Only the lanes of the operand are defined.
+    assert expected("test_diff_sse_resize_up_undef_si32_to_avx2") == ("1", "2", "3", "4")
+    # Four lanes 0b1101 replace the upper half of 0b10010010.
+    assert expected("test_diff_sse_insert_imask_si32_to_avx2_at_4") == (str(0b11010010),)
+
+
 # --------------------------------------------------------------------------- Rust
 
 
@@ -648,7 +794,7 @@ def test_rust_fuzz_loop_draws_the_same_inputs_as_cpp() -> None:
         nonzero_argument_index=2,
     )
     code = _rust_differential_fuzz(plan)
-    draws = [line.strip() for line in code.splitlines() if "::fuzz_next(&mut rng)" in line]
+    draws = [line.strip() for line in code.splitlines() if "&mut rng, iteration" in line]
     assert [line.split(":")[0].split(" =")[0] for line in draws] == [
         "let mask_bits0",
         "let v0",
@@ -671,4 +817,20 @@ def test_rust_fuzz_loop_checks_memory_behind_a_store() -> None:
     )
     assert "struct Destination([int32_t; 16]);" in code
     assert "for i in 0..16 { assert!(hw_out.0[i].lane_eq(ref_out.0[i])" in code
-    assert "u64::fuzz_next(&mut rng) & 0xFF;" in code
+    assert "fuzz_mask(&mut rng, iteration) & 0xFF;" in code
+
+
+def test_rust_splits_many_tests_into_parts(
+    render_assets: RenderAssets, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cases = tuple(
+        replace(_plan(), function_name=f"fuzz_diff_avx2_add_si32_{number}") for number in range(3)
+    )
+    profiles = (ValueTestProfilePlan("rust", "avx2", cases),)
+    assert "mod part_" not in render_rust_values_file(profiles, render_assets)
+    monkeypatch.setattr(render_rust, "_TESTS_PER_PART", 2)
+    source = render_rust_values_file(profiles, render_assets)
+    assert source.count("mod part_") == 2
+    last = source[source.index("mod part_1 {") :]
+    assert "use super::*;" in last
+    assert last.count("#[test]") == 1 and "fuzz_diff_avx2_add_si32_2()" in last

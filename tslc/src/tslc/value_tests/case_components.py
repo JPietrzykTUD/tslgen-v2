@@ -332,6 +332,7 @@ class ValueTestConversionFuzz:
 
     hardware_target: bool
     reference_lanes: int
+    reference_target_lanes: int
     compared_lanes: int
     in_range_only: bool
 
@@ -367,6 +368,10 @@ class ValueTestDifferential:
     mask_from_bits_template: str | None = None
     nonzero_argument_index: int | None = None
     lane_bit_count_argument_index: int | None = None
+    # A lane position that must exist. Other positions may also lie behind the last lane.
+    lane_index_argument_index: int | None = None
+    # The contract lets an integral mask result set bits above the lane count.
+    lane_bits_only: bool = False
     # Draw whole numbers whose sum is exact in every order of the additions.
     exact_sum_inputs: bool = False
     conversion: ValueTestConversionFuzz | None = None
@@ -393,4 +398,11 @@ class ValueTestDifferential:
         ):
             raise ValueError(
                 "differential lane bit-count argument index must be non-negative"
+            )
+        if (
+            self.lane_index_argument_index is not None
+            and self.lane_index_argument_index < 0
+        ):
+            raise ValueError(
+                "differential lane-index argument index must be non-negative"
             )

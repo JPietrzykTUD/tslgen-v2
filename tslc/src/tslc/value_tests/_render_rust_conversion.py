@@ -524,6 +524,9 @@ def append_result_comparison(
         if result_kind == "m":
             to_integral = _required_name(differential.to_integral_name, "to_integral_name")
             hw_call = f"{to_integral}::<Hw>({hw_call})"
+        elif differential.lane_bits_only and case.lanes < 64:
+            # The contract leaves the bits above the lane count open.
+            hw_call = f"({hw_call}) as u64 & 0x{(1 << case.lanes) - 1:X}"
         lines.append(f"{indent}let hw = {hw_call};")
         lines.append(f"{indent}let reference = {ref_call};")
         lines.append(

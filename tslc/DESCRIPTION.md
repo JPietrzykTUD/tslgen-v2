@@ -1089,17 +1089,24 @@ from the operands
 Vector loads and mask loads and stores run there too, for every attribute value
 and with two opposite masks
 ([value_tests/_case_hardware_load.py](src/tslc/value_tests/_case_hardware_load.py),
-[value_tests/_case_hardware_mask_memory.py](src/tslc/value_tests/_case_hardware_mask_memory.py)). `--fuzz` adds
-random-input differential cases for every C++ primitive whose arguments are all
-vectors, masks, lane-typed scalars, or the destination of a store, with or
-without authored tests, and sweeps boolean generic parameters. It also fuzzes
-numeric conversions between vector types. CI fuzzes every C++ target on top of
-its authored value tests. Floating-point operands mix ordinary values with NaN,
+[value_tests/_case_hardware_mask_memory.py](src/tslc/value_tests/_case_hardware_mask_memory.py)).
+Results without operands run once on every hardware type, and so do functions whose result
+has another length than their operand, such as `extract` and `concat`
+([value_tests/_case_hardware_resize.py](src/tslc/value_tests/_case_hardware_resize.py)). `--fuzz` adds
+random-input differential cases in both languages for every primitive whose arguments are
+vectors, index vectors, masks, lane-typed scalars, lane positions, immediates, or the
+destination of a store, with or without authored tests. It sweeps boolean generic
+parameters, both ends of an immediate's range, and a few values between them. It also fuzzes
+conversions between vector types, chunk by chunk where an immediate selects one. C++ and Rust
+draw the same inputs from the same seed. Some iterations take all lanes from four values, so
+that equal lanes occur, and some use a mask with no lane or with all lanes. CI fuzzes every
+target on top of its authored value tests. Floating-point operands mix ordinary values with NaN,
 signed zeros, infinities, subnormals, integer limits, and random bit patterns.
 Fuzzed operands respect declared preconditions, such as a nonzero divisor or a
 shift count below the lane width. Results that a contract leaves open are not
 compared: the sign of a zero under `mixed_zeros either`, and out-of-range
-integers from a conversion without a numeric mode. A sum with `sum_order any`
+integers from a conversion without a numeric mode, and bits above the lane count when a
+function moves the bits of an integral mask. A sum with `sum_order any`
 gets whole numbers, NaN, and infinities, whose sum is the same in every order.
 Primitives with floating rules also get derived NaN and signed-zero cases whose
 expected values come from the rules, so these cases check `generic` as well
@@ -1113,7 +1120,9 @@ runs them — optionally under **Intel SDE**, **qemu-aarch64**, or
 **qemu-riscv64** so target code runs on hardware that lacks it. Scalable
 machine profiles may provide typed, named runner variants. The verifier builds
 one value-test binary and executes that exact binary at every declared vector
-length; CI consumes the same profile-owned matrix.
+length; CI consumes the same profile-owned matrix. Generated Rust test programs consist of
+numbered parts. An emulator gets slower with the amount of code that one program runs, so
+the verifier starts a new one for each part.
 
 Verification writes mutable run evidence under
 `.tslctmp/verification/attestation.json`, separately from deterministic

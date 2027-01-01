@@ -5,10 +5,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol
 
-from tslc.catalog.model import Catalog, Primitive, TestCase
+from tslc.catalog.model import Catalog, Primitive, PrimitiveValueMode, TestCase
 from tslc.catalog.signatures import parse_signature
 from tslc.lower.lowerer import LoweredSpecialization
-from tslc.value_tests._case_conversion import differential_cases, differential_fuzz_cases
+from tslc.value_tests._case_conversion import (
+    constant_cases,
+    differential_cases,
+    differential_fuzz_cases,
+)
 from tslc.value_tests._case_conversion_fuzz import conversion_fuzz_cases
 from tslc.value_tests.model import (
     HarnessPrimitiveNames,
@@ -161,6 +165,16 @@ def fixed_input_hardware_cases(
             context.primitive,
         )
     )
+
+
+def hardware_constant_cases(
+    context: ValueTestPrimitiveContext,
+) -> tuple[ValueTestCasePlan, ...]:
+    """Compare a result without operands once on each hardware type, unless it is undefined."""
+
+    if context.primitive.value_mode is PrimitiveValueMode.UNDEFINED:
+        return ()
+    return fixed_input_hardware_cases(context, constant_cases)
 
 
 def hardware_differential_cases(

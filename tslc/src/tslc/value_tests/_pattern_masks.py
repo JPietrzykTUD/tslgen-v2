@@ -23,6 +23,7 @@ from tslc.value_tests._pattern_base import (
     CasePlanBuilder,
     ValueTestCaseContext,
     ValueTestPrimitiveContext,
+    hardware_constant_cases,
     hardware_differential_cases,
     hardware_fuzz_cases,
 )
@@ -156,6 +157,11 @@ class _MaskConstantPattern(_BasePattern):
             )
         )
         return tuple(plans)
+
+    def hardware_cases(
+        self, context: ValueTestPrimitiveContext
+    ) -> tuple[ValueTestCasePlan, ...]:
+        return hardware_constant_cases(context)
 
 
 @dataclass(frozen=True, slots=True)

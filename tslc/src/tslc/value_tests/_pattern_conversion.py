@@ -21,10 +21,15 @@ from tslc.value_tests._case_scalable import (
     scalable_lane_convert_cases,
     scalable_repr_cast_cases,
 )
+from tslc.value_tests._case_hardware_resize import (
+    hardware_resize_cases,
+    hardware_target_imask_cases,
+)
 from tslc.value_tests._pattern_base import (
-    _BasePattern,
     ValueTestCaseContext,
     ValueTestPrimitiveContext,
+    _BasePattern,
+    fixed_input_hardware_cases,
     hardware_conversion_fuzz_cases,
 )
 from tslc.value_tests.model import ValueTestCasePlan
@@ -49,6 +54,9 @@ class _LoadConvertPattern(_BasePattern):
         )
         return (plan,) if plan is not None else ()
 
+    def fuzz_cases(self, context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
+        return hardware_conversion_fuzz_cases(context)
+
 
 @dataclass(frozen=True, slots=True)
 class _ConvertPattern(_BasePattern):
@@ -72,6 +80,9 @@ class _ConvertPattern(_BasePattern):
             context.specs,
         )
         return (plan,) if plan is not None else ()
+
+    def fuzz_cases(self, context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
+        return hardware_conversion_fuzz_cases(context)
 
 
 class _ReprCastPattern(_BasePattern):
@@ -180,6 +191,11 @@ class _TargetImaskPattern(_BasePattern):
         )
         return (plan,) if plan is not None else ()
 
+    def hardware_cases(
+        self, context: ValueTestPrimitiveContext
+    ) -> tuple[ValueTestCasePlan, ...]:
+        return fixed_input_hardware_cases(context, hardware_target_imask_cases)
+
     def unplanned_reason(self, context: ValueTestCaseContext) -> str | None:
         del context
         return (
@@ -228,6 +244,11 @@ class _ExtensionResultPattern(_BasePattern):
         )
         return (plan,) if plan is not None else ()
 
+    def hardware_cases(
+        self, context: ValueTestPrimitiveContext
+    ) -> tuple[ValueTestCasePlan, ...]:
+        return fixed_input_hardware_cases(context, hardware_resize_cases)
+
     def unplanned_reason(self, context: ValueTestCaseContext) -> str | None:
         del context
         return (
@@ -265,6 +286,11 @@ class _ExtensionReprPattern(_BasePattern):
             kind, context.emitted_name, context.index, case, specs, harness
         )
         return (plan,) if plan is not None else ()
+
+    def hardware_cases(
+        self, context: ValueTestPrimitiveContext
+    ) -> tuple[ValueTestCasePlan, ...]:
+        return fixed_input_hardware_cases(context, hardware_resize_cases)
 
 
 __all__ = (

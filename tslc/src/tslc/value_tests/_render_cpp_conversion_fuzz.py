@@ -19,7 +19,12 @@ def _conversion_fuzz(case: ValueTestCasePlan) -> str:
     conversion = differential.conversion
     base, to = case.base_spelling, target.base_spelling
     hardware = f"tsl::{differential.hardware_extension}"
-    call = f"tsl::{case.call_name}<Hw, HwTo>({hardware_register(case, 'hin')})"
+    loads = case.invocation.param_kinds == ("cptr+",)
+    chunk = case.invocation.immediate
+    index = "" if chunk is None else f", {chunk}"
+    operand = "hin.data()" if loads else hardware_register(case, "hin")
+    reference_operand = "rin.data()" if loads else "rin"
+    call = f"tsl::{case.call_name}<Hw, HwTo{index}>({operand})"
     if conversion.hardware_target:
         assert target.lanes is not None
         result = hardware
@@ -34,15 +39,16 @@ def _conversion_fuzz(case: ValueTestCasePlan) -> str:
         f"  using HwTo = tsl::simd<{to}, {result}>;",
         f"  using Ref = tsl::simd<{base}, tsl::generic<{conversion.reference_lanes}>>;",
         f"  using RefTo = tsl::simd<{to}, "
-        f"tsl::generic<{conversion.reference_lanes}>>;",
+        f"tsl::generic<{conversion.reference_target_lanes}>>;",
         f"  std::uint64_t rng = {differential.fuzz_seed}ULL;",
         f"  for (std::size_t iter = 0; iter < {differential.fuzz_iterations}; ++iter) {{",
         f"    {hardware_array(case, case.lanes)} hin;",
         "    typename Ref::register_type rin{};",
         f"    for (std::size_t i = 0; i < {case.lanes}; ++i) "
-        f"hin[i] = rin[i] = tsl::test::fuzz_next<{base}>(rng);",
+        f"hin[i] = rin[i] = tsl::test::fuzz_lane<{base}>(rng, iter);",
         f"    {store}",
-        f"    typename RefTo::register_type ref = tsl::{case.call_name}<Ref, RefTo>(rin);",
+        f"    typename RefTo::register_type ref = "
+        f"tsl::{case.call_name}<Ref, RefTo{index}>({reference_operand});",
     ]
     if conversion.in_range_only:
         lines.append(

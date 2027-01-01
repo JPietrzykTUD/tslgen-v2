@@ -3164,7 +3164,11 @@ def test_fuzz_without_backend_fuzz_renderer_reports_explicit_coverage() -> None:
         uses_sized_vector=False,
         lane_parameter=None,
     )
-    planner = ValueTestPlanner(catalog, (RUST_VALUE_TEST_SUPPORT,), fuzz=True)
+    without_fuzz = replace(
+        RUST_VALUE_TEST_SUPPORT,
+        case_kinds=RUST_VALUE_TEST_SUPPORT.case_kinds - {"differential_fuzz"},
+    )
+    planner = ValueTestPlanner(catalog, (without_fuzz,), fuzz=True)
 
     plan = planner.plan(
         (
