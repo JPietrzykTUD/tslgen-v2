@@ -29,6 +29,7 @@ from tslc.output.verify import (
 from tslc.output._verify_cpp import _prepare_cpp_backend
 from tslc.output._verify_cpp_config import effective_cpp_compiler
 from tslc.output._verify_runners import runner_prefix
+from tslc.output._verify_rust import _rust_test_part_commands
 from tslc.output._verify_rust_config import effective_rust_compiler
 from tslc.output.verify_drivers import BackendPreparation, VerifyBackendDriver
 from tslc.output.verify_model import BackendToolchain, VerifyRunnerVariant
@@ -1933,6 +1934,7 @@ def test_rust_qemu_value_tests_use_target_and_run_binaries(tmp_path: Path) -> No
         "preflight",
         "target-preflight",
         "build-tests",
+        "list-tests",
         "test",
     ]
     assert "--target" in seen[1].argv
@@ -2054,6 +2056,7 @@ def test_rust_wasm_value_tests_use_wasmtime_runner(tmp_path: Path) -> None:
         "preflight",
         "target-preflight",
         "build-tests",
+        "list-tests",
         "test",
     ]
     assert "--target" in seen[1].argv
@@ -2066,6 +2069,35 @@ def test_rust_wasm_value_tests_use_wasmtime_runner(tmp_path: Path) -> None:
         "-C target-feature=+simd128 --cfg tsl_value_tests"
     )
     assert seen[-1].argv == (sys.executable, executable)
+
+
+def test_rust_test_parts_run_one_by_one_in_an_emulator() -> None:
+    def commands(*names: str) -> list[tuple[str, ...]]:
+        listed = BuildCommandResult(
+            command=BuildCommand(
+                backend_id="rust",
+                profile_name="avx2",
+                step="list-tests",
+                argv=("sde", "--", "values", "--list"),
+                cwd=Path(),
+            ),
+            returncode=0,
+            stdout="".join(f"{name}: test\n" for name in names) + "\n3 tests, 0 benchmarks\n",
+        )
+        parts = _rust_test_part_commands(listed)
+        assert all(command.step == "test" for command in parts)
+        return [command.argv[3:] for command in parts]
+
+    assert commands("avx2_values::test_add") == [()]
+    assert commands(
+        "avx2_values::part_10::test_add",
+        "avx2_values::part_2::test_mul",
+        "avx2_values::part_2::test_sub",
+    ) == [("::part_2::",), ("::part_10::",)]
+    assert commands("avx2_values::part_0::test_add", "dispatch::test_add") == [
+        ("::part_0::",),
+        ("--skip", "::part_"),
+    ]
 
 
 def test_rust_value_tests_run_built_binaries_through_sde(tmp_path: Path) -> None:
@@ -2128,6 +2160,7 @@ def test_rust_value_tests_run_built_binaries_through_sde(tmp_path: Path) -> None
         "host-target",
         "target-preflight",
         "build-tests",
+        "list-tests",
         "test",
     ]
     build_tests = next(command for command in seen if command.step == "build-tests")
@@ -2142,6 +2175,7 @@ def test_rust_value_tests_run_built_binaries_through_sde(tmp_path: Path) -> None
         "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS"
     ] == "-C target-feature=+avx2 --cfg tsl_value_tests"
     assert "RUSTFLAGS" not in _env(build_tests)
+    assert _env(build_tests)["CARGO_PROFILE_DEV_DEBUG"] == "0"
     assert seen[-1].argv == (sys.executable, "-hsw", "--", executable)
 
 

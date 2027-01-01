@@ -427,17 +427,7 @@ def _append_differential_arguments(
     mask_index = 0
     scalar_index = 0
     if "ptr" in case.invocation.param_kinds:
-        # Two equal destinations. Every lane that the store does not cover must survive.
-        canary = rust_literal("90", case.type_tag)
-        buffer = f"[{case.base_spelling}; {2 * case.lanes}]"
-        lines.extend(
-            (
-                "        #[repr(C, align(64))]",
-                f"        struct Destination({buffer});",
-                f"        let mut hw_out = Destination([{canary}; {2 * case.lanes}]);",
-                f"        let mut ref_out = Destination([{canary}; {2 * case.lanes}]);",
-            )
-        )
+        append_store_destinations(lines, case)
     for kind in case.invocation.param_kinds:
         if kind == "ptr":
             offset = case.memory.buffer_offset if case.memory is not None else 0
@@ -505,10 +495,91 @@ def _hardware_checked_precondition(case: ValueTestCasePlan) -> str:
     return "\n".join(lines)
 
 
+def append_result_comparison(
+    lines: list[str],
+    case: ValueTestCasePlan,
+    hw_call: str,
+    ref_call: str,
+    *,
+    indent: str = "        ",
+    inputs: str | None = None,
+) -> None:
+    """Run both calls and compare every lane. ``inputs`` describes them in a failure message."""
+
+    differential = case.differential
+    assert differential is not None
+    name = case.function_name
+    context, shown = ("", "") if inputs is None else (f"; {{}}", f", {inputs}")
+    result_kind = case.invocation.result_kind
+    if result_kind == "void":
+        lines.append(f"{indent}{hw_call};")
+        lines.append(f"{indent}{ref_call};")
+        lines.append(
+            f"{indent}for i in 0..{2 * case.lanes} {{ "
+            "assert!(hw_out.0[i].lane_eq(ref_out.0[i]), "
+            f'"{name} lane {{}}: expected {{:?}}, got {{:?}}{context}", '
+            f"i, ref_out.0[i], hw_out.0[i]{shown}); }}"
+        )
+    elif result_kind in {"m", "im"}:
+        if result_kind == "m":
+            to_integral = _required_name(differential.to_integral_name, "to_integral_name")
+            hw_call = f"{to_integral}::<Hw>({hw_call})"
+        lines.append(f"{indent}let hw = {hw_call};")
+        lines.append(f"{indent}let reference = {ref_call};")
+        lines.append(
+            f"{indent}for i in 0..{case.lanes} {{ assert_eq!("
+            "mask_bit(hw as u64, i), mask_bit(reference as u64, i), "
+            f'"{name} lane {{}}{context}", i{shown}); }}'
+        )
+        lines.append(
+            f"{indent}assert!(!mask_has_excess_bits(hw as u64, {case.lanes}), "
+            f'"{name}: mask {{:#x}} sets bits above the lane count{context}", hw as u64{shown});'
+        )
+    elif result_kind in {"s", "usize"}:
+        zero = plus_zero(case)
+        result_type = "usize" if result_kind == "usize" else case.base_spelling
+        lines.append(f"{indent}let hw: {result_type} = {hw_call}{zero};")
+        lines.append(f"{indent}let reference: {result_type} = {ref_call}{zero};")
+        lines.append(
+            f"{indent}assert!(hw.lane_eq(reference), "
+            f'"{name}: expected {{:?}}, got {{:?}}{context}", reference, hw{shown});'
+        )
+    else:
+        to_array = _required_name(differential.to_array_name, "to_array_name")
+        lines.append(f"{indent}let hw = {to_array}::<Hw>({hw_call});")
+        lines.append(f"{indent}let reference = {ref_call};")
+        comparison = (
+            "lane_bitwise_eq"
+            if case.expectation.comparison is TestComparison.BITWISE
+            else "lane_eq"
+        )
+        lines.append(
+            f"{indent}for i in 0..{case.lanes} {{ assert!(hw[i].{comparison}(reference[i]), "
+            f'"{name} lane {{}}: expected {{:?}}, got {{:?}}{context}", '
+            f"i, reference[i], hw[i]{shown}); }}"
+        )
+
+
+def append_store_destinations(
+    lines: list[str], case: ValueTestCasePlan, *, indent: str = "        "
+) -> None:
+    """Two equal destinations. Every lane that the store does not cover must survive."""
+
+    canary = rust_literal("90", case.type_tag)
+    buffer = f"[{case.base_spelling}; {2 * case.lanes}]"
+    lines.extend(
+        (
+            f"{indent}#[repr(C, align(64))]",
+            f"{indent}struct Destination({buffer});",
+            f"{indent}let mut hw_out = Destination([{canary}; {2 * case.lanes}]);",
+            f"{indent}let mut ref_out = Destination([{canary}; {2 * case.lanes}]);",
+        )
+    )
+
+
 def _differential(case: ValueTestCasePlan) -> str:
     differential = case.differential
     assert differential is not None
-    to_array = _required_name(differential.to_array_name, "to_array_name")
     lines = [
         "    #[test]",
         f"    fn {case.function_name}() {{",
@@ -532,55 +603,9 @@ def _differential(case: ValueTestCasePlan) -> str:
         f"{rust_raw_identifier(case.call_name)}"
         f"::<{', '.join(ref_template_args)}>({', '.join(ref_args)})"
     )
-    hw_call = public_call(case, hw_call)
-    ref_call = public_call(case, ref_call)
-    if case.invocation.result_kind == "void":
-        lines.append(f"        {hw_call};")
-        lines.append(f"        {ref_call};")
-        lines.append(
-            f"        for i in 0..{2 * case.lanes} {{ "
-            "assert!(hw_out.0[i].lane_eq(ref_out.0[i]), "
-            f'"{case.function_name} lane {{}}: expected {{:?}}, got {{:?}}", '
-            "i, ref_out.0[i], hw_out.0[i]); }"
-        )
-    elif case.invocation.result_kind == "m":
-        to_integral = _required_name(
-            differential.to_integral_name,
-            "to_integral_name",
-        )
-        lines.append(f"        let hw = {to_integral}::<Hw>({hw_call});")
-        lines.append(f"        let reference: <Ref as SimdVector>::MaskType = {ref_call};")
-        lines.append(
-            f"        for i in 0..{case.lanes} {{ assert_eq!("
-            "mask_bit(hw as u64, i), mask_bit(reference as u64, i), "
-            f'"{case.function_name} lane {{}}", i); }}'
-        )
-        lines.append(
-            f"        assert!(!mask_has_excess_bits(hw as u64, {case.lanes}), "
-            f'"{case.function_name}: mask {{:#x}} sets bits above the lane count", hw as u64);'
-        )
-    elif case.invocation.result_kind == "s":
-        zero = plus_zero(case)
-        lines.append(f"        let hw: {case.base_spelling} = {hw_call}{zero};")
-        lines.append(f"        let reference: {case.base_spelling} = {ref_call}{zero};")
-        lines.append(
-            "        assert!(hw.lane_eq(reference), "
-            f'"{case.function_name}: expected {{:?}}, got {{:?}}", '
-            "reference, hw);"
-        )
-    else:
-        lines.append(f"        let hw = {to_array}::<Hw>({hw_call});")
-        lines.append(f"        let reference = {ref_call};")
-        comparison = (
-            "lane_bitwise_eq"
-            if case.expectation.comparison is TestComparison.BITWISE
-            else "lane_eq"
-        )
-        lines.append(
-            f"        for i in 0..{case.lanes} {{ assert!(hw[i].{comparison}(reference[i]), "
-            f'"{case.function_name} lane {{}}: expected {{:?}}, got {{:?}}", '
-            "i, reference[i], hw[i]); }"
-        )
+    append_result_comparison(
+        lines, case, public_call(case, hw_call), public_call(case, ref_call)
+    )
     lines.append("    }")
     return "\n".join(lines)
 

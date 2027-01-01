@@ -14,7 +14,11 @@ from tslc.catalog.scalar_types import SCALAR_TYPE_INFOS
 from tslc.lower.lowerer import LoweredSpecialization
 from tslc.value_tests._case_conversion import fuzz_seed
 from tslc.value_tests._case_hardware_common import hardware_targets
-from tslc.value_tests.case_helpers import sanitize, valid_generic_lanes
+from tslc.value_tests.case_helpers import (
+    public_call_requires_unsafe,
+    sanitize,
+    valid_generic_lanes,
+)
 from tslc.value_tests.model import (
     HarnessPrimitiveNames,
     ValueTestCasePlan,
@@ -87,6 +91,7 @@ def conversion_fuzz_cases(
                     invocation=ValueTestInvocation(
                         result_kind=spec.result_kind,
                         param_kinds=spec.param_kinds,
+                        caller_unsafe=public_call_requires_unsafe(specs),
                     ),
                     target=ValueTestTarget(
                         type_tag=target_tag,

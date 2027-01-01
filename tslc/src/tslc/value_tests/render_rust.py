@@ -37,6 +37,7 @@ from tslc.value_tests._render_rust_core import (
     _status_pointer,
     _vector_to_array,
 )
+from tslc.value_tests._render_rust_fuzz import _conversion_fuzz, _differential_fuzz
 from tslc.value_tests._render_rust_memory import (
     _indexed_load,
     _indexed_store,
@@ -60,6 +61,9 @@ from tslc.value_tests.model import (
 from tslc.value_tests.renderer_capability import ValueTestRendererCapability
 
 
+_TESTS_PER_PART = 1000
+
+
 def render_rust_values_file(
     profiles: tuple[ValueTestProfilePlan, ...],
     assets: RenderAssets,
@@ -74,7 +78,7 @@ def render_rust_values_file(
         if not profile.runner_cases:
             continue
         profile_slug = slug(profile.profile_name)
-        body = "\n\n".join(_render_case(case) for case in profile.runner_cases)
+        body = _render_parts(profile.runner_cases)
         modules.append(
             assets.fill(
                 "rust_value_tests_profile.rs.tmpl",
@@ -92,6 +96,23 @@ def render_rust_values_file(
         profile_modules=rendered_profile_modules,
     )
     return "\n".join(line.rstrip() for line in source.splitlines()) + "\n"
+
+
+def _render_parts(cases: tuple[ValueTestCasePlan, ...]) -> str:
+    """Split many tests into modules that the verifier can run one by one.
+
+    An emulator gets slower with the amount of code that one program runs."""
+
+    chunks = [
+        "\n\n".join(_render_case(case) for case in cases[start : start + _TESTS_PER_PART])
+        for start in range(0, len(cases), _TESTS_PER_PART)
+    ]
+    if len(chunks) == 1:
+        return chunks[0]
+    return "\n\n".join(
+        f"    mod part_{number} {{\n    use super::*;\n\n{chunk}\n    }}"
+        for number, chunk in enumerate(chunks)
+    )
 
 
 def _checked_precondition(case: ValueTestCasePlan) -> str:
@@ -118,8 +139,10 @@ RUST_VALUE_TEST_RENDERER = ValueTestRendererCapability(
         "broadcast": _broadcast,
         "compile_only": _compile_only,
         "checked_precondition": _checked_precondition,
+        "conversion_fuzz": _conversion_fuzz,
         "convert": _convert,
         "differential": _differential,
+        "differential_fuzz": _differential_fuzz,
         "extension_extract": _extension_extract,
         "extension_insert": _extension_insert,
         "extension_result": _extension_result,

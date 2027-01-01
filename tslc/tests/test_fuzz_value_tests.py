@@ -15,6 +15,7 @@ from tslc.value_tests._case_conversion import FUZZ_ITERATIONS, fuzz_seed
 from tslc.value_tests._case_hardware_common import RUNTIME_VECTOR_BITS
 from tslc.value_tests._render_cpp_conversion import _differential_fuzz
 from tslc.value_tests._render_cpp_conversion_fuzz import _conversion_fuzz
+from tslc.value_tests._render_rust_fuzz import _differential_fuzz as _rust_differential_fuzz
 from tslc.value_tests.model import (
     ValueTestCasePlan,
     ValueTestDifferential,
@@ -634,3 +635,40 @@ def test_functions_that_move_lanes_are_compared_at_every_runtime_length(
         assert f"int fuzz_diff_{profile}_{bits}_reverse_ui8()" in source
         assert f"int test_diff_{profile}_{bits}_expand_load_f64" in source
         assert f"int test_diff_{profile}_{bits}_load_mask_repr_ui8" in source
+
+
+# --------------------------------------------------------------------------- Rust
+
+
+def test_rust_fuzz_loop_draws_the_same_inputs_as_cpp() -> None:
+    plan = _plan(
+        call_name="div_mask",
+        param_kinds=("m", "v", "v"),
+        to_mask_name="to_mask",
+        nonzero_argument_index=2,
+    )
+    code = _rust_differential_fuzz(plan)
+    draws = [line.strip() for line in code.splitlines() if "::fuzz_next(&mut rng)" in line]
+    assert [line.split(":")[0].split(" =")[0] for line in draws] == [
+        "let mask_bits0",
+        "let v0",
+        "let v1",
+    ]
+    assert "let mut rng: u64 = 12345;" in code and "for iteration in 0..256 {" in code
+    # Lanes that the mask leaves out divide by zero, all others don't.
+    assert "if mask_bit(mask_bits0, i) { v } else { 0 as int32_t }" in code
+    assert "iteration {}, seed 12345, inputs" in code
+
+
+def test_rust_fuzz_loop_checks_memory_behind_a_store() -> None:
+    code = _rust_differential_fuzz(
+        _plan(
+            result_kind="void",
+            call_name="compress_store",
+            param_kinds=("m", "ptr", "v"),
+            to_mask_name="to_mask",
+        )
+    )
+    assert "struct Destination([int32_t; 16]);" in code
+    assert "for i in 0..16 { assert!(hw_out.0[i].lane_eq(ref_out.0[i])" in code
+    assert "u64::fuzz_next(&mut rng) & 0xFF;" in code

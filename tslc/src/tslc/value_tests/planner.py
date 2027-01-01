@@ -154,7 +154,7 @@ class ValueTestPlanner:
                     if self._fuzz:
                         synthetic += pattern.fuzz_cases(primitive_context)
                     synthetic_supported, synthetic_drops = self._supported_cases(
-                        synthetic,
+                        _with_inferred_type_args(synthetic, inferred_type_args),
                         backend,
                         profile.observes_runtime_failures,
                         profile.specializations,
@@ -232,17 +232,7 @@ class ValueTestPlanner:
                         planned = (
                             pattern.plan_case(case_context) if pattern is not None else ()
                         )
-                    if inferred_type_args:
-                        planned = tuple(
-                            replace(
-                                case,
-                                invocation=replace(
-                                    case.invocation,
-                                    inferred_type_args=inferred_type_args,
-                                ),
-                            )
-                            for case in planned
-                        )
+                    planned = _with_inferred_type_args(planned, inferred_type_args)
                     supported, drops = self._supported_cases(
                         planned,
                         backend,
@@ -556,6 +546,19 @@ class ValueTestPlanner:
             header_group=next(iter(groups), None),
             required_compiler_capabilities=compiler_capabilities,
         )
+
+
+def _with_inferred_type_args(
+    cases: tuple[ValueTestCasePlan, ...], count: int
+) -> tuple[ValueTestCasePlan, ...]:
+    """Let the compiler infer the type arguments that tell overloads of one name apart."""
+
+    if not count:
+        return cases
+    return tuple(
+        replace(case, invocation=replace(case.invocation, inferred_type_args=count))
+        for case in cases
+    )
 
 
 def _missing_differential_helpers(

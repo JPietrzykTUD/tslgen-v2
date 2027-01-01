@@ -600,6 +600,7 @@ def differential_fuzz_cases(
                         param_kinds=spec.param_kinds,
                         axis_args=tuple(value for _name, value in spec.axis),
                         generic_defaults=generic_values,
+                        caller_unsafe=public_call_requires_unsafe(specs),
                     ),
                     expectation=ValueTestExpectation(either_zero=either_zero(spec)),
                     differential=replace(

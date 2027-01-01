@@ -56,3 +56,114 @@ pub fn mask_bit(mask: u64, index: usize) -> bool {
 pub fn mask_has_excess_bits(mask: u64, lanes: usize) -> bool {
     lanes < 64 && mask >> lanes != 0
 }
+
+// --- Differential fuzzer ----------------------------------------------------------------------
+// The same generator as in `tsl_test_core.hpp`, so a seed gives both languages the same inputs.
+
+/// One step of a deterministic xorshift64* generator.
+#[inline]
+pub fn fuzz_step(state: &mut u64) -> u64 {
+    *state ^= *state >> 12;
+    *state ^= *state << 25;
+    *state ^= *state >> 27;
+    state.wrapping_mul(0x2545_F491_4F6C_DD1D)
+}
+
+pub trait FuzzLane: Copy {
+    /// Width without the sign bit, for integers only.
+    const INTEGER_DIGITS: Option<u32>;
+    const SIGNED: bool;
+
+    /// One pseudo-random lane. Integers span their full width. Half of the floats come from a
+    /// moderate finite range, a quarter are special values, and a quarter are any bit pattern.
+    fn fuzz_next(state: &mut u64) -> Self;
+    /// A lane whose sum with any others is the same in every order.
+    fn fuzz_exact_summand(state: &mut u64) -> Self;
+    /// A count below the width of the lane.
+    fn fuzz_lane_bit_count(state: &mut u64) -> Self;
+    fn as_float(self) -> Option<f64>;
+}
+
+macro_rules! int_fuzz_lane {
+    ($($t:ty),*) => {
+        $( impl FuzzLane for $t {
+            const INTEGER_DIGITS: Option<u32> = Some(<$t>::MAX.count_ones());
+            const SIGNED: bool = <$t>::MIN != 0;
+            #[inline]
+            fn fuzz_next(state: &mut u64) -> Self { fuzz_step(state) as $t }
+            #[inline]
+            fn fuzz_exact_summand(state: &mut u64) -> Self { fuzz_step(state) as $t }
+            #[inline]
+            fn fuzz_lane_bit_count(state: &mut u64) -> Self {
+                (fuzz_step(state) % <$t>::BITS as u64) as $t
+            }
+            #[inline]
+            fn as_float(self) -> Option<f64> { None }
+        } )*
+    };
+}
+int_fuzz_lane!(i8, i16, i32, i64, u8, u16, u32, u64);
+
+macro_rules! float_fuzz_lane {
+    ($t:ident, $bits:ty) => {
+        impl FuzzLane for $t {
+            const INTEGER_DIGITS: Option<u32> = None;
+            const SIGNED: bool = true;
+            fn fuzz_next(state: &mut u64) -> Self {
+                // Where instruction sets disagree: NaN, zeros, infinities, subnormals, the
+                // finite limits, and the powers of two around the integer ranges.
+                const SPECIAL: [$t; 16] = [
+                    $t::NAN, 0.0, $t::INFINITY, $t::from_bits(1), $t::MIN_POSITIVE, $t::MAX,
+                    0.5, 1.0, 128.0, 256.0, 32768.0, 65536.0, 2147483648.0, 4294967296.0,
+                    9223372036854775808.0, 18446744073709551616.0,
+                ];
+                let bits = fuzz_step(state);
+                match fuzz_step(state) >> 62 {
+                    0 => {
+                        let selector = bits >> 32;
+                        let value = SPECIAL[(selector >> 1) as usize % SPECIAL.len()];
+                        if selector & 1 != 0 { -value } else { value }
+                    }
+                    1 => {
+                        let pattern = (bits >> (64 - <$bits>::BITS)) as $bits;
+                        let value = $t::from_bits(pattern);
+                        // No primitive promises what happens to a signalling NaN.
+                        let quiet: $bits = 1 << ($t::MANTISSA_DIGITS - 2);
+                        if value.is_nan() { $t::from_bits(pattern | quiet) } else { value }
+                    }
+                    _ => {
+                        let unit = (bits >> 11) as f64 / 9007199254740992.0;
+                        (unit * 2048.0 - 1024.0) as $t
+                    }
+                }
+            }
+            fn fuzz_exact_summand(state: &mut u64) -> Self {
+                let bits = fuzz_step(state);
+                match bits & 63 {
+                    0 => $t::NAN,
+                    1 => $t::INFINITY,
+                    2 => -$t::INFINITY,
+                    _ => ((bits >> 53) as i64 - 1024) as $t,
+                }
+            }
+            fn fuzz_lane_bit_count(state: &mut u64) -> Self {
+                (fuzz_step(state) % <$bits>::BITS as u64) as $t
+            }
+            #[inline]
+            fn as_float(self) -> Option<f64> { Some(self as f64) }
+        }
+    };
+}
+float_fuzz_lane!(f32, u32);
+float_fuzz_lane!(f64, u64);
+
+/// Whether converting `value` to the integer type `To` has a result every target agrees on.
+pub fn in_integer_range<To: FuzzLane>(value: impl FuzzLane) -> bool {
+    match (value.as_float(), To::INTEGER_DIGITS) {
+        (Some(value), Some(digits)) => {
+            let limit = (1u64 << (digits - 1)) as f64 * 2.0;
+            value < limit && if To::SIGNED { value >= -limit } else { value > -1.0 }
+        }
+        _ => true,
+    }
+}
