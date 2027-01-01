@@ -799,7 +799,8 @@ jobs:
                   --assert=plain \
                   --tb=short \
                   --durations=10 \
-                  tslc/tests/test_build_verify.py
+                  tslc/tests/test_build_verify.py \
+                  tslc/tests/test_value_tests.py
               '
 
       - name: Upload generated build test logs

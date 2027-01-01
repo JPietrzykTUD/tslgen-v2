@@ -10,7 +10,6 @@ The order was agreed on 29 December 2026. The rule behind it: what changes users
 | Item | Note |
 | --- | --- |
 | [Fuzzing](stack-buffers-and-fuzzing.md) for variable-length SVE and RISC-V, and for Rust | It may still find wrong results. The stack buffers of the same plan are done |
-| Run all of `test_value_tests.py` in CI | CI runs one of its 14 tests |
 | [Load tests on variable-length SVE and RVV](scalable-load-value-tests.md) | Three functions have no test of their own there |
 
 ## 1.0.0
