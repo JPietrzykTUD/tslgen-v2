@@ -1,0 +1,13 @@
+@{part_declarations}int main() {
+  if (!tsl::vector_length_matches()) {
+    std::fprintf(stderr, "this processor does not have the vector length of the build\n");
+    return 1;
+  }
+  int failures = 0;
+@{call_lines}
+  if (failures != 0) {
+    std::fprintf(stderr, "%d lane failure(s)\n", failures);
+    return 1;
+  }
+  return 0;
+}

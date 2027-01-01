@@ -26,7 +26,7 @@ from tslc.value_tests.compile_failure import (
     render_rust_compile_failure,
 )
 from tslc.value_tests.identity import compile_failure_target_name
-from tslc.value_tests.render_cpp import render_cpp_values_runner
+from tslc.value_tests.render_cpp import render_cpp_values_files
 from tslc.value_tests.render_rust import render_rust_values_file
 
 
@@ -57,21 +57,26 @@ def cpp_test_artifacts(
         text(f"cpp/include/{header}", assets.text(header), media_type=media_type)
         for header in support_headers
     )
-    for profile in plan.profiles_for("cpp"):
-        source = render_cpp_values_runner(profile, assets)
-        artifacts.append(
+
+    def add_program(stem: str, sources: tuple[str, ...]) -> None:
+        # CMake adds every `<stem>_part*.cpp` to the program of `<stem>.cpp`.
+        artifacts.extend(
             text(
-                f"cpp/tests/values_{slug(profile.profile_name)}.cpp",
+                f"cpp/tests/{stem}{f'_part{number}' if number else ''}.cpp",
                 source,
                 media_type=media_type,
             )
+            for number, source in enumerate(sources)
         )
+
+    for profile in plan.profiles_for("cpp"):
+        stem = f"values_{slug(profile.profile_name)}"
+        add_program(stem, render_cpp_values_files(profile, assets))
         tests = processor_tests.get(profile.profile_name, ProcessorTests())
-        artifacts.extend(
-            text(
-                f"cpp/tests/values_{slug(profile.profile_name)}"
-                f"_{processor_file_stem(processor)}.cpp",
-                render_cpp_values_runner(
+        for processor in tests.processors:
+            add_program(
+                f"{stem}_{processor_file_stem(processor)}",
+                render_cpp_values_files(
                     replace(
                         profile,
                         cases=tuple(
@@ -83,10 +88,7 @@ def cpp_test_artifacts(
                     assets,
                     processor_macro=cpp_processor_macro(processor),
                 ),
-                media_type=media_type,
             )
-            for processor in tests.processors
-        )
         artifacts.extend(
             text(
                 f"cpp/tests/{compile_failure_target_name(profile, case)}.cpp",

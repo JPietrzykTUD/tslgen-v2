@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from cpp_value_sources import cpp_value_tests
 from tslc.api import generate_project
 from tslc.catalog.scalar_types import SCALAR_TYPE_INFOS
 from tslc.pipeline import GenerationResult
@@ -115,7 +116,7 @@ def test_hardware_cases_use_native_registers_and_masks(generated: GenerationResu
     content = {
         artifact.logical_path: artifact.content for artifact in generated.artifacts.artifacts
     }
-    cpp = content["cpp/tests/values_skylake.cpp"]
+    cpp = cpp_value_tests(content, "skylake")
     start = cpp.index("int test_diff_avx512_gather_mask_si64_index_si64_scale_2()")
     body = cpp[start : cpp.index("\n}\n", start)]
     assert "using Vec = tsl::simd<int64_t, tsl::avx512>;" in body

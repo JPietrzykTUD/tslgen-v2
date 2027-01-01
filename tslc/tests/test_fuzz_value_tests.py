@@ -8,15 +8,17 @@ from pathlib import Path
 
 import pytest
 
+from cpp_value_sources import cpp_value_tests
 from tslc.api import generate_project
 from tslc.catalog.machine_profiles import MachineProfile
 from tslc.catalog.scalar_types import SCALAR_TYPE_INFOS
 from tslc.compiler_assets import RenderAssets
-from tslc.value_tests import render_rust
+from tslc.value_tests import render_cpp, render_rust
 from tslc.value_tests._case_differential import FUZZ_ITERATIONS, fuzz_seed
 from tslc.value_tests._case_hardware_common import RUNTIME_VECTOR_BITS
 from tslc.value_tests._render_cpp_fuzz import _conversion_fuzz, _differential_fuzz
 from tslc.value_tests._render_rust_fuzz import _differential_fuzz as _rust_differential_fuzz
+from tslc.value_tests.render_cpp import render_cpp_values_files
 from tslc.value_tests.render_rust import render_rust_values_file
 from tslc.value_tests.model import (
     ValueTestCasePlan,
@@ -259,13 +261,10 @@ def _values_source(
         value_test_fuzz=fuzz,
     )
     assert not [d for d in result.diagnostics if d.severity == "error"]
-    values = [
-        a.content
-        for a in result.artifacts.artifacts
-        if a.logical_path.endswith(".cpp") and "values" in a.logical_path
-    ]
-    assert values
-    return values[0]
+    return cpp_value_tests(
+        {artifact.logical_path: artifact.content for artifact in result.artifacts.artifacts},
+        profile,
+    )
 
 
 def test_fuzz_cases_emitted_only_when_enabled(
@@ -377,7 +376,7 @@ def test_compacted_stores_run_on_hardware_types(
         artifact.logical_path: artifact.content for artifact in result.artifacts.artifacts
     }
     for profile, extensions in (("avx2", ("avx2", "sse")), ("neon", ("neon",))):
-        values = content[f"cpp/tests/values_{profile}.cpp"]
+        values = cpp_value_tests(content, profile)
         for extension in extensions:
             assert f"int fuzz_diff_{extension}_compress_store_ui8_aligned_true()" in values
             assert f"int test_diff_{extension}_compress_store_ui8_" in values
@@ -475,10 +474,9 @@ def test_reductions_run_on_hardware_types(
     assert fuzzed[("hmax", "f32")] == fuzzed[("hmax_mask", "f64")] == (True, False)
     assert fuzzed[("hadd", "f32")] == fuzzed[("hadd_mask", "f64")] == (False, True)
     assert fuzzed[("hmax", "si32")] == fuzzed[("hadd", "si32")] == (False, False)
-    values = next(
-        artifact.content
-        for artifact in result.artifacts.artifacts
-        if artifact.logical_path == "cpp/tests/values_avx2.cpp"
+    values = cpp_value_tests(
+        {artifact.logical_path: artifact.content for artifact in result.artifacts.artifacts},
+        "avx2",
     )
     # Intel's compiler optimizes by default and does not finish these files in CI's time.
     prologue = values.split("\nnamespace {\n", 1)[0]
@@ -833,6 +831,26 @@ def test_rust_fuzz_loop_checks_memory_behind_a_store() -> None:
     assert "struct Destination([int32_t; 16]);" in code
     assert "for i in 0..16 { assert!(hw_out.0[i].lane_eq(ref_out.0[i])" in code
     assert "fuzz_mask(&mut rng, iteration) & 0xFF;" in code
+
+
+def test_cpp_spreads_many_tests_over_files(
+    render_assets: RenderAssets, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cases = tuple(
+        replace(_plan(), function_name=f"fuzz_diff_avx2_add_si32_{number}") for number in range(3)
+    )
+    profile = ValueTestProfilePlan("cpp", "avx2", cases)
+    (single,) = render_cpp_values_files(profile, render_assets)
+    assert "values_part_" not in single
+    monkeypatch.setattr(render_cpp, "_TESTS_PER_FILE", 2)
+    main, part = render_cpp_values_files(profile, render_assets, processor_macro="TSL_PROCESSOR_X")
+    assert main.count("int main() {") == 1 and "int main() {" not in part
+    assert "int values_part_1();" in main and "  failures += values_part_1();" in main
+    assert "int values_part_1() {" in part
+    assert "failures += fuzz_diff_avx2_add_si32_2();" in part
+    assert "fuzz_diff_avx2_add_si32_2" not in main
+    # Both files must see the same version of the library.
+    assert main.startswith("#define TSL_PROCESSOR_X 1") and part.startswith("#define TSL_PROCESSOR_X 1")
 
 
 def test_rust_splits_many_tests_into_parts(

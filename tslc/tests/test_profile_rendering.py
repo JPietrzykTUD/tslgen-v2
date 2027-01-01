@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from cpp_value_sources import cpp_value_tests
 from tslc.api import generate_project
 from tslc.benchmark.identity import (
     benchmark_slot_identity_hash,
@@ -426,7 +427,7 @@ def test_representative_project_shape_is_byte_stable(
         backends=["cpp", "rust"],
     )
     expected = {
-        "cpp/CMakeLists.txt": "d3b1fa0e64d2a8b745265a0127593eec4b20cf8118fc5a6a9412d51b641387a5",
+        "cpp/CMakeLists.txt": "67ab340dd31a4201ff91cc1925d43352bf3d5050988d65abdd6106dce14d57aa",
         "cpp/docs/input/tsl_api_docs.hpp": "5d793ee60abf7eb747ea52200678fee96ec5909250049c56db4c27e42d979ab4",
         "cpp/include/tsl.hpp": "fdebd390b5777e6806b13f994ec33e3289bbf163cd91f9a3a6b183bbbc5ae5cb",
         "cpp/include/tsl_algorithm_detail_aggregate.hpp": "97520ffd902fbf7408cfe97de238b03dc3bb4ff4fa181f5d2a3d6623fdb91be8",
@@ -691,7 +692,10 @@ def test_clang_vector_overlay_is_split_guarded_and_uses_hardware_facade(
     assert 'if(CMAKE_CXX_COMPILER_ID MATCHES "^(AppleClang|Clang)$")' in cmake
     assert "add_library(tsl::avx2_clang ALIAS tsl_profile_avx2_clang)" in cmake
     assert "target_compile_definitions(tsl_profile_avx2_clang INTERFACE TSL_ENABLE_CLANG)" in cmake
-    assert "add_executable(tsl_values_clang tests/values_${TSL_SELECTED_PROFILE}.cpp)" in cmake
+    assert (
+        "add_executable(tsl_values_clang "
+        "tests/values_${TSL_SELECTED_PROFILE}.cpp ${_TSL_VALUES_PARTS})"
+    ) in cmake
     assert "add_dependencies(tsl_values tsl_values_clang)" in cmake
     assert "add_test(NAME values_clang COMMAND tsl_values_clang)" in cmake
     assert "&& __clang__ == 1" not in cmake
@@ -1247,7 +1251,7 @@ def test_sve_profile_registers_scalable_cpp_simd_types(
 
     cpp = by_path["cpp/include/tsl_sve.hpp"]
     cmake = by_path["cpp/CMakeLists.txt"]
-    values = by_path["cpp/tests/values_sve.cpp"]
+    values = cpp_value_tests(by_path, "sve")
     test_core = by_path["cpp/include/tsl_test_core.hpp"]
     test_sve = by_path["cpp/include/tsl_test_sve.hpp"]
     assert "#include <arm_sve.h>" in cpp
@@ -1320,7 +1324,7 @@ def test_sve_profile_plans_scalable_mask_result_values(
 ) -> None:
     result = sve_value_project
     assert result.rendered is not None
-    values = sve_value_artifacts["cpp/tests/values_sve.cpp"]
+    values = cpp_value_tests(sve_value_artifacts, "sve")
 
     assert any(
         case.kind == "scalable_mask_result"
@@ -1340,7 +1344,7 @@ def test_sve_profile_plans_scalable_masked_mask_result_values(
 ) -> None:
     result = sve_value_project
     assert result.rendered is not None
-    values = sve_value_artifacts["cpp/tests/values_sve.cpp"]
+    values = cpp_value_tests(sve_value_artifacts, "sve")
 
     assert any(
         case.kind == "scalable_masked_mask_result"
@@ -1361,7 +1365,7 @@ def test_sve_profile_plans_scalable_mask_logic_values(
 ) -> None:
     result = sve_value_project
     assert result.rendered is not None
-    values = sve_value_artifacts["cpp/tests/values_sve.cpp"]
+    values = cpp_value_tests(sve_value_artifacts, "sve")
 
     assert any(
         case.kind == "scalable_mask_logic"
@@ -1382,7 +1386,7 @@ def test_sve_profile_plans_scalable_mask_constant_values(
 ) -> None:
     result = sve_value_project
     assert result.rendered is not None
-    values = sve_value_artifacts["cpp/tests/values_sve.cpp"]
+    values = cpp_value_tests(sve_value_artifacts, "sve")
 
     assert any(
         case.kind == "scalable_mask_constant"
@@ -1404,7 +1408,7 @@ def test_sve_profile_plans_scalable_mask_to_vector_values(
 ) -> None:
     result = sve_value_project
     assert result.rendered is not None
-    values = sve_value_artifacts["cpp/tests/values_sve.cpp"]
+    values = cpp_value_tests(sve_value_artifacts, "sve")
 
     assert any(
         case.kind == "scalable_masked"
@@ -1425,7 +1429,7 @@ def test_sve_profile_plans_scalable_mask_store_values(
 ) -> None:
     result = sve_value_project
     assert result.rendered is not None
-    values = sve_value_artifacts["cpp/tests/values_sve.cpp"]
+    values = cpp_value_tests(sve_value_artifacts, "sve")
 
     assert any(
         case.kind == "scalable_mask_store"
@@ -1641,7 +1645,7 @@ def test_rvv_core_operations_lower_exact_intrinsics_and_emits_no_rust_profile(
             for artifact in project.artifacts.artifacts
         }
         header_parts.append(artifacts["cpp/include/tsl_rvv.hpp"])
-        value_parts.append(artifacts["cpp/tests/values_rvv.cpp"])
+        value_parts.append(cpp_value_tests(artifacts, "rvv"))
         scalable_kinds.update(
             case.kind
             for profile in project.rendered.value_tests.profiles_for("cpp")
@@ -1880,7 +1884,7 @@ def test_rvv_reinterpret_uses_runtime_lane_conversion_values(
         for artifact in rvv_reinterpret_project.artifacts.artifacts
     }
     header = artifacts["cpp/include/tsl_rvv.hpp"]
-    values = artifacts["cpp/tests/values_rvv.cpp"]
+    values = cpp_value_tests(artifacts, "rvv")
     assert "__riscv_vreinterpret_v_i32m1_u32m1" in header
     assert "__riscv_vreinterpret_v_i32m1_f32m1" in header
     assert any(
@@ -1915,7 +1919,7 @@ def test_rvv_reinterpret_narrow_type_filter_emits_target_store(
         for artifact in result.artifacts.artifacts
     }
     header = artifacts["cpp/include/tsl_rvv.hpp"]
-    values = artifacts["cpp/tests/values_rvv.cpp"]
+    values = cpp_value_tests(artifacts, "rvv")
     assert "using ToVec = tsl::simd<float, tsl::rvv>;" in values
     assert "tsl::store<ToVec, false>(actual.data(), result);" in values
     assert "struct store_impl<tsl::simd<float, tsl::rvv>, false>" in header
@@ -1929,7 +1933,7 @@ def test_rvv_same_width_numeric_casts_use_value_comparisons(
         for artifact in rvv_reinterpret_project.artifacts.artifacts
     }
     header = artifacts["cpp/include/tsl_rvv.hpp"]
-    values = artifacts["cpp/tests/values_rvv.cpp"]
+    values = cpp_value_tests(artifacts, "rvv")
     for intrinsic in (
         "__riscv_vfcvt_rtz_x_f_v_i32m1",
         "__riscv_vfcvt_rtz_xu_f_v_u32m1",
@@ -1986,7 +1990,7 @@ def test_rvv_immediate_shifts_render_large_count_and_sign_policies(
     assert "::tsl::binary_and<Vec>(" in header
     assert "::tsl::shift_left_imm<Vec, shift>(data)" in header
 
-    values = artifacts["cpp/tests/values_rvv.cpp"]
+    values = cpp_value_tests(artifacts, "rvv")
     assert "test_scalable_rvv_shift_left_si8_rvv_imm_large_count_rvv" in values
     assert (
         "test_scalable_rvv_shift_left_mask_shift_left_si8_rvv_"
@@ -2003,7 +2007,7 @@ def test_rvv_scalar_shifts_plan_runtime_lanes_and_wrapping(
         for artifact in rvv_immediate_shift_project.artifacts.artifacts
     }
     header = artifacts["cpp/include/tsl_rvv.hpp"]
-    values = artifacts["cpp/tests/values_rvv.cpp"]
+    values = cpp_value_tests(artifacts, "rvv")
     assert any(
         case.kind == "scalable_scalar_vector"
         and case.scalable is not None
@@ -2038,7 +2042,7 @@ def test_rvv_per_lane_shifts_check_counts_only_in_the_checked_twin(
         for artifact in rvv_immediate_shift_project.artifacts.artifacts
     }
     header = artifacts["cpp/include/tsl_rvv.hpp"]
-    values = artifacts["cpp/tests/values_rvv.cpp"]
+    values = cpp_value_tests(artifacts, "rvv")
     assert "__riscv_vsll_vv_i8m1" in header
     assert "__riscv_vsra_vv_i8m1" in header
     assert "__riscv_vsrl_vv_u8m1" in header
@@ -2078,7 +2082,7 @@ def test_rvv_float_shifts_use_same_width_integer_bit_patterns(
         for artifact in rvv_float_shift_project.artifacts.artifacts
     }
     header = artifacts["cpp/include/tsl_rvv.hpp"]
-    values = artifacts["cpp/tests/values_rvv.cpp"]
+    values = cpp_value_tests(artifacts, "rvv")
     assert "::tsl::reinterpret<Vec, tsl::simd<uint32_t, tsl::rvv>>(data)" in header
     assert "::tsl::cast<Vec, tsl::simd<uint32_t, tsl::rvv>>(shift)" in header
     assert (
@@ -2145,7 +2149,7 @@ def test_rvv_native_masks_comparisons_and_select_render_exact_intrinsics(
     }
     header = artifacts["cpp/include/tsl_rvv.hpp"]
     helper = artifacts["cpp/include/tsl_test_rvv.hpp"]
-    values = artifacts["cpp/tests/values_rvv.cpp"]
+    values = cpp_value_tests(artifacts, "rvv")
 
     for width in (8, 16, 32, 64):
         for stem in (

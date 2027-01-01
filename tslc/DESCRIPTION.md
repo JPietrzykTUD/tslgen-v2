@@ -1123,6 +1123,8 @@ one value-test binary and executes that exact binary at every declared vector
 length; CI consumes the same profile-owned matrix. Generated Rust test programs consist of
 numbered parts. An emulator gets slower with the amount of code that one program runs, so
 the verifier starts a new one for each part.
+C++ tests are spread over files of 3,000 tests each, because compilers need far more time and
+memory for one large file.
 
 Verification writes mutable run evidence under
 `.tslctmp/verification/attestation.json`, separately from deterministic

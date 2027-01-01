@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from cpp_value_sources import cpp_value_tests
 from tslc.api import generate_project
 from tslc.catalog.scalar_types import SCALAR_TYPE_INFOS
 from tslc.lower.lowerer import LoweredSpecialization
@@ -170,7 +171,7 @@ def test_hardware_loads_use_native_types_and_aligned_memory(
     content = {
         artifact.logical_path: artifact.content for artifact in generated.artifacts.artifacts
     }
-    cpp = content["cpp/tests/values_skylake.cpp"]
+    cpp = cpp_value_tests(content, "skylake")
     start = cpp.index("int test_diff_avx512_load_mask_f32_aligned_true()")
     body = cpp[start : cpp.index("\n}\n", start)]
     assert "using Vec = tsl::simd<float, tsl::avx512>;" in body

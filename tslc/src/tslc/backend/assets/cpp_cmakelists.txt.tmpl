@@ -262,7 +262,10 @@ if(TSL_BUILD_TESTS)
   enable_testing()
   add_executable(tsl_smoke tests/smoke_${TSL_SELECTED_PROFILE}.cpp)
   add_executable(tsl_consumer tests/consumer.cpp)
-  add_executable(tsl_values tests/values_${TSL_SELECTED_PROFILE}.cpp)
+  # Many tests are spread over further files, so that compilers need less memory.
+  file(GLOB _TSL_VALUES_PARTS CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/values_${TSL_SELECTED_PROFILE}_part*.cpp")
+  add_executable(tsl_values tests/values_${TSL_SELECTED_PROFILE}.cpp ${_TSL_VALUES_PARTS})
   target_link_libraries(tsl_smoke PRIVATE tsl_generated)
   target_link_libraries(tsl_consumer PRIVATE tsl_generated)
   target_link_libraries(tsl_values PRIVATE tsl_generated)
