@@ -216,6 +216,7 @@ def _cpp_processor_test_targets(profiles: tuple[CppProfileRenderModel, ...]) -> 
             "    add_executable(${_TSL_TARGET} tests/values_${TSL_SELECTED_PROFILE}_${_TSL_NAMED}.cpp ${_TSL_NAMED_PARTS})",
             "    target_link_libraries(${_TSL_TARGET} PRIVATE tsl_generated)",
             "    target_compile_options(${_TSL_TARGET} PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang,IntelLLVM>:-fwrapv>)",
+            "    target_compile_options(${_TSL_TARGET} PRIVATE $<$<CXX_COMPILER_ID:IntelLLVM>:-fp-model=precise>)",
             "    add_dependencies(tsl_values ${_TSL_TARGET})",
             "    if(TSL_TEST_LAUNCHER)",
             "      add_test(NAME values_${_TSL_NAMED} COMMAND ${TSL_TEST_LAUNCHER} $<TARGET_FILE:${_TSL_TARGET}>)",

@@ -107,6 +107,11 @@ WebAssembly. CI also builds representative x86 profiles with GCC 13. Windows MSV
 and IntelLLVM/OneAPI coverage remains remote CI evidence. These are verified release toolchains, not a promise that every older
 compiler is supported; see the [C++ quality evidence](../supplementary/release/tsl-v1-cpp-consumer-quality.md).
 
+Intel's `icpx` computes floating-point values loosely by default: results for NaN,
+the sign of zero, and the last digits can differ from the documented ones. Build
+with `-fp-model=precise` to get the documented results. The generated tests do so,
+but the CMake target does not set this option for your code.
+
 ## Rust consumption and profile selection
 
 The generated crate uses Rust edition 2021 and declares Rust 1.89 as its MSRV.
