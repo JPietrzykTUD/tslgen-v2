@@ -427,7 +427,7 @@ def test_representative_project_shape_is_byte_stable(
     )
     expected = {
         "cpp/CMakeLists.txt": "d3b1fa0e64d2a8b745265a0127593eec4b20cf8118fc5a6a9412d51b641387a5",
-        "cpp/docs/input/tsl_api_docs.hpp": "3b7898a9e436f5325651d31f71447662d9504af61bbf1fe66e0fb793fc117d5c",
+        "cpp/docs/input/tsl_api_docs.hpp": "5d793ee60abf7eb747ea52200678fee96ec5909250049c56db4c27e42d979ab4",
         "cpp/include/tsl.hpp": "fdebd390b5777e6806b13f994ec33e3289bbf163cd91f9a3a6b183bbbc5ae5cb",
         "cpp/include/tsl_algorithm_detail_aggregate.hpp": "97520ffd902fbf7408cfe97de238b03dc3bb4ff4fa181f5d2a3d6623fdb91be8",
         "cpp/include/tsl_algorithm_detail_consume.hpp": "59938d6ce8907fd931931bccdfca0a12c7f435ef1ab4cf56ca84f4ef846f42d2",
@@ -443,7 +443,7 @@ def test_representative_project_shape_is_byte_stable(
         "cpp/tests/smoke_scalar.cpp": "a6ca86174b06389d9674c9f4aca347213d1774df171e1ef237aca7182e1dfccb",
         "rust/Cargo.toml": "994e9d912db23d0ba8d6f4763b54bdea83c838f6b8427af8e038be42b2f5f860",
         "rust/src/lib.rs": "c93adfa1f81739dcce7fcb241aa0cc7bb3720bb0bedb092cabd9b3bd28d1268f",
-        "rust/src/tsl_documentation.rs": "692e748c71537d60935a6f97d5943e9ad355bc52c9d23300900c5db87b533c6c",
+        "rust/src/tsl_documentation.rs": "8a64918c29fa5e2231e4a19d4a7c670d172a7f57c8a033fda76efb010872353c",
         "rust/src/tsl_scalar.rs": "2195b7199de887a2814530549b75ae41ca5575af060a0ad4bbd926d31aab1006",
         "rust/tests/smoke.rs": "a4d108f502689e7f29ba5259e22779e8ef0afa36ab83c239022e2772d68d6b44",
     }
