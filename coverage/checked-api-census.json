@@ -1108,46 +1108,6 @@
       "family": "tooling_only"
     },
     {
-      "id": "tslc/src/tslc/value_tests/_render_rust_conversion.py|_differential|assert_eq|93d7c52b276e46ab|0",
-      "path": "tslc/src/tslc/value_tests/_render_rust_conversion.py",
-      "owner": "_differential",
-      "kind": "assert_eq",
-      "excerpt": "f\" for i in 0..{case.lanes} {{ assert_eq!(\"",
-      "family": "tooling_only"
-    },
-    {
-      "id": "tslc/src/tslc/value_tests/_render_rust_conversion.py|_differential|assert|3f2312e90b33cfa9|0",
-      "path": "tslc/src/tslc/value_tests/_render_rust_conversion.py",
-      "owner": "_differential",
-      "kind": "assert",
-      "excerpt": "\" assert!(hw.lane_eq(reference), \"",
-      "family": "tooling_only"
-    },
-    {
-      "id": "tslc/src/tslc/value_tests/_render_rust_conversion.py|_differential|assert|5fbb52243fbf95d2|0",
-      "path": "tslc/src/tslc/value_tests/_render_rust_conversion.py",
-      "owner": "_differential",
-      "kind": "assert",
-      "excerpt": "f\" for i in 0..{case.lanes} {{ assert!(hw[i].{comparison}(reference[i]), \"",
-      "family": "tooling_only"
-    },
-    {
-      "id": "tslc/src/tslc/value_tests/_render_rust_conversion.py|_differential|assert|68deb75fb8440e7a|0",
-      "path": "tslc/src/tslc/value_tests/_render_rust_conversion.py",
-      "owner": "_differential",
-      "kind": "assert",
-      "excerpt": "\"assert!(hw_out.0[i].lane_eq(ref_out.0[i]), \"",
-      "family": "tooling_only"
-    },
-    {
-      "id": "tslc/src/tslc/value_tests/_render_rust_conversion.py|_differential|assert|cdf80f68aab1e605|0",
-      "path": "tslc/src/tslc/value_tests/_render_rust_conversion.py",
-      "owner": "_differential",
-      "kind": "assert",
-      "excerpt": "f\" assert!(!mask_has_excess_bits(hw as u64, {case.lanes}), \"",
-      "family": "tooling_only"
-    },
-    {
       "id": "tslc/src/tslc/value_tests/_render_rust_conversion.py|_extension_extract|assert|df5e269c95f1d07f|0",
       "path": "tslc/src/tslc/value_tests/_render_rust_conversion.py",
       "owner": "_extension_extract",
@@ -1225,6 +1185,46 @@
       "owner": "_target_imask",
       "kind": "assert_eq",
       "excerpt": "f' assert_eq!(result, expected, \"{case.case_name}: expected {{:?}}, got {{:?}}\", expected, result);',",
+      "family": "tooling_only"
+    },
+    {
+      "id": "tslc/src/tslc/value_tests/_render_rust_conversion.py|append_result_comparison|assert_eq|aca4fc94cd14ab5c|0",
+      "path": "tslc/src/tslc/value_tests/_render_rust_conversion.py",
+      "owner": "append_result_comparison",
+      "kind": "assert_eq",
+      "excerpt": "f\"{indent}for i in 0..{case.lanes} {{ assert_eq!(\"",
+      "family": "tooling_only"
+    },
+    {
+      "id": "tslc/src/tslc/value_tests/_render_rust_conversion.py|append_result_comparison|assert|2a77fa19b0823fa3|0",
+      "path": "tslc/src/tslc/value_tests/_render_rust_conversion.py",
+      "owner": "append_result_comparison",
+      "kind": "assert",
+      "excerpt": "f\"{indent}assert!(hw.lane_eq(reference), \"",
+      "family": "tooling_only"
+    },
+    {
+      "id": "tslc/src/tslc/value_tests/_render_rust_conversion.py|append_result_comparison|assert|5b811d463aa1a3f7|0",
+      "path": "tslc/src/tslc/value_tests/_render_rust_conversion.py",
+      "owner": "append_result_comparison",
+      "kind": "assert",
+      "excerpt": "f\"{indent}assert!(!mask_has_excess_bits(hw as u64, {case.lanes}), \"",
+      "family": "tooling_only"
+    },
+    {
+      "id": "tslc/src/tslc/value_tests/_render_rust_conversion.py|append_result_comparison|assert|68deb75fb8440e7a|0",
+      "path": "tslc/src/tslc/value_tests/_render_rust_conversion.py",
+      "owner": "append_result_comparison",
+      "kind": "assert",
+      "excerpt": "\"assert!(hw_out.0[i].lane_eq(ref_out.0[i]), \"",
+      "family": "tooling_only"
+    },
+    {
+      "id": "tslc/src/tslc/value_tests/_render_rust_conversion.py|append_result_comparison|assert|aaf54494e6417405|0",
+      "path": "tslc/src/tslc/value_tests/_render_rust_conversion.py",
+      "owner": "append_result_comparison",
+      "kind": "assert",
+      "excerpt": "f\"{indent}for i in 0..{case.lanes} {{ assert!(hw[i].{comparison}(reference[i]), \"",
       "family": "tooling_only"
     },
     {
@@ -1313,6 +1313,14 @@
       "owner": "_status_pointer",
       "kind": "assert",
       "excerpt": "f' assert!(status <= 1, \"{case.case_name}: invalid status {{status}}\");',",
+      "family": "tooling_only"
+    },
+    {
+      "id": "tslc/src/tslc/value_tests/_render_rust_fuzz.py|_conversion_fuzz|assert|4b84c0e8761a1bec|0",
+      "path": "tslc/src/tslc/value_tests/_render_rust_fuzz.py",
+      "owner": "_conversion_fuzz",
+      "kind": "assert",
+      "excerpt": "\"assert!(hw[i].lane_eq(reference[i]), \"",
       "family": "tooling_only"
     },
     {
@@ -1428,6 +1436,14 @@
       "family": "tooling_only"
     },
     {
+      "id": "tslc/src/tslc/value_tests/_render_rust_memory.py|_scalar_pointer_store|assert|09ce23a14e548206|0",
+      "path": "tslc/src/tslc/value_tests/_render_rust_memory.py",
+      "owner": "_scalar_pointer_store",
+      "kind": "assert",
+      "excerpt": "f\" for i in 0..{buflen} {{ assert!(buf[i].lane_eq(expected[i]), \"",
+      "family": "tooling_only"
+    },
+    {
       "id": "tslc/src/tslc/value_tests/_render_rust_memory.py|_store|assert|09ce23a14e548206|0",
       "path": "tslc/src/tslc/value_tests/_render_rust_memory.py",
       "owner": "_store",
@@ -1531,7 +1547,7 @@
         "raw_memory",
         "raw_pointer"
       ],
-      "implementation_count": 21,
+      "implementation_count": 23,
       "family": "selected_memory_contract",
       "checked_source_status": "declared",
       "preconditions": [
@@ -1770,7 +1786,7 @@
         "raw_memory",
         "raw_pointer"
       ],
-      "implementation_count": 21,
+      "implementation_count": 23,
       "family": "selected_memory_contract",
       "checked_source_status": "declared",
       "preconditions": [
