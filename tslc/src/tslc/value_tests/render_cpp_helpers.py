@@ -242,6 +242,16 @@ def hardware_result(
     return f"{array} {name}; tsl::{runtime.store_name}<{vector}, false>({name}.data(), {call});"
 
 
+def hardware_integral_mask(case: ValueTestCasePlan, call: str) -> str:
+    """The integral mask that ``call`` returns, without bits that its contract leaves open."""
+
+    assert case.differential is not None
+    bits = f"static_cast<std::uint64_t>({call})"
+    if case.differential.lane_bits_only and case.lanes < 64:
+        return f"{bits} & 0x{(1 << case.lanes) - 1:X}ULL"
+    return bits
+
+
 def hardware_mask_result(case: ValueTestCasePlan, call: str, *, vector: str = "Hw") -> str:
     """The mask that ``call`` returns, in the form that ``hardware_mask_check`` takes."""
 
@@ -270,6 +280,18 @@ def hardware_mask_check(
         base_type=case.base_spelling,
         base=case.base_spelling,
     )
+
+
+def store_destinations(case: ValueTestCasePlan, *, indent: str) -> list[str]:
+    """Two equal destinations. Every lane that the store does not cover must survive."""
+
+    base = case.base_spelling
+    return [
+        f"{indent}alignas(64) {base} hw_out[{2 * case.lanes}];",
+        f"{indent}alignas(64) {base} ref_out[{2 * case.lanes}];",
+        f"{indent}for (std::size_t i = 0; i < {2 * case.lanes}; ++i) "
+        f"hw_out[i] = ref_out[i] = static_cast<{base}>(0x5A);",
+    ]
 
 
 def _scalable_vec_type(case: ValueTestCasePlan) -> str:
@@ -373,6 +395,7 @@ __all__ = (
     "axis_suffix",
     "cpp_string_literal",
     "hardware_array",
+    "hardware_integral_mask",
     "hardware_length_guard",
     "hardware_mask",
     "hardware_mask_check",
@@ -388,5 +411,6 @@ __all__ = (
     "scalable_runtime_lanes",
     "scalar_expected",
     "scalar_result_type",
+    "store_destinations",
     "uint_literal",
 )

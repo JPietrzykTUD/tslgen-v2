@@ -11,7 +11,7 @@ from tslc.catalog.model import Catalog, Primitive
 from tslc.catalog.param_types import resolve_param_type_scalar_tag
 from tslc.catalog.scalar_types import SCALAR_TYPE_INFOS, normalize_scalar_tag
 from tslc.lower.lowerer import LoweredSpecialization
-from tslc.value_tests._case_conversion import axis_name_suffix
+from tslc.value_tests._case_differential import axis_name_suffix
 from tslc.value_tests._case_hardware_common import (
     MAX_LANES,
     HardwareTarget,

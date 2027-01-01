@@ -13,7 +13,7 @@ from tslc.catalog.conversion import (
 from tslc.catalog.model import Catalog
 from tslc.catalog.scalar_types import SCALAR_TYPE_INFOS
 from tslc.lower.lowerer import LoweredSpecialization
-from tslc.value_tests._case_conversion import fuzz_seed
+from tslc.value_tests._case_differential import fuzz_seed
 from tslc.value_tests._case_hardware_common import hardware_targets
 from tslc.value_tests.case_helpers import (
     public_call_requires_unsafe,

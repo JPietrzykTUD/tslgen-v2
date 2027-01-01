@@ -8,7 +8,7 @@ from typing import Protocol
 from tslc.catalog.model import Catalog, Primitive, PrimitiveValueMode, TestCase
 from tslc.catalog.signatures import parse_signature
 from tslc.lower.lowerer import LoweredSpecialization
-from tslc.value_tests._case_conversion import (
+from tslc.value_tests._case_differential import (
     constant_cases,
     differential_cases,
     differential_fuzz_cases,

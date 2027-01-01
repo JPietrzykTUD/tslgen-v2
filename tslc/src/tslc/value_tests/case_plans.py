@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from tslc.value_tests._case_conversion import (
     convert_case,
-    differential_cases,
     extension_harness_available,
     extension_repr_case,
     lane_convert_case,
     load_convert_case,
     repr_cast_case,
 )
+from tslc.value_tests._case_differential import differential_cases
 from tslc.value_tests._case_core import (
     array_to_vector_case,
     broadcast_case,

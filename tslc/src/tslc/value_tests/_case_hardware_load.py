@@ -5,7 +5,7 @@ from __future__ import annotations
 from tslc.catalog.memory import MemoryAccess, MemoryAddressing
 from tslc.catalog.model import Catalog, Primitive
 from tslc.lower.lowerer import LoweredSpecialization
-from tslc.value_tests._case_conversion import axis_name_suffix
+from tslc.value_tests._case_differential import axis_name_suffix
 from tslc.value_tests._case_hardware_common import (
     MAX_LANES,
     hardware_invocation,

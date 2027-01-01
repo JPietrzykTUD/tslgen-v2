@@ -13,10 +13,9 @@ from tslc.catalog.machine_profiles import MachineProfile
 from tslc.catalog.scalar_types import SCALAR_TYPE_INFOS
 from tslc.compiler_assets import RenderAssets
 from tslc.value_tests import render_rust
-from tslc.value_tests._case_conversion import FUZZ_ITERATIONS, fuzz_seed
+from tslc.value_tests._case_differential import FUZZ_ITERATIONS, fuzz_seed
 from tslc.value_tests._case_hardware_common import RUNTIME_VECTOR_BITS
-from tslc.value_tests._render_cpp_conversion import _differential_fuzz
-from tslc.value_tests._render_cpp_conversion_fuzz import _conversion_fuzz
+from tslc.value_tests._render_cpp_fuzz import _conversion_fuzz, _differential_fuzz
 from tslc.value_tests._render_rust_fuzz import _differential_fuzz as _rust_differential_fuzz
 from tslc.value_tests.render_rust import render_rust_values_file
 from tslc.value_tests.model import (

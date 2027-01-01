@@ -18,10 +18,7 @@ from tslc.diagnostics import Diagnostic, SourceSpan
 from tslc.lower.lowerer import LoweredSpecialization
 from tslc.lower.lowerer import varying_positions
 from tslc.support_policy import DEFAULT_SUPPORT_POLICY, SupportPolicy
-from tslc.value_tests._case_conversion import (
-    FUZZ_ITERATIONS,
-    hardware_checked_bases,
-)
+from tslc.value_tests._case_differential import FUZZ_ITERATIONS, hardware_checked_bases
 from tslc.value_tests._case_scalable import scalable_runtime_failure_cases
 from tslc.value_tests._pattern_base import (
     ValueTestCaseContext,
