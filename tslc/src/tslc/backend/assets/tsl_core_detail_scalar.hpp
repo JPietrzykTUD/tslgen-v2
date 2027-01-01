@@ -111,19 +111,20 @@ inline To bit_cast(const From &src) {
 // target's lower bound is 0 and is never exceeded.
 template <class To, class From>
 inline To saturating_cast(From value) {
-    using ToLim = std::numeric_limits<To>;
     if constexpr (std::is_floating_point_v<To>) {
         return static_cast<To>(value);
-    }
-    if constexpr (std::is_signed_v<From> || std::is_floating_point_v<From>) {
-        if (value < static_cast<From>(ToLim::lowest())) {
-            return ToLim::lowest();
+    } else {
+        using ToLim = std::numeric_limits<To>;
+        if constexpr (std::is_signed_v<From> || std::is_floating_point_v<From>) {
+            if (value < static_cast<From>(ToLim::lowest())) {
+                return ToLim::lowest();
+            }
         }
+        if (value > static_cast<From>(ToLim::max())) {
+            return ToLim::max();
+        }
+        return static_cast<To>(value);
     }
-    if (value > static_cast<From>(ToLim::max())) {
-        return ToLim::max();
-    }
-    return static_cast<To>(value);
 }
 
 // Language-neutral scalar numeric conversion used by lane-preserving conversion. Its
