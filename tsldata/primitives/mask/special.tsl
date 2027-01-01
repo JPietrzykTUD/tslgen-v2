@@ -978,9 +978,9 @@ prim<m:=(m,m)> mask_deinterleave_odd(mask_a, mask_b):
             var<const_infer>(lanes, value(vector::runtime_length));
             var<const_infer>(a_vec, call<primitive=to_vector[Vec]>(mask_a));
             var<const_infer>(b_vec, call<primitive=to_vector[Vec]>(mask_b));
-            var<runtime_array>(Base, a_lanes, lanes);
-            var<runtime_array>(Base, b_lanes, lanes);
-            var<runtime_array>(Base, result, lanes);
+            var<register_array>(Base, a_lanes, vector::register);
+            var<register_array>(Base, b_lanes, vector::register);
+            var<register_array>(Base, result, vector::register);
             call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(a_lanes, a_vec);
             call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(b_lanes, b_vec);
             loop<backend>(i, 0, lanes, 1) {

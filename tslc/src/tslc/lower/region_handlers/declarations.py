@@ -50,8 +50,8 @@ class VarLowerer:
             # Both are `(type, name, value)` 3-group forms; `_typed` keys on the variant
             # (`var_typed` / `var_const_typed`), so a const-qualified typed local works too.
             return self._typed(selector.variant, groups, region, context, render)
-        if selector is not None and selector.kind == "runtime_array":
-            return self._runtime_array(groups, region, context, render)
+        if selector is not None and selector.kind == "register_array":
+            return self._register_array(groups, region, context, render)
         if selector is not None and selector.kind == "init_register":
             # A zero-initialized register declaration: `var<init_register>(name)`. The type is
             # the vector's register type (C++ template uses it; the Rust template builds
@@ -153,42 +153,47 @@ class VarLowerer:
             key, type=type_value, name=name, value=value
         )
 
-    def _runtime_array(
+    def _register_array(
         self,
         groups: list[tuple[Segment, ...]],
         region: Region,
         context: LoweringSession,
         render: RenderBody,
     ) -> RenderField:
+        """An uninitialized buffer of one register, seen as an array of its lanes."""
+
         if (
             len(groups) != 3
-            or context.env.backend.templates.template("var_runtime_array") is None
+            or context.env.backend.templates.template("var_register_array") is None
         ):
             context.effects.skip(
                 "TSL-LOWER-UNSUPPORTED-VAR",
-                f"unsupported var<runtime_array> declaration: {region.full_text!r}",
+                f"unsupported var<register_array> declaration: {region.full_text!r}",
                 source=region.source,
             )
             return region.full_text
         context.effects.merge_safety(direct_region_safety(region))
-        resolved_type = _resolve_type_expression(
-            segments_text(groups[0]),
-            context,
-            self._evaluator,
-            fallback=render(groups[0]),
+        element, register = (
+            _resolve_type_expression(
+                segments_text(group),
+                context,
+                self._evaluator,
+                fallback=render(group),
+            )
+            for group in (groups[0], groups[2])
         )
-        if resolved_type is None:
+        if element is None or register is None:
             context.effects.skip(
                 "TSL-LOWER-UNRESOLVED-VAR-TYPE",
-                f"could not resolve var<runtime_array> type in {region.full_text!r}",
+                f"could not resolve var<register_array> type in {region.full_text!r}",
                 source=region.source,
             )
             return region.full_text
-        type_value = resolved_type[1]
-        name = render_text(render(groups[1])).strip()
-        count = render(groups[2])
         return context.env.backend.templates.render_template(
-            "var_runtime_array", type=type_value, name=name, count=count
+            "var_register_array",
+            type=element[1],
+            name=render_text(render(groups[1])).strip(),
+            register=register[1],
         )
 
 

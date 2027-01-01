@@ -221,6 +221,20 @@ never have more than 64 lanes. The object has room for the widest register of
 the architecture. That is one word for most vectors. With 8-bit lanes it is
 32 bytes for `sve` and 1 KiB for `rvv`.
 
+Where that is too much stack, `tsl::with_lane_bits<Vec>` passes the words to a
+function and needs only one register, for example 16 bytes with 128-bit vectors:
+
+```cpp
+const std::size_t active = tsl::with_lane_bits<Vec>(
+    mask, [](const std::uint64_t* words, std::size_t word_count) {
+      std::size_t sum = 0;
+      for (std::size_t i = 0; i < word_count; ++i) sum += my_popcount(words[i]);
+      return sum;
+    });
+```
+
+The words exist only during the call.
+
 A build with a fixed SVE or RVV length needs a processor with exactly that
 vector length. On any other, the program gives wrong results or crashes, and
 nothing warns about it. A C++ program that may meet another processor should
@@ -244,6 +258,26 @@ The exact excluded callable identities and edge scalar types are generated in
 the [support contract](tsl-v1-support.md). QEMU multi-vector-length correctness
 is recorded in the [scalable verification evidence](../supplementary/release/tsl-v1-scalable-verification.md);
 native SVE and RVV attestations remain final-release gates.
+
+## Naming the processor
+
+A few functions have a version that is much faster on certain processors, for
+example `compress_store` on AMD Zen 4. All versions return the same results. TSL
+takes them when the build names the processor, in this order:
+
+1. You name it. In CMake: `-DTSL_PROCESSOR=amd::zen4`. In Rust: set
+   `TSL_PROCESSOR=amd::zen4` in the environment of `cargo build`. Without CMake:
+   `-DTSL_PROCESSOR_AMD_ZEN4`.
+2. The compiler option names it: `-march=znver4`, or `-C target-cpu=znver4` in
+   Rust. With `native` it is the processor of the computer that compiles.
+3. In C++, the profiles `zen4` and `zen5` name it. Profiles of Intel processors,
+   such as `cascadelake`, do not, because AMD processors can run them too.
+
+Otherwise TSL takes the default version. Naming the processor pays off: without a
+name, `compress_store` with AVX-512 took up to 1.5 times as long on two Intel
+processors, and with AVX2 up to 1.3 times as long on AMD Zen 4. Clang does not
+reveal Intel processors, so name those yourself. The known names are
+`amd::zen1` to `amd::zen5`, `intel::cascade_lake`, and `intel::sapphire_rapids`.
 
 ## Implementation state
 

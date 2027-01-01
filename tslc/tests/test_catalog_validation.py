@@ -2293,13 +2293,13 @@ def test_malformed_let_body_region_is_diagnosed() -> None:
     assert "let<type>(Name, type-expression)" in diagnostic.message
 
 
-def test_runtime_array_var_body_region_is_accepted() -> None:
+def test_register_array_var_body_region_is_accepted() -> None:
     diagnostics = _diagnostics(
         _base_source().replace(
             'tsil "complete(data);"',
             (
-                'tsil "var<runtime_array>('
-                'type(base::in), tmp, value(vector::runtime_length)'
+                'tsil "var<register_array>('
+                'type(base::in), tmp, vector::register'
                 '); complete(data);"'
             ),
         )
@@ -2311,10 +2311,10 @@ def test_runtime_array_var_body_region_is_accepted() -> None:
 @pytest.mark.parametrize(
     "body",
     [
-        "var<runtime_array>(type(base::in), tmp); complete(data);",
+        "var<register_array>(type(base::in), tmp); complete(data);",
         (
-            "var<runtime_array>("
-            "type(base::in), tmp[0], value(vector::runtime_length)"
+            "var<register_array>("
+            "type(base::in), tmp[0], vector::register"
             "); complete(data);"
         ),
         "var<unknown>(tmp, data); complete(data);",

@@ -4401,9 +4401,9 @@
     "public_api_baseline": {
       "path": "coverage/tsl-v1-public-api.json",
       "schema_version": 4,
-      "sha256": "dab7e189b95c8b7038365febe679aa5a009e9a2d7d7f8d6466a1d90e33d46f71",
+      "sha256": "cef42292069c8ab760f81c0a47a7b4208c703ebf714a11cfc983e269454e75d9",
       "exact_declaration_counts": {
-        "cpp": 9795,
+        "cpp": 9796,
         "rust": 13311
       }
     }

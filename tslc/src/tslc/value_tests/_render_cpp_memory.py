@@ -18,6 +18,12 @@ from tslc.value_tests.render_cpp_helpers import (
     uint_literal as _uint_literal,
 )
 
+# Both C++ forms of the bits of `mask`, as `check_lane_bits` takes them.
+_LANE_BITS_OF_MASK = (
+    "tsl::lane_bits<Vec>(mask), "
+    "[&](auto check) { return tsl::with_lane_bits<Vec>(mask, check); }"
+)
+
 
 def _memory(case: ValueTestCasePlan) -> ValueTestMemory:
     return case.memory if case.memory is not None else ValueTestMemory()
@@ -173,7 +179,7 @@ def _mask_store(case: ValueTestCasePlan) -> str:
     if _memory(case).storage == "lane_bits":
         lines.append(
             f'  failures += tsl::test::check_lane_bits("{case.case_name}", '
-            f"tsl::lane_bits<Vec>(mask), {_mask_pointer(case, '')}, {case.lanes});"
+            f"{_LANE_BITS_OF_MASK}, {_mask_pointer(case, '')}, {case.lanes});"
         )
     lines.extend(["  return failures;", "}"])
     return "\n".join(lines)
@@ -868,7 +874,7 @@ def _scalable_lane_bits_store(case: ValueTestCasePlan) -> str:
             "  int failures = tsl::test::check_lanes<std::uint8_t>("
             f'"{case.case_name}", actual.data(), expected.data(), expected.size());',
             f'  failures += tsl::test::check_lane_bits("{case.case_name}", '
-            "tsl::lane_bits<Vec>(mask), actual.data() + 1, lanes);",
+            f"{_LANE_BITS_OF_MASK}, actual.data() + 1, lanes);",
             "  return failures;",
             "}",
         ]

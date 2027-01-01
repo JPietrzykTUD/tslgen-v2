@@ -20,6 +20,7 @@ from tslc.catalog._builder_extensions import (
 )
 from tslc.catalog._builder_overloads import _build_overload_registry
 from tslc.catalog._builder_primitives import _build_primitives
+from tslc.catalog._builder_processors import _build_processors
 from tslc.catalog._builder_target_families import _build_target_families
 from tslc.catalog.model import Catalog, Extension, Primitive
 from tslc.diagnostics import Diagnostic
@@ -49,6 +50,7 @@ class CatalogBuilder:
         diagnostics: list[Diagnostic] = []
         overload_axis_fields: list[ParsedTslField] = []
         target_family_fields: list[ParsedTslField] = []
+        processor_fields: list[ParsedTslField] = []
 
         extension_names = frozenset(
             declaration.name
@@ -96,6 +98,11 @@ class CatalogBuilder:
                     and declaration.field.key.text == "overload_axes"
                 ):
                     overload_axis_fields.append(declaration.field)
+                elif (
+                    isinstance(declaration, ParsedFieldDeclaration)
+                    and declaration.field.key.text == "processors"
+                ):
+                    processor_fields.append(declaration.field)
 
         extensions = _resolve_extension_inheritance(extensions, extension_declared_fields)
         overload_registry = _build_overload_registry(overload_axis_fields)
@@ -108,6 +115,7 @@ class CatalogBuilder:
             translations=translations,
             overload_registry=overload_registry,
             target_families=target_families,
+            processors=_build_processors(processor_fields, backend_ids),
         )
         return CatalogBuildResult(catalog=catalog, diagnostics=tuple(diagnostics))
 

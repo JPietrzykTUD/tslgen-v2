@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from tslc.backend.emitted_profile import EmittedProfile
+from tslc.backend.processor_choice import processors_to_test
 from tslc.backend.verification import verify_runner
 from tslc.catalog.machine_profiles import MachineProfile
 from tslc.catalog.target_families import ProfileFamilyCapability
@@ -13,8 +16,14 @@ from tslc.output.verify_model import VerifyProfile
 def rust_verify_profiles(
     profiles: tuple[EmittedProfile, ...],
 ) -> tuple[VerifyProfile, ...]:
+    processors = processors_to_test(profiles, "rust")
     return tuple(
-        rust_verify_profile(emitted_profile.profile, emitted_profile.profile_family)
+        replace(
+            rust_verify_profile(
+                emitted_profile.profile, emitted_profile.profile_family
+            ),
+            processors=processors[emitted_profile.profile.name],
+        )
         for emitted_profile in profiles
     )
 

@@ -23,6 +23,7 @@ from tslc.catalog.validation._schema_extensions import (
 )
 from tslc.catalog.validation._schema_primitives import validate_primitive
 from tslc.catalog.validation._schema_overloads import validate_overload_axes
+from tslc.catalog.validation._schema_processors import validate_processors
 from tslc.catalog.validation._schema_target_families import validate_target_families
 from tslc.syntax.access import child, children, source_span
 from tslc.diagnostics import Diagnostic, RelatedLocation, diagnostic_at
@@ -63,6 +64,7 @@ def validate_parsed_documents(
     ] = {}
     overload_axis_fields: list[ParsedTslField] = []
     target_family_fields: list[ParsedTslField] = []
+    processor_fields: list[ParsedTslField] = []
 
     for document in parsed.documents:
         for declaration in document.declarations:
@@ -98,6 +100,12 @@ def validate_parsed_documents(
             ):
                 overload_axis_fields.append(declaration.field)
                 validate_overload_axes(declaration.field, diagnostics)
+            elif (
+                isinstance(declaration, ParsedFieldDeclaration)
+                and declaration.field.key.text == "processors"
+            ):
+                processor_fields.append(declaration.field)
+                validate_processors(declaration.field, backend_ids, diagnostics)
 
     diagnose_duplicate_fields(
         type_group_fields,
@@ -116,6 +124,12 @@ def validate_parsed_documents(
         diagnostics,
         code="TSL-CATALOG-DUPLICATE-TARGET-FAMILIES",
         label="target_families declaration",
+    )
+    diagnose_duplicate_fields(
+        processor_fields,
+        diagnostics,
+        code="TSL-CATALOG-DUPLICATE-PROCESSORS",
+        label="processors declaration",
     )
 
 

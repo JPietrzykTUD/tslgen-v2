@@ -24,6 +24,7 @@ from tslc.backend.helper_requirements import (
     BackendHelperPlan,
     CPP_HELPER_MANIFEST,
 )
+from tslc.backend.processor_choice import processor_tests
 from tslc.backend.cpp_verification import cpp_verify_profile, cpp_verify_profiles
 from tslc.backend.cpp_validation import validate_cpp_profiles
 from tslc.catalog.model import Catalog
@@ -81,9 +82,17 @@ def cpp_value_test_support() -> ValueTestBackendSupport:
 
 
 def cpp_value_test_artifacts(
-    plan: ValueTestProjectPlan, assets: RenderAssets, media_type: str
+    plan: ValueTestProjectPlan,
+    profiles: tuple[EmittedProfile, ...],
+    assets: RenderAssets,
+    media_type: str,
 ) -> list[Artifact]:
-    return cpp_test_artifacts(plan, assets, media_type=media_type)
+    return cpp_test_artifacts(
+        plan,
+        assets,
+        media_type=media_type,
+        processor_tests=processor_tests(profiles, "cpp"),
+    )
 
 
 def cpp_benchmark_plan(
@@ -128,7 +137,7 @@ def cpp_backend_artifacts(
         *cpp_project_artifacts(
             profiles, assets, media_type, helper_plan, value_tests
         ),
-        *cpp_value_test_artifacts(value_tests, assets, media_type),
+        *cpp_value_test_artifacts(value_tests, profiles, assets, media_type),
         *cpp_benchmark_project_artifacts(
             benchmarks,
             profiles,

@@ -340,6 +340,14 @@
       "family": "tooling_only"
     },
     {
+      "id": "tslc/src/tslc/backend/assets/rust_build.rs|name_processor|panic|3195437fde366c1f|0",
+      "path": "tslc/src/tslc/backend/assets/rust_build.rs",
+      "owner": "name_processor",
+      "kind": "panic",
+      "excerpt": "panic!(\"unknown {PROCESSOR_ENVIRONMENT}={named:?}; known are {names}\")",
+      "family": "tooling_only"
+    },
+    {
       "id": "tslc/src/tslc/backend/assets/rust_build.rs|required|panic|2e5218bfa893ddd2|0",
       "path": "tslc/src/tslc/backend/assets/rust_build.rs",
       "owner": "required",

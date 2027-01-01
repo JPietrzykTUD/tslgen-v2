@@ -15,7 +15,7 @@ This generated maintenance report tracks reviewed evidence for the implemented d
 
 ## Inventory summary
 
-- Exact generated runtime-failure sites: 157
+- Exact generated runtime-failure sites: 158
 - Exact typed public callable identities with at least one `caller_unsafe` implementation: 33
 - Checked source-contract coverage gaps among those identities: 7
 - Applicable source safety-metadata gaps: 138 (26 require caller unsafety)
@@ -25,7 +25,7 @@ Runtime sites by classification:
 - dynamic precondition: 6
 - implementation hazard: 8
 - static well-formedness constraint: 20
-- tooling-only validation: 123
+- tooling-only validation: 124
 
 ## Reviewed semantic families
 
@@ -55,7 +55,7 @@ Runtime sites by classification:
 
 ## Exact generated runtime sites
 
-### `tooling_only` (123)
+### `tooling_only` (124)
 
 It is not part of a generated runtime API contract.
 
@@ -70,16 +70,17 @@ It is not part of a generated runtime API contract.
 - `tslc/src/tslc/backend/assets/cpp_benchmark.cpp.tmpl:44` — owner `render_policy_header` — `throw` — `throw std::runtime_error("policy contains an unknown specialization or candidate: " + decision.stable_id + "/" + decision.selected);`
 - `tslc/src/tslc/backend/assets/rust_benchmark.rs.tmpl:141` — owner `cross_target_build_is_not_native` — `assert` — `assert!(!super::native_build_matches( "x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", ));`
 - `tslc/src/tslc/backend/assets/rust_benchmark_main.rs.tmpl:4` — owner `file_scope` — `panic` — `panic!("TSL_RUST_VARIANT_POLICY_FILE must be unset for benchmark targets");`
-- `tslc/src/tslc/backend/assets/rust_build.rs:210` — owner `command_verbose_version` — `panic` — `panic!("{label} --version --verbose failed while capturing the benchmark tune context");`
-- `tslc/src/tslc/backend/assets/rust_build.rs:213` — owner `command_verbose_version` — `panic` — `panic!("{label} --version --verbose did not produce UTF-8")`
-- `tslc/src/tslc/backend/assets/rust_build.rs:207` — owner `command_verbose_version` — `panic` — `panic!("cannot execute {label} to capture the benchmark tune context: {error}")`
-- `tslc/src/tslc/backend/assets/rust_build.rs:330` — owner `emit` — `panic` — `panic!("benchmark tune-context value {} contains a newline", name);`
-- `tslc/src/tslc/backend/assets/rust_build.rs:252` — owner `force_context_revalidation` — `panic` — `panic!( "cannot inspect reserved Rust context revalidation path {}: {error}", sentinel.display() )`
-- `tslc/src/tslc/backend/assets/rust_build.rs:263` — owner `force_context_revalidation` — `panic` — `panic!("Rust context revalidation path cannot contain line breaks");`
-- `tslc/src/tslc/backend/assets/rust_build.rs:256` — owner `force_context_revalidation` — `panic` — `panic!( "reserved Rust context revalidation path {} must remain absent", sentinel.display() )`
-- `tslc/src/tslc/backend/assets/rust_build.rs:167` — owner `main` — `panic` — `panic!("Rust variant policy validation failed: {error}")`
-- `tslc/src/tslc/backend/assets/rust_build.rs:88` — owner `main` — `panic` — `panic!("Rust authored-default mapping failed: {error}")`
-- `tslc/src/tslc/backend/assets/rust_build.rs:199` — owner `required` — `panic` — `panic!("Cargo did not provide {}", name)`
+- `tslc/src/tslc/backend/assets/rust_build.rs:260` — owner `command_verbose_version` — `panic` — `panic!("{label} --version --verbose failed while capturing the benchmark tune context");`
+- `tslc/src/tslc/backend/assets/rust_build.rs:263` — owner `command_verbose_version` — `panic` — `panic!("{label} --version --verbose did not produce UTF-8")`
+- `tslc/src/tslc/backend/assets/rust_build.rs:257` — owner `command_verbose_version` — `panic` — `panic!("cannot execute {label} to capture the benchmark tune context: {error}")`
+- `tslc/src/tslc/backend/assets/rust_build.rs:380` — owner `emit` — `panic` — `panic!("benchmark tune-context value {} contains a newline", name);`
+- `tslc/src/tslc/backend/assets/rust_build.rs:302` — owner `force_context_revalidation` — `panic` — `panic!( "cannot inspect reserved Rust context revalidation path {}: {error}", sentinel.display() )`
+- `tslc/src/tslc/backend/assets/rust_build.rs:313` — owner `force_context_revalidation` — `panic` — `panic!("Rust context revalidation path cannot contain line breaks");`
+- `tslc/src/tslc/backend/assets/rust_build.rs:306` — owner `force_context_revalidation` — `panic` — `panic!( "reserved Rust context revalidation path {} must remain absent", sentinel.display() )`
+- `tslc/src/tslc/backend/assets/rust_build.rs:172` — owner `main` — `panic` — `panic!("Rust variant policy validation failed: {error}")`
+- `tslc/src/tslc/backend/assets/rust_build.rs:93` — owner `main` — `panic` — `panic!("Rust authored-default mapping failed: {error}")`
+- `tslc/src/tslc/backend/assets/rust_build.rs:201` — owner `name_processor` — `panic` — `panic!("unknown {PROCESSOR_ENVIRONMENT}={named:?}; known are {names}")`
+- `tslc/src/tslc/backend/assets/rust_build.rs:249` — owner `required` — `panic` — `panic!("Cargo did not provide {}", name)`
 - `tslc/src/tslc/backend/assets/rust_dispatch_external_test.rs.tmpl:43` — owner `explicit_and_convenience_dispatch_match` — `assert_eq` — `assert_eq!(convenient, explicit);`
 - `tslc/src/tslc/backend/assets/rust_dispatch_external_test.rs.tmpl:42` — owner `explicit_and_convenience_dispatch_match` — `assert_eq` — `assert_eq!(explicit, [9_i32; 8]);`
 - `tslc/src/tslc/backend/assets/rust_dispatch_external_test.rs.tmpl:38` — owner `explicit_and_convenience_dispatch_match` — `unwrap` — `.unwrap();`
@@ -119,10 +120,10 @@ It is not part of a generated runtime API contract.
 - `tslc/src/tslc/backend/rust_documentation_api.py:200` — owner `documentation_overloaded_checked_wrapper` — `unimplemented` — `" unimplemented!()\n"`
 - `tslc/src/tslc/backend/rust_documentation_api.py:155` — owner `documentation_overloaded_wrapper` — `unimplemented` — `" unimplemented!()\n"`
 - `tslc/src/tslc/backend/rust_documentation_api.py:61` — owner `documentation_wrapper` — `unimplemented` — `" unimplemented!()\n"`
-- `tslc/src/tslc/benchmark/render_cpp.py:229` — owner `_render_policy_read` — `throw` — `throw std::runtime_error("policy has an unterminated decision for " + std::string({stable_id}));`
-- `tslc/src/tslc/benchmark/render_cpp.py:233` — owner `_render_policy_read` — `throw` — `throw std::runtime_error("policy selects an unavailable candidate for " + std::string({stable_id}));`
-- `tslc/src/tslc/benchmark/render_cpp.py:226` — owner `_render_policy_read` — `throw` — `throw std::runtime_error("policy repeats a decision for " + std::string({stable_id}));`
-- `tslc/src/tslc/benchmark/render_cpp.py:224` — owner `_render_policy_read` — `throw` — `throw std::runtime_error("policy has no decision for " + std::string({stable_id}));`
+- `tslc/src/tslc/benchmark/render_cpp.py:236` — owner `_render_policy_read` — `throw` — `throw std::runtime_error("policy has an unterminated decision for " + std::string({stable_id}));`
+- `tslc/src/tslc/benchmark/render_cpp.py:240` — owner `_render_policy_read` — `throw` — `throw std::runtime_error("policy selects an unavailable candidate for " + std::string({stable_id}));`
+- `tslc/src/tslc/benchmark/render_cpp.py:233` — owner `_render_policy_read` — `throw` — `throw std::runtime_error("policy repeats a decision for " + std::string({stable_id}));`
+- `tslc/src/tslc/benchmark/render_cpp.py:231` — owner `_render_policy_read` — `throw` — `throw std::runtime_error("policy has no decision for " + std::string({stable_id}));`
 - `tslc/src/tslc/benchmark/render_cpp_scenarios.py:484` — owner `_render_measure_dispatch` — `throw` — `default: throw std::runtime_error("invalid candidate index");`
 - `tslc/src/tslc/render/rust_dispatch.py:578` — owner `_unit_tests` — `assert_eq` — `" assert_eq!(ENTRY_CALLS.load(Ordering::SeqCst), 2);",`
 - `tslc/src/tslc/render/rust_dispatch.py:598` — owner `_unit_tests` — `assert_eq` — `" assert_eq!(HARDWARE_ENTRY_CALLS.load(Ordering::SeqCst), 0);",`
@@ -335,32 +336,32 @@ The existing typed metadata audit finds additional direct body/signature facts w
 
 The 26 caller-visible gaps are:
 
-- `tsldata/primitives/load_store/pack_expand.tsl:796` — load_convert_up avx512/si8/ToBase/si16
-- `tsldata/primitives/load_store/pack_expand.tsl:809` — load_convert_up avx512/si8/ToBase/si32
-- `tsldata/primitives/load_store/pack_expand.tsl:821` — load_convert_up avx512/si8/ToBase/si64
-- `tsldata/primitives/load_store/pack_expand.tsl:841` — load_convert_up avx512/ui8/ToBase/ui16
-- `tsldata/primitives/load_store/pack_expand.tsl:854` — load_convert_up avx512/ui8/ToBase/ui32
-- `tsldata/primitives/load_store/pack_expand.tsl:866` — load_convert_up avx512/ui8/ToBase/ui64
-- `tsldata/primitives/load_store/pack_expand.tsl:886` — load_convert_up avx512/si16/ToBase/si32
-- `tsldata/primitives/load_store/pack_expand.tsl:898` — load_convert_up avx512/si16/ToBase/si64
-- `tsldata/primitives/load_store/pack_expand.tsl:913` — load_convert_up avx512/ui16/ToBase/ui32
-- `tsldata/primitives/load_store/pack_expand.tsl:925` — load_convert_up avx512/ui16/ToBase/ui64
-- `tsldata/primitives/load_store/pack_expand.tsl:940` — load_convert_up avx512/si32/ToBase/si64
-- `tsldata/primitives/load_store/pack_expand.tsl:955` — load_convert_up avx512/ui32/ToBase/ui64
-- `tsldata/primitives/load_store/pack_expand.tsl:970` — load_convert_up avx512/f32/ToBase/f64
-- `tsldata/primitives/load_store/pack_expand.tsl:1034` — load_convert_up [avx2, avx2_vl]/si8/ToBase/si16
-- `tsldata/primitives/load_store/pack_expand.tsl:1067` — load_convert_up [avx2, avx2_vl]/ui8/ToBase/ui16
-- `tsldata/primitives/load_store/pack_expand.tsl:1100` — load_convert_up [avx2, avx2_vl]/si16/ToBase/si32
-- `tsldata/primitives/load_store/pack_expand.tsl:1133` — load_convert_up [avx2, avx2_vl]/ui16/ToBase/ui32
-- `tsldata/primitives/load_store/pack_expand.tsl:1166` — load_convert_up [avx2, avx2_vl]/si32/ToBase/si64
-- `tsldata/primitives/load_store/pack_expand.tsl:1183` — load_convert_up [avx2, avx2_vl]/ui32/ToBase/ui64
-- `tsldata/primitives/load_store/pack_expand.tsl:1200` — load_convert_up [avx2, avx2_vl]/f32/ToBase/f64
+- `tsldata/primitives/load_store/pack_expand.tsl:865` — load_convert_up avx512/si8/ToBase/si16
+- `tsldata/primitives/load_store/pack_expand.tsl:878` — load_convert_up avx512/si8/ToBase/si32
+- `tsldata/primitives/load_store/pack_expand.tsl:890` — load_convert_up avx512/si8/ToBase/si64
+- `tsldata/primitives/load_store/pack_expand.tsl:910` — load_convert_up avx512/ui8/ToBase/ui16
+- `tsldata/primitives/load_store/pack_expand.tsl:923` — load_convert_up avx512/ui8/ToBase/ui32
+- `tsldata/primitives/load_store/pack_expand.tsl:935` — load_convert_up avx512/ui8/ToBase/ui64
+- `tsldata/primitives/load_store/pack_expand.tsl:955` — load_convert_up avx512/si16/ToBase/si32
+- `tsldata/primitives/load_store/pack_expand.tsl:967` — load_convert_up avx512/si16/ToBase/si64
+- `tsldata/primitives/load_store/pack_expand.tsl:982` — load_convert_up avx512/ui16/ToBase/ui32
+- `tsldata/primitives/load_store/pack_expand.tsl:994` — load_convert_up avx512/ui16/ToBase/ui64
+- `tsldata/primitives/load_store/pack_expand.tsl:1009` — load_convert_up avx512/si32/ToBase/si64
+- `tsldata/primitives/load_store/pack_expand.tsl:1024` — load_convert_up avx512/ui32/ToBase/ui64
+- `tsldata/primitives/load_store/pack_expand.tsl:1039` — load_convert_up avx512/f32/ToBase/f64
+- `tsldata/primitives/load_store/pack_expand.tsl:1103` — load_convert_up [avx2, avx2_vl]/si8/ToBase/si16
+- `tsldata/primitives/load_store/pack_expand.tsl:1136` — load_convert_up [avx2, avx2_vl]/ui8/ToBase/ui16
+- `tsldata/primitives/load_store/pack_expand.tsl:1169` — load_convert_up [avx2, avx2_vl]/si16/ToBase/si32
+- `tsldata/primitives/load_store/pack_expand.tsl:1202` — load_convert_up [avx2, avx2_vl]/ui16/ToBase/ui32
+- `tsldata/primitives/load_store/pack_expand.tsl:1235` — load_convert_up [avx2, avx2_vl]/si32/ToBase/si64
+- `tsldata/primitives/load_store/pack_expand.tsl:1252` — load_convert_up [avx2, avx2_vl]/ui32/ToBase/ui64
+- `tsldata/primitives/load_store/pack_expand.tsl:1269` — load_convert_up [avx2, avx2_vl]/f32/ToBase/f64
 - `tsldata/primitives/load_store/rnd_access.tsl:441` — gather sve/arith
-- `tsldata/primitives/load_store/rnd_access.tsl:831` — gather_narrow_partial sve/[bword, dword]
-- `tsldata/primitives/load_store/rnd_access.tsl:1056` — gather_narrow sve/[bword, dword]
-- `tsldata/primitives/load_store/rnd_access.tsl:1475` — gather sve/arith
-- `tsldata/primitives/load_store/rnd_access.tsl:1913` — scatter sve/arith
-- `tsldata/primitives/load_store/rnd_access.tsl:2454` — scatter sve/arith
+- `tsldata/primitives/load_store/rnd_access.tsl:829` — gather_narrow_partial sve/[bword, dword]
+- `tsldata/primitives/load_store/rnd_access.tsl:1054` — gather_narrow sve/[bword, dword]
+- `tsldata/primitives/load_store/rnd_access.tsl:1473` — gather sve/arith
+- `tsldata/primitives/load_store/rnd_access.tsl:1909` — scatter sve/arith
+- `tsldata/primitives/load_store/rnd_access.tsl:2447` — scatter sve/arith
 
 ## Reviewed declaration-shape examples
 

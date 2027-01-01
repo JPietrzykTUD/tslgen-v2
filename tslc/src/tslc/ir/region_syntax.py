@@ -18,7 +18,7 @@ from tslc.ir.text import skip_string, split_selector_terms, split_top_level
 _CALL_NAME = re.compile(r"(@?[A-Za-z_][A-Za-z0-9_]*)")
 CAST_TYPE_KINDS = frozenset({"value", "ptr", "const_ptr"})
 
-VarSelectorKind = Literal["inferred", "typed", "init_register", "runtime_array"]
+VarSelectorKind = Literal["inferred", "typed", "init_register", "register_array"]
 MaskSelectorKind = Literal[
     "lane_true",
     "lane_false",
@@ -424,8 +424,8 @@ def parse_var_selector(selector_text: str, arity: int) -> VarSelector | None:
         return VarSelector(variant, "typed")
     if variant in {"init_register", "const_init_register"} and arity == 1:
         return VarSelector(variant, "init_register")
-    if variant == "runtime_array" and arity == 3:
-        return VarSelector(variant, "runtime_array")
+    if variant == "register_array" and arity == 3:
+        return VarSelector(variant, "register_array")
     return None
 
 

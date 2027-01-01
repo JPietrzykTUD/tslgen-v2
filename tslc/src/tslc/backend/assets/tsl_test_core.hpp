@@ -219,10 +219,10 @@ inline int check_mask_match(const char *name, A hw, B reference, std::size_t n) 
     return failures;
 }
 
-// Compare a `tsl::lane_bits` with the bytes that `store_lane_bits` wrote for the same mask.
-template <class Bits>
-inline int check_lane_bits(const char *name, const Bits &bits, const std::uint8_t *stored,
-                           std::size_t n) {
+// Compare `tsl::lane_bits` and `tsl::with_lane_bits` with the bytes that `store_lane_bits` wrote.
+template <class Bits, class WithLaneBits>
+inline int check_lane_bits(const char *name, const Bits &bits, WithLaneBits with_lane_bits,
+                           const std::uint8_t *stored, std::size_t n) {
     int failures = 0;
     std::size_t active = 0;
     for (std::size_t i = 0; i < n; ++i) {
@@ -239,6 +239,16 @@ inline int check_lane_bits(const char *name, const Bits &bits, const std::uint8_
                      bits.count(), active);
         ++failures;
     }
+    failures += with_lane_bits([&](const std::uint64_t *words, std::size_t count) {
+        int different = count == bits.word_count() ? 0 : 1;
+        for (std::size_t i = 0; i < count; ++i) {
+            different += words[i] == bits.word(i) ? 0 : 1;
+        }
+        if (different != 0) {
+            std::fprintf(stderr, "FAIL %s: with_lane_bits differs from lane_bits\n", name);
+        }
+        return different;
+    });
     return failures;
 }
 

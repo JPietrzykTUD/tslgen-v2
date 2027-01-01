@@ -40,6 +40,7 @@ from tslc.backend.rust_package import (
 from tslc.backend.rust_policy_selection import (
     RustPolicySelectionPlan,
 )
+from tslc.backend.rust_processor import rust_processor_table
 from tslc.backend.rust_public_api import (
     rust_fallback_profile_reexport_declaration,
     rust_public_api_manifest,
@@ -133,6 +134,9 @@ def _rust_artifacts(
                 benchmark_codegen_contract=RUST_BENCHMARK_CODEGEN_CONTRACT.identity,
                 policy_modules=_rust_build_policy_modules(policy_profiles),
                 policy_profiles=_rust_build_policy_profiles(policy_profiles),
+                processors=rust_processor_table(
+                    profiles[0].processors if profiles else ()
+                ),
             ),
             media_type=media_type,
         ),

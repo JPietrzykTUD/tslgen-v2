@@ -51,21 +51,19 @@ struct lane_bitmask_int {
 namespace detail::helpers {
 
 // Population count of an integer mask: the number of set bits, an unsigned count (not the
-// input type). Used by `mask_population_count` after `to_integral`. The compact loop keeps the
-// runtime support portable to every C++17 compiler without compiler-specific builtins.
+// input type). Used by `mask_population_count` after `to_integral`. Compilers know this formula and
+// use the instruction of the processor. For a loop, some of them add a jump for zero.
 template <class T>
 inline std::uint32_t popcount(T v) {
     // Reinterpret through the same-width *unsigned* type before widening: a signed lane (e.g.
     // int8_t -1) must count its own 8 bits, not the 64 bits of a sign-extended widening — which
     // would also disagree with Rust's `count_ones`. (Rust counts the two's-complement bits.)
     using U = std::make_unsigned_t<T>;
-    U bits = static_cast<U>(v);
-    std::uint32_t count = 0;
-    while (bits != 0) {
-        bits = static_cast<U>(bits & static_cast<U>(bits - U{1}));
-        ++count;
-    }
-    return count;
+    std::uint64_t bits = static_cast<U>(v);
+    bits = bits - ((bits >> 1) & 0x5555555555555555u);
+    bits = (bits & 0x3333333333333333u) + ((bits >> 2) & 0x3333333333333333u);
+    bits = (bits + (bits >> 4)) & 0x0F0F0F0F0F0F0F0Fu;
+    return static_cast<std::uint32_t>((bits * 0x0101010101010101u) >> 56);
 }
 #if defined(AC_VERSION)
 template <int W, bool S>
@@ -158,9 +156,7 @@ inline std::uint64_t compress_lane_indices(std::uint64_t imask) {
 inline constexpr std::uint64_t imask_low_bits(std::size_t count) {
     return count >= 64
         ? std::numeric_limits<std::uint64_t>::max()
-        : count == 0
-            ? std::uint64_t{0}
-            : (std::uint64_t{1} << count) - std::uint64_t{1};
+        : (std::uint64_t{1} << count) - std::uint64_t{1};
 }
 
 // Replace a source-mask window in a target mask. Lane counts, rather than the

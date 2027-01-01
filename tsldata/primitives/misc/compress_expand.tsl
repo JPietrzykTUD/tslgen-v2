@@ -516,9 +516,9 @@ prim<v:=(m,v)>[mask=zero, op=pack] compress(mask, data):
           tsil """
             let<type>(Base, base::in);
             var<const_infer>(lanes, value(vector::runtime_length));
-            var<runtime_array>(Base, values, lanes);
-            var<runtime_array>(Base, active_values, lanes);
-            var<runtime_array>(Base, result, lanes);
+            var<register_array>(Base, values, vector::register);
+            var<register_array>(Base, active_values, vector::register);
+            var<register_array>(Base, result, vector::register);
             call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(values, data);
             var<const_infer>(active, call<primitive=select[Vec]>(
               mask,
@@ -869,10 +869,10 @@ prim<v:=(m,v,v)>[mask=pass_through, op=expand] expand(mask, to_keep, to_expand):
           tsil """
             let<type>(Base, base::in);
             var<const_infer>(lanes, value(vector::runtime_length));
-            var<runtime_array>(Base, keep_values, lanes);
-            var<runtime_array>(Base, expand_values, lanes);
-            var<runtime_array>(Base, active_values, lanes);
-            var<runtime_array>(Base, result, lanes);
+            var<register_array>(Base, keep_values, vector::register);
+            var<register_array>(Base, expand_values, vector::register);
+            var<register_array>(Base, active_values, vector::register);
+            var<register_array>(Base, result, vector::register);
             call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(keep_values, to_keep);
             call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(expand_values, to_expand);
             var<const_infer>(active, call<primitive=select[Vec]>(

@@ -11,7 +11,7 @@ from tslc.backend.cpp_profile_model import (
     CppProjectRenderModel,
 )
 from tslc.compiler_assets import RenderAssets
-from tslc.render._common import slug
+from tslc.render._common import processor_file_stem, slug
 from tslc.value_tests.identity import compile_failure_target_name
 from tslc.value_tests.model import ValueTestProjectPlan
 
@@ -54,6 +54,10 @@ def _cpp_cmakelists(
         profile_targets=_cpp_profile_targets(
             model.profiles, model.compiler_capability_definitions
         ),
+        processor_choices=_cmake_list(
+            tuple(processor.name for processor in model.processors)
+        ),
+        processor_test_targets=_cpp_processor_test_targets(model.profiles),
         overlay_test_targets=_cpp_overlay_test_targets(
             model.profiles, model.value_test_compile_options
         ),
@@ -181,6 +185,39 @@ def _cpp_profile_targets(
                 )
             )
     return "\n\n".join(blocks)
+
+
+def _cpp_processor_test_targets(profiles: tuple[CppProfileRenderModel, ...]) -> str:
+    """Test the versions tailored for a processor as if the build named it."""
+
+    lines = [
+        f"  set(_TSL_TESTED_PROCESSORS_{slug(profile.profile_name)} "
+        + " ".join(processor_file_stem(name) for name in profile.tested_processors)
+        + ")"
+        for profile in profiles
+        if profile.tested_processors
+    ]
+    if not lines:
+        return ""
+    return "\n".join(
+        (
+            "if(TSL_BUILD_TESTS)",
+            *lines,
+            "  foreach(_TSL_NAMED IN LISTS _TSL_TESTED_PROCESSORS_${TSL_SELECTED_PROFILE})",
+            "    set(_TSL_TARGET tsl_values_${_TSL_NAMED})",
+            "    add_executable(${_TSL_TARGET} tests/values_${TSL_SELECTED_PROFILE}_${_TSL_NAMED}.cpp)",
+            "    target_link_libraries(${_TSL_TARGET} PRIVATE tsl_generated)",
+            "    target_compile_options(${_TSL_TARGET} PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang,IntelLLVM>:-fwrapv>)",
+            "    add_dependencies(tsl_values ${_TSL_TARGET})",
+            "    if(TSL_TEST_LAUNCHER)",
+            "      add_test(NAME values_${_TSL_NAMED} COMMAND ${TSL_TEST_LAUNCHER} $<TARGET_FILE:${_TSL_TARGET}>)",
+            "    else()",
+            "      add_test(NAME values_${_TSL_NAMED} COMMAND ${_TSL_TARGET})",
+            "    endif()",
+            "  endforeach()",
+            "endif()",
+        )
+    )
 
 
 def _cpp_overlay_test_targets(

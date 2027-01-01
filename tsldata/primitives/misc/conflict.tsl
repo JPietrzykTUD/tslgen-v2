@@ -411,8 +411,8 @@ prim<v:=v> conflict(data):
             let<type>(Base, base::in);
             let<type>(ConflictT, scalar::size);
             var<const_infer>(lanes, value(vector::runtime_length));
-            var<runtime_array>(Base, values, lanes);
-            var<runtime_array>(Base, result, lanes);
+            var<register_array>(Base, values, vector::register);
+            var<register_array>(Base, result, vector::register);
             call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(values, data);
             loop<backend>(idx, 0, lanes, 1) {
               result[idx] = cast<static>(Base, 0);

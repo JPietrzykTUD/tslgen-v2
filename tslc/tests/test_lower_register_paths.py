@@ -1350,15 +1350,15 @@ def test_clang_generic_index_memory_ops_delegate_to_fixed_native_leaf(
 
 @pytest.mark.parametrize("backend", ("cpp", "rust"))
 @pytest.mark.parametrize(
-    ("type_tag", "packs_in_register"),
-    [("ui8", True), ("si16", True), ("si32", False), ("f64", False)],
+    ("type_tag", "packs_into_memory_on_intel"),
+    [("ui8", False), ("si16", False), ("si32", True), ("f64", True)],
 )
-def test_avx512_compress_store_packs_narrow_lanes_in_the_register(
+def test_avx512_compress_store_packs_in_the_register(
     catalog: Catalog,
     machine_profiles,
     backend: str,
     type_tag: str,
-    packs_in_register: bool,
+    packs_into_memory_on_intel: bool,
 ) -> None:
     slots = [
         selected
@@ -1375,5 +1375,17 @@ def test_avx512_compress_store_packs_narrow_lanes_in_the_register(
         result = Lowerer().lower(slot, catalog, create_backend_dialect(catalog, backend))
         assert result.specialization is not None, slot.extension.name
         body = result.specialization.body_text
-        assert ("store_mask" in body) is packs_in_register
-        assert ("mask_compressstoreu" in body) is not packs_in_register
+        assert "store_mask" in body
+        assert "mask_compressstoreu" not in body
+        into_memory = [
+            variant
+            for branch in result.specialization.compiler_branches
+            for variant in branch.variant_bodies
+            if "mask_compressstoreu" in variant.body_text
+        ]
+        assert len(into_memory) == packs_into_memory_on_intel
+        for variant in into_memory:
+            assert variant.tailored_for == (
+                "intel::cascade_lake",
+                "intel::sapphire_rapids",
+            )

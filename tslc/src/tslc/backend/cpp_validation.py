@@ -23,10 +23,11 @@ from tslc.diagnostics import Diagnostic, diagnostic_at
 
 if TYPE_CHECKING:
     from tslc.backend.emitted_profile import EmittedProfile
+from tslc.backend.processor_choice import validate_tailored_shapes
 
 
 def validate_cpp_profiles(profiles: tuple[EmittedProfile, ...]) -> tuple[Diagnostic, ...]:
-    diagnostics: list[Diagnostic] = []
+    diagnostics: list[Diagnostic] = list(validate_tailored_shapes(profiles, "cpp"))
     for profile in profiles:
         primitive_specializations = profile.specializations("cpp")
         emitted_names = frozenset(primitive_specializations)

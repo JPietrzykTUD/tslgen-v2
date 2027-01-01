@@ -23,6 +23,11 @@ from tslc.backend.cpp_profile_model import (
     CppProjectRenderModel,
     CppSmokeInstantiation,
 )
+from tslc.backend.cpp_processor import (
+    CPP_PROCESSOR_HEADER,
+    cpp_processor_condition,
+    cpp_processor_detection,
+)
 from tslc.backend.cpp_public_api import cpp_public_api_manifest
 from tslc.backend.cpp_static_public_declarations import (
     CPP_LANE_BITS_HEADER,
@@ -79,6 +84,19 @@ def cpp_artifacts(
             media_type=media_type,
         )
         for group in model.system_header_groups
+    ] + [
+        text(
+            f"cpp/include/{CPP_PROCESSOR_HEADER}",
+            assets.fill(
+                CPP_PROCESSOR_HEADER,
+                any_named=cpp_processor_condition(
+                    tuple(processor.name for processor in model.processors)
+                ),
+                detection=cpp_processor_detection(model.processors),
+            ),
+            media_type=media_type,
+        )
+        for _ in model.processors[:1]
     ] + [
         text(
             "cpp/include/tsl_primitives.hpp",

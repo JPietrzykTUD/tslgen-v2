@@ -1311,9 +1311,12 @@ def test_indexed_load_variant_gets_hot_l1_throughput_scenario(
     indexed_load_benchmark_result,
 ) -> None:
     result = indexed_load_benchmark_result
-    entries = result.rendered.benchmarks.coverage
+    entries = [
+        entry
+        for entry in result.rendered.benchmarks.coverage
+        if entry.status == "emitted"
+    ]
     assert len(entries) == 1
-    assert entries[0].status == "emitted"
     assert entries[0].primitive_name == "gather_narrow_partial"
     profile = result.rendered.benchmarks.profile("cpp", "skylake")
     assert profile is not None

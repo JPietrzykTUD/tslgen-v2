@@ -172,6 +172,7 @@ class ImplementationBodyLowerer:
                     ),
                     implementation_state=rendered_variant.implementation_state,
                     safety=variant_safety,
+                    tailored_for=variant.tailored_for,
                 )
             )
 

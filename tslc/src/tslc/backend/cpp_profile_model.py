@@ -10,7 +10,7 @@ resulting frozen values and only formats them.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 
 from tslc.backend.signature_types import CPP_SIGNATURE_TYPES
@@ -53,10 +53,13 @@ from tslc.backend.cpp_profile import (
     cpp_extension_availability_condition,
     cpp_system_header_name,
 )
+from tslc.backend.cpp_processor import CPP_PROCESSOR_HEADER
 from tslc.backend.emitted_profile import EmittedProfile, used_extensions
 from tslc.backend.helper_requirements import BackendHelperPlan
+from tslc.backend.processor_choice import processors_to_test
 from tslc.backend.target_capability import is_width_indexed_register_extension
 from tslc.catalog.model import Extension
+from tslc.catalog.processors import Processor
 from tslc.catalog.scalar_types import (
     scalar_byte_width_or_default,
     scalar_type_info,
@@ -185,6 +188,8 @@ class CppProfileRenderModel:
     profile_family: str
     headers: tuple[CppProfileHeader, ...]
     compile_options: tuple[CppCompilerOption, ...]
+    # Processors that additional test programs name.
+    tested_processors: tuple[str, ...] = ()
 
     @property
     def base_header(self) -> CppProfileHeader:
@@ -219,6 +224,7 @@ class CppProjectRenderModel:
     profile_detection: CppProfileDetectionPlan
     consumer_kind: CppConsumerKind
     system_header_groups: tuple[CppSystemHeaderGroup, ...]
+    processors: tuple[Processor, ...] = ()
 
 
 def cpp_project_render_model(
@@ -228,6 +234,7 @@ def cpp_project_render_model(
     """Decide every C++ profile-content fact from emitted backend profiles."""
 
     capability_ids = used_cpp_compiler_capability_ids(profiles)
+    tested_processors = processors_to_test(profiles, "cpp")
     tag_names = sorted(
         {
             primitive
@@ -236,7 +243,13 @@ def cpp_project_render_model(
         }
     )
     return CppProjectRenderModel(
-        profiles=tuple(_cpp_profile_model(profile) for profile in profiles),
+        profiles=tuple(
+            replace(
+                _cpp_profile_model(profile),
+                tested_processors=tested_processors[profile.profile.name],
+            )
+            for profile in profiles
+        ),
         primitive_tag_declarations="\n".join(
             f"struct {name} {{}};" for name in tag_names
         ),
@@ -267,6 +280,7 @@ def cpp_project_render_model(
         ),
         consumer_kind=_cpp_consumer_kind(profiles),
         system_header_groups=_cpp_system_header_groups(profiles),
+        processors=profiles[0].processors if profiles else (),
     )
 
 
@@ -384,7 +398,10 @@ def _cpp_base_header(
         header_group=None,
         compiler_ids=(),
         enable_macro=None,
-        includes=_cpp_includes(emitted_exts, emitted_profile.extensions),
+        includes=(
+            (f'#include "{CPP_PROCESSOR_HEADER}"\n' if emitted_profile.processors else "")
+            + _cpp_includes(emitted_exts, emitted_profile.extensions)
+        ),
         registrations=registrations,
         # The base header declares selectors/wrappers over EVERY specialization
         # of a base-declared primitive so overlay definitions bind to them.

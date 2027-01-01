@@ -147,6 +147,12 @@ def test_empty_file_and_primitive_header_complete_declarations_and_shapes(
             {"target_arch", "target", "linker", "detection"},
             {"feature_flags", "profile_families"},
         ),
+        (
+            "processors:\n  amd:\n    zen4:\n      cpp:\n        defined_by []\n",
+            "processors:\n  amd:\n    zen4:\n      cpp:\n        defined_by []\n      ",
+            {"description", "profiles", "rust"},
+            {"cpp", "defined_by"},
+        ),
     ),
 )
 def test_parsed_mapping_context_proposes_only_valid_missing_fields(
@@ -160,6 +166,27 @@ def test_parsed_mapping_context_proposes_only_valid_missing_fields(
 
     assert included <= labels
     assert labels.isdisjoint(excluded)
+
+
+def test_tailored_for_completes_processor_names(catalog: Catalog) -> None:
+    baseline = (
+        "prim<v:=v> probe(value):\n"
+        "  impls:\n"
+        "    avx2:\n"
+        "      arith:\n"
+        "        implementation:\n"
+        '          tsil "complete(value);"\n'
+        "        variants:\n"
+        "          other:\n"
+        '            reason "measured"\n'
+        '            tsil "complete(value);"\n'
+        "            tailored_for [amd::zen4]\n"
+    )
+
+    labels = _labels(catalog, baseline, baseline.replace("amd::zen4]", "a", 1))
+
+    assert "amd::zen4" in labels
+    assert "avx512f" not in labels
 
 
 def test_requires_and_datatype_lists_use_distinct_vocabularies(

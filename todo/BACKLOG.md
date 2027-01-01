@@ -5,25 +5,12 @@ dropped. Last review: 29 December 2026.
 
 The order was agreed on 29 December 2026. The rule behind it: what changes users' code comes before 1.0.0.
 
-## Waits for a machine
-
-| Item | Machine |
-| --- | --- |
-| [Measure `compress_store`](zen4-measurement.md) | AMD Zen 4, better also Zen 5 |
-
-## rc.4
-
-| Item | Note |
-| --- | --- |
-| [Tests on real ARM hardware](native-hardware-runs.md) with SVE | The CI job is written. Watch its first run on GitHub, because nobody has checked yet that the processor there has SVE with 128 bits |
-
 ## rc.5
 
 | Item | Note |
 | --- | --- |
-| [Versions for named processors](processor-specific-versions.md), such as Zen 2 and Intel | First use: `compress_store` on AMD. Start with Zen 1, which is measured, and add Zen 2 to Zen 4 after the Zen 4 measurement |
-| [Stack buffers and fuzzing](stack-buffers-and-fuzzing.md) for SVE, RISC-V and Rust | A buffer is as big as one register, so small devices are fine too. Fuzzing the variable-length builds and Rust may still find wrong results |
-| `tsl::with_lane_bits` for masks on small devices | Hands the words of a mask to a function, from a stack buffer of one register. `tsl::lane_bits` needs up to 1 KiB on RISC-V, because a C++ type has a fixed size. Part of the stack buffers above. Decided on 31 December 2026: `to_integral` stays a number and does not exist for variable lengths, and `lane_bits` stays as it is |
+| Rest of the [versions for named processors](processor-specific-versions.md) | Built and measured. Open: tell the user which processor a build took, and a faster `compress_store` for AVX2 on Zen 4 |
+| [Fuzzing](stack-buffers-and-fuzzing.md) for variable-length SVE and RISC-V, and for Rust | It may still find wrong results. The stack buffers of the same plan are done |
 
 ## 1.0.0
 

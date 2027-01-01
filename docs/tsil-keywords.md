@@ -184,7 +184,7 @@ Shared helper IDs:
 
 ```text
 arith_add  arith_mul  arith_rem  popcount  clz  ctz  compress_lane_indices
-store_prefix  load_unaligned  store_unaligned
+store_prefix  store_prefix_halves  load_unaligned  store_unaligned
 ```
 
 C++ also supports `clz_recursive` with selector template arguments.
@@ -262,7 +262,7 @@ var<infer>(name, value)
 var<const_infer>(name, value)
 var<typed>(type, name, value)
 var<const_typed>(type, name, value)
-var<runtime_array>(element_type, name, count)
+var<register_array>(element_type, name, register_type)
 var<init_register>(name)
 var<const_init_register>(name)
 ```
@@ -273,9 +273,9 @@ var<const_init_register>(name)
 
 `init_register` creates a zero-initialized vector register.
 
-`runtime_array` creates pointer-like scratch storage.
+`register_array` reserves one register of `register_type` on the stack and names a pointer to its first element. Its lanes hold any value until they are written. `register_type` is `vector::register` or `register::generic(OtherVec)`.
 
-`runtime_array` is currently C++-only.
+`register_array` is currently C++-only.
 
 Typed `value(uninit::array)` and `value(uninit::scalar)` use backend storage templates.
 

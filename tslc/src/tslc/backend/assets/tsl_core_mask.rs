@@ -172,8 +172,6 @@ pub fn compress_lane_indices(imask: u64) -> u64 {
 pub fn imask_low_bits(count: usize) -> u64 {
     if count >= 64 {
         u64::MAX
-    } else if count == 0 {
-        0
     } else {
         (1u64 << count) - 1u64
     }

@@ -574023,6 +574023,66 @@
           "checked_of": null,
           "error_form": null,
           "classification_scope": "descendants"
+        },
+        {
+          "identity": "tsl::with_lane_bits",
+          "name": "with_lane_bits",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "tsl_lane_bits.hpp"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "lane-bits-call",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            },
+            {
+              "name": "Function",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::mask_type",
+              "role": "mask",
+              "declaration": null
+            },
+            {
+              "name": "function",
+              "type": "Function&&",
+              "role": "function",
+              "declaration": null
+            }
+          ],
+          "result_type": "auto",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
         }
       ]
     },

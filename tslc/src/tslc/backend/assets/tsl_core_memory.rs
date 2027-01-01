@@ -155,6 +155,64 @@ pub unsafe fn store_prefix<T: Copy, const N: usize>(
     }
 }
 
+/// For each count of lanes, all bits set if a block of 1, 2, or 4 lanes fits into it.
+/// `store_prefix_halves` chooses its targets with this table. Compilers turn a comparison with the
+/// count into a jump, which is slow if the count is hard to predict.
+static BLOCK_FITS: [[usize; 4]; 9] = [
+    [0, 0, 0, 0],
+    [usize::MAX, 0, 0, 0],
+    [usize::MAX, usize::MAX, 0, 0],
+    [usize::MAX, usize::MAX, 0, 0],
+    [usize::MAX, usize::MAX, usize::MAX, 0],
+    [usize::MAX, usize::MAX, usize::MAX, 0],
+    [usize::MAX, usize::MAX, usize::MAX, 0],
+    [usize::MAX, usize::MAX, usize::MAX, 0],
+    [usize::MAX, usize::MAX, usize::MAX, 0],
+];
+
+/// Store `LANES` lanes at the address `out` if all bits of `due` are set, and at `scratch` if none.
+#[inline(always)]
+unsafe fn store_if<T: Copy, const LANES: usize>(
+    due: usize,
+    out: usize,
+    scratch: usize,
+    lanes: *const T,
+) {
+    let target = core::ptr::with_exposed_provenance_mut::<T>(scratch ^ ((out ^ scratch) & due));
+    core::ptr::copy_nonoverlapping(lanes, target, LANES);
+}
+
+/// Store the first `count` lanes of a register that comes as two halves, and touch no memory
+/// beyond them: `first` holds the first lanes, and `last` the lanes that end at `count`.
+/// Counterpart to C++ `tsl::detail::helpers::store_prefix_halves`.
+///
+/// # Safety
+///
+/// `N` must be 2 or 4, `count` must not exceed `2 * N`, and `out` must be valid for writes of
+/// `count` lanes.
+#[inline(always)]
+pub unsafe fn store_prefix_halves<T: Copy, const N: usize>(
+    out: *mut T,
+    first: ArrayStorage<T, N>,
+    last: ArrayStorage<T, N>,
+    count: usize,
+) {
+    let lane = core::mem::size_of::<T>();
+    let mut scratch = core::mem::MaybeUninit::<[T; N]>::uninit();
+    let scratch = scratch.as_mut_ptr().expose_provenance();
+    let due = BLOCK_FITS.get_unchecked(count);
+    let begin = out.expose_provenance();
+    let end = begin.wrapping_add(count * lane);
+    let (first, last) = (first.as_ptr(), last.as_ptr());
+    if N == 4 {
+        store_if::<T, 4>(due[2], begin, scratch, first);
+        store_if::<T, 4>(due[2], end.wrapping_sub(4 * lane), scratch, last);
+    }
+    store_if::<T, 2>(due[1], begin, scratch, first);
+    store_if::<T, 2>(due[1], end.wrapping_sub(2 * lane), scratch, last.add(N - 2));
+    store_if::<T, 1>(due[0], begin, scratch, first);
+}
+
 /// Read a value at an address that need not be aligned for its type. Counterpart to C++
 /// `tsl::detail::helpers::load_unaligned`.
 ///

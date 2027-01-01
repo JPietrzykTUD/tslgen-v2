@@ -84,6 +84,17 @@ endif()
 
 @{profile_targets}
 
+set(TSL_PROCESSOR "" CACHE STRING "Processor to take the fastest versions for, such as amd::zen4; if empty, a compiler option such as -march or the profile may name it")
+if(NOT TSL_PROCESSOR STREQUAL "")
+  set(_TSL_PROCESSORS @{processor_choices})
+  if(NOT TSL_PROCESSOR IN_LIST _TSL_PROCESSORS)
+    message(FATAL_ERROR "Unknown TSL_PROCESSOR='${TSL_PROCESSOR}'. Known processors: ${_TSL_PROCESSORS}")
+  endif()
+  string(REPLACE "::" "_" _TSL_PROCESSOR_MACRO "TSL_PROCESSOR_${TSL_PROCESSOR}")
+  string(TOUPPER "${_TSL_PROCESSOR_MACRO}" _TSL_PROCESSOR_MACRO)
+  target_compile_definitions(tsl_profile_${TSL_SELECTED_PROFILE} INTERFACE ${_TSL_PROCESSOR_MACRO})
+endif()
+
 add_library(tsl_generated INTERFACE)
 add_library(tsl::tsl ALIAS tsl_generated)
 target_link_libraries(tsl_generated INTERFACE tsl_profile_${TSL_SELECTED_PROFILE})
@@ -232,6 +243,8 @@ if(TSL_BUILD_TESTS)
     add_test(NAME values COMMAND tsl_values)
   endif()
 endif()
+
+@{processor_test_targets}
 
 @{overlay_test_targets}
 

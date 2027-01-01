@@ -67,6 +67,7 @@ class _Specialization:
     checked_failure_provider: ResolvedPrimitiveProvider | None = None
     unavailable_checked_dependency_origins: tuple[CallDependencyOrigin, ...] = ()
     unresolved_call_preconditions: tuple[CallPreconditionObligation, ...] = ()
+    compiler_branches: tuple[()] = ()
 
 
 def test_cpp_checked_twin_rejects_an_authored_name_collision() -> None:

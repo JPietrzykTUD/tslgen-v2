@@ -26,6 +26,7 @@ from tslc.catalog.validation.invariants import (
     validate_max_vector_bits,
     validate_scalable_runtime_lane_counts,
 )
+from tslc.catalog.validation._schema_processors import validate_processor_catalog
 from tslc.catalog.validation.schema_validation import validate_parsed_documents
 from tslc.diagnostics import Diagnostic, sort_diagnostics
 from tslc.syntax.ast import OuterTslParseResult
@@ -72,6 +73,7 @@ def validate_catalog(
     )
     validate_scalable_runtime_lane_counts(catalog, backends, diagnostics, parsed)
     validate_max_vector_bits(catalog, diagnostics, parsed)
+    validate_processor_catalog(catalog, diagnostics)
     if parsed is not None:
         validate_parsed_documents(
             parsed,

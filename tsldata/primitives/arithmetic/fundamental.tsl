@@ -1819,8 +1819,8 @@ prim<v:=(v)> abs(data):
             tsil """
               let<type>(Base, base::in);
               var<const_infer>(lanes, value(vector::runtime_length));
-              var<runtime_array>(Base, input, lanes);
-              var<runtime_array>(Base, result, lanes);
+              var<register_array>(Base, input, vector::register);
+              var<register_array>(Base, result, vector::register);
               call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(input, data);
               loop<backend>(i, 0, lanes, 1) {
                 result[i] = call<primitive=@self[vector::as_extension(scalar)]>(input[i]);

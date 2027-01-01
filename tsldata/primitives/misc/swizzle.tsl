@@ -455,9 +455,9 @@ prim<v:=(v,v,sImm)> align_right_lanes(left, right, count):
             tsil """
               let<type>(Base, base::in);
               var<const_infer>(lanes, value(vector::runtime_length));
-              var<runtime_array>(Base, left_lanes, lanes);
-              var<runtime_array>(Base, right_lanes, lanes);
-              var<runtime_array>(Base, result, lanes);
+              var<register_array>(Base, left_lanes, vector::register);
+              var<register_array>(Base, right_lanes, vector::register);
+              var<register_array>(Base, result, vector::register);
               call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(left_lanes, left);
               call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(right_lanes, right);
               var<const_infer>(offset, cast<static>(scalar::size, count) % lanes);
@@ -479,9 +479,9 @@ prim<v:=(v,v,sImm)> align_right_lanes(left, right, count):
           tsil """
             let<type>(Base, base::in);
             var<const_infer>(lanes, value(vector::runtime_length));
-            var<runtime_array>(Base, left_lanes, lanes);
-            var<runtime_array>(Base, right_lanes, lanes);
-            var<runtime_array>(Base, result, lanes);
+            var<register_array>(Base, left_lanes, vector::register);
+            var<register_array>(Base, right_lanes, vector::register);
+            var<register_array>(Base, result, vector::register);
             call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(left_lanes, left);
             call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(right_lanes, right);
             var<const_infer>(offset, cast<static>(scalar::size, count) % lanes);
@@ -725,9 +725,9 @@ prim<v:=(v,v)> interleave_lo(left, right):
             tsil """
               let<type>(Base, base::in);
               var<const_infer>(lanes, value(vector::runtime_length));
-              var<runtime_array>(Base, left_lanes, lanes);
-              var<runtime_array>(Base, right_lanes, lanes);
-              var<runtime_array>(Base, result, lanes);
+              var<register_array>(Base, left_lanes, vector::register);
+              var<register_array>(Base, right_lanes, vector::register);
+              var<register_array>(Base, result, vector::register);
               call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(left_lanes, left);
               call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(right_lanes, right);
               loop<backend>(i, 0, lanes, 1) {
@@ -747,9 +747,9 @@ prim<v:=(v,v)> interleave_lo(left, right):
           tsil """
             let<type>(Base, base::in);
             var<const_infer>(lanes, value(vector::runtime_length));
-            var<runtime_array>(Base, left_lanes, lanes);
-            var<runtime_array>(Base, right_lanes, lanes);
-            var<runtime_array>(Base, result, lanes);
+            var<register_array>(Base, left_lanes, vector::register);
+            var<register_array>(Base, right_lanes, vector::register);
+            var<register_array>(Base, result, vector::register);
             call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(left_lanes, left);
             call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(right_lanes, right);
             loop<backend>(i, 0, lanes, 1) {
@@ -940,8 +940,8 @@ prim<v:=(v)> reverse(data):
             tsil """
               let<type>(Base, base::in);
               var<const_infer>(lanes, value(vector::runtime_length));
-              var<runtime_array>(Base, source_lanes, lanes);
-              var<runtime_array>(Base, result, lanes);
+              var<register_array>(Base, source_lanes, vector::register);
+              var<register_array>(Base, result, vector::register);
               call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(source_lanes, data);
               loop<backend>(i, 0, lanes, 1) {
                 result[i] = source_lanes[lanes - 1 - i];
@@ -959,8 +959,8 @@ prim<v:=(v)> reverse(data):
           tsil """
             let<type>(Base, base::in);
             var<const_infer>(lanes, value(vector::runtime_length));
-            var<runtime_array>(Base, source_lanes, lanes);
-            var<runtime_array>(Base, result, lanes);
+            var<register_array>(Base, source_lanes, vector::register);
+            var<register_array>(Base, result, vector::register);
             call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(source_lanes, data);
             loop<backend>(i, 0, lanes, 1) {
               result[i] = source_lanes[lanes - 1 - i];
@@ -1390,8 +1390,8 @@ prim<v:=(v,sImm)> permute_lanes(data, control):
           tsil """
             let<type>(Base, base::in);
             var<const_infer>(lanes, value(vector::runtime_length));
-            var<runtime_array>(Base, input, lanes);
-            var<runtime_array>(Base, result, lanes);
+            var<register_array>(Base, input, vector::register);
+            var<register_array>(Base, result, vector::register);
             call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(input, data);
             loop<backend>(i, 0, lanes, 1) {
               var<const_infer>(group_start, (i / 4) * 4);
@@ -1412,8 +1412,8 @@ prim<v:=(v,sImm)> permute_lanes(data, control):
           tsil """
             let<type>(Base, base::in);
             var<const_infer>(lanes, value(vector::runtime_length));
-            var<runtime_array>(Base, input, lanes);
-            var<runtime_array>(Base, result, lanes);
+            var<register_array>(Base, input, vector::register);
+            var<register_array>(Base, result, vector::register);
             call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(input, data);
             loop<backend>(i, 0, lanes, 1) {
               var<const_infer>(group_start, (i / 4) * 4);
@@ -1714,9 +1714,9 @@ prim<v:=(v,vidx)> permute_lanes(data, indexes):
               let<type>(Base, base::in);
               let<type>(IndexBase, base::generic(IndicesType));
               var<const_infer>(lanes, value(vector::runtime_length));
-              var<runtime_array>(Base, input, lanes);
-              var<runtime_array>(IndexBase, index_lanes, lanes);
-              var<runtime_array>(Base, result, lanes);
+              var<register_array>(Base, input, vector::register);
+              var<register_array>(IndexBase, index_lanes, register::generic(IndicesType));
+              var<register_array>(Base, result, vector::register);
               call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(input, data);
               call<primitive=store[IndicesType], attrs[aligned=false], discharge[contiguous_memory_extent]>(index_lanes, indexes);
               loop<backend>(i, 0, lanes, 1) {
@@ -1801,9 +1801,9 @@ prim<v:=(v,vidx)> permute_lanes(data, indexes):
             let<type>(Base, base::in);
             let<type>(IndexBase, base::generic(IndicesType));
             var<const_infer>(lanes, value(vector::runtime_length));
-            var<runtime_array>(Base, input, lanes);
-            var<runtime_array>(IndexBase, index_lanes, lanes);
-            var<runtime_array>(Base, result, lanes);
+            var<register_array>(Base, input, vector::register);
+            var<register_array>(IndexBase, index_lanes, register::generic(IndicesType));
+            var<register_array>(Base, result, vector::register);
             call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(input, data);
             call<primitive=store[IndicesType], attrs[aligned=false], discharge[contiguous_memory_extent]>(index_lanes, indexes);
             loop<backend>(i, 0, lanes, 1) {
@@ -1824,9 +1824,9 @@ prim<v:=(v,vidx)> permute_lanes(data, indexes):
             let<type>(Base, base::in);
             let<type>(IndexBase, base::generic(IndicesType));
             var<const_infer>(lanes, value(vector::runtime_length));
-            var<runtime_array>(Base, input, lanes);
-            var<runtime_array>(IndexBase, index_lanes, lanes);
-            var<runtime_array>(Base, result, lanes);
+            var<register_array>(Base, input, vector::register);
+            var<register_array>(IndexBase, index_lanes, register::generic(IndicesType));
+            var<register_array>(Base, result, vector::register);
             call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(input, data);
             call<primitive=store[IndicesType], attrs[aligned=false], discharge[contiguous_memory_extent]>(index_lanes, indexes);
             loop<backend>(i, 0, lanes, 1) {
@@ -2401,10 +2401,10 @@ prim<v:=(v,vidx,v)> table_lookup(left, indexes, right):
               let<type>(Base, base::in);
               let<type>(IndexBase, base::generic(IndicesType));
               var<const_infer>(lanes, value(vector::runtime_length));
-              var<runtime_array>(Base, left_lanes, lanes);
-              var<runtime_array>(Base, right_lanes, lanes);
-              var<runtime_array>(IndexBase, index_lanes, lanes);
-              var<runtime_array>(Base, result, lanes);
+              var<register_array>(Base, left_lanes, vector::register);
+              var<register_array>(Base, right_lanes, vector::register);
+              var<register_array>(IndexBase, index_lanes, register::generic(IndicesType));
+              var<register_array>(Base, result, vector::register);
               call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(left_lanes, left);
               call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(right_lanes, right);
               call<primitive=store[IndicesType], attrs[aligned=false], discharge[contiguous_memory_extent]>(index_lanes, indexes);
@@ -2495,10 +2495,10 @@ prim<v:=(v,vidx,v)> table_lookup(left, indexes, right):
             let<type>(Base, base::in);
             let<type>(IndexBase, base::generic(IndicesType));
             var<const_infer>(lanes, value(vector::runtime_length));
-            var<runtime_array>(Base, left_lanes, lanes);
-            var<runtime_array>(Base, right_lanes, lanes);
-            var<runtime_array>(IndexBase, index_lanes, lanes);
-            var<runtime_array>(Base, result, lanes);
+            var<register_array>(Base, left_lanes, vector::register);
+            var<register_array>(Base, right_lanes, vector::register);
+            var<register_array>(IndexBase, index_lanes, register::generic(IndicesType));
+            var<register_array>(Base, result, vector::register);
             call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(left_lanes, left);
             call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(right_lanes, right);
             call<primitive=store[IndicesType], attrs[aligned=false], discharge[contiguous_memory_extent]>(index_lanes, indexes);
@@ -2521,10 +2521,10 @@ prim<v:=(v,vidx,v)> table_lookup(left, indexes, right):
             let<type>(Base, base::in);
             let<type>(IndexBase, base::generic(IndicesType));
             var<const_infer>(lanes, value(vector::runtime_length));
-            var<runtime_array>(Base, left_lanes, lanes);
-            var<runtime_array>(Base, right_lanes, lanes);
-            var<runtime_array>(IndexBase, index_lanes, lanes);
-            var<runtime_array>(Base, result, lanes);
+            var<register_array>(Base, left_lanes, vector::register);
+            var<register_array>(Base, right_lanes, vector::register);
+            var<register_array>(IndexBase, index_lanes, register::generic(IndicesType));
+            var<register_array>(Base, result, vector::register);
             call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(left_lanes, left);
             call<primitive=store[Vec], attrs[aligned=false], discharge[contiguous_memory_extent]>(right_lanes, right);
             call<primitive=store[IndicesType], attrs[aligned=false], discharge[contiguous_memory_extent]>(index_lanes, indexes);

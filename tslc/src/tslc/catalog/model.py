@@ -32,6 +32,7 @@ from tslc.catalog.semantics import (
 from tslc.catalog.shift import PrimitiveShiftContract
 from tslc.catalog.signature_kinds import DEFAULT_SIGNATURE_KINDS, PointerMutability
 from tslc.catalog.signatures import parse_signature
+from tslc.catalog.processors import Processor
 from tslc.catalog.target_families import (
     ExtensionFamilyCapability,
     TargetFamilyCatalog,
@@ -244,11 +245,16 @@ class ImplementationVariant:
     Variants inherit the leaf's requirements and public caller-safety. The
     ``safety`` field contributes only internal facts/reasons that are unioned
     with the default implementation and any effects discovered while lowering.
+
+    ``tailored_for`` names the processors on which this body is the choice, and
+    ``reason`` says why. Without them only a measured policy picks a variant.
     """
 
     name: str
     body_text: str
     safety: ImplementationSafety = field(default_factory=ImplementationSafety)
+    tailored_for: tuple[str, ...] = ()
+    reason: str = ""
     source_order: int = 0
     source: SourceSpan | None = None
     body_source: SourceSpan | None = None
@@ -990,6 +996,8 @@ class Catalog:
     translations: Mapping[str, Mapping[str, str]]
     overload_registry: OverloadRegistry = field(default_factory=OverloadRegistry)
     target_families: TargetFamilyCatalog = field(default_factory=TargetFamilyCatalog)
+    # "vendor::processor" -> processor that a build can name
+    processors: Mapping[str, Processor] = field(default_factory=dict)
     _overload_primary_values: Mapping[tuple[str, str], str] = field(
         init=False,
         repr=False,
@@ -998,6 +1006,7 @@ class Catalog:
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "type_groups", _freeze_mapping(self.type_groups))
+        object.__setattr__(self, "processors", _freeze_mapping(self.processors))
         object.__setattr__(
             self,
             "extensions",
