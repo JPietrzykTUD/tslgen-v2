@@ -1988,18 +1988,10 @@ def test_rust_core_scalar_cast_matrix(
                     assert_eq!(saturating_cast_value::<$source, u32>(value), value as u32);
                     assert_eq!(saturating_cast_value::<$source, i64>(value), value as i64);
                     assert_eq!(saturating_cast_value::<$source, u64>(value), value as u64);
-                    let expected_f32 = if wide.is_nan() {
-                        f32::NAN
-                    } else if wide > f32::MAX as f64 {
-                        f32::MAX
-                    } else if wide < -(f32::MAX as f64) {
-                        -f32::MAX
-                    } else {
-                        wide as f32
-                    };
+                    // Only integer targets clamp: an f32 has infinities for values out of range.
                     assert_float_eq!(
                         saturating_cast_value::<$source, f32>(value),
-                        expected_f32
+                        wide as f32
                     );
                     assert_float_eq!(
                         saturating_cast_value::<$source, f64>(value),
