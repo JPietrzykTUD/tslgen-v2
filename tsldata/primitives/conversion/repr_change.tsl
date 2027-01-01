@@ -2506,8 +2506,9 @@ prim<v:=(v,sImm)>[cast=convert, direction=down] convert_down(data, index):
     and writes the converted chunk into a zero-filled destination register. The
     immediate `index` selects the destination chunk and must be in
     `[0, source_base_width / target_base_width)`. An invalid index is a
-    compile-time error. Saturation, clamping, and rounding follow the selected
-    backend and type conversion path.
+    compile-time error. An integer outside the target range becomes the nearest
+    bound of that range. A floating-point value is rounded to the nearest
+    target value, and becomes an infinity if it is too large.
     """
   semantics """
     input: register data, immediate index
@@ -2524,6 +2525,9 @@ prim<v:=(v,sImm)>[cast=convert, direction=down] convert_down(data, index):
       type si32
       valid_range "0..conversion_chunk_count(data, ToBase)"
   tests:
+    - {tags [down, saturation], type "ui16", to_type "ui8", index 0, case {inputs [[255, 256, 32767, 32768, 65535, 0, 1, 254]], expected [255, 255, 255, 255, 255, 0, 1, 254, 0, 0, 0, 0, 0, 0, 0, 0]}}
+    - {tags [down, saturation], type "ui32", to_type "ui16", index 1, case {inputs [[65535, 65536, 2147483648, 4294967295]], expected [0, 0, 0, 0, 65535, 65535, 65535, 65535]}}
+    - {tags [down, float, too_large], type "f64", to_type "f32", index 0, case {inputs [[1e300, "-1e300"]], expected [INFINITY, "-INFINITY", 0.0, 0.0]}}
     - {role "compile_failure", tags [down, failure, invalid_chunk], type "si32", to_type "si16", index 2, case {inputs [[0, 1, 2, 3, 4, 5, 6, 7]], failure "conversion_chunk_index_out_of_range"}}
     - {tags [down], type "si64", to_type "si32", index 0, case {inputs [[10, 11, 12, 13]], expected [10, 11, 12, 13, 0, 0, 0, 0]}}
     - {tags [down], type "si64", to_type "si32", index 1, case {inputs [[100, 101, 102, 103]], expected [0, 0, 0, 0, 100, 101, 102, 103]}}
@@ -3799,7 +3803,11 @@ prim<v:=(v,sImm)>[cast=convert, direction=down] convert_down(data, index):
                       call<primitive=set1[Vec]>(cast<static>(base::in, 127))
                     );
                   } else {
-                    clamped = data;
+                    // The instruction reads its input as signed.
+                    clamped = call<primitive=min[Vec]>(
+                      data,
+                      call<primitive=set1[Vec]>(cast<static>(base::in, 255))
+                    );
                   }
                 }
                 if<generation>(value(type::is_signed(ToBase))) {
@@ -3859,7 +3867,11 @@ prim<v:=(v,sImm)>[cast=convert, direction=down] convert_down(data, index):
                       call<primitive=set1[Vec]>(cast<static>(base::in, 32767))
                     );
                   } else {
-                    clamped = data;
+                    // The instruction reads its input as signed.
+                    clamped = call<primitive=min[Vec]>(
+                      data,
+                      call<primitive=set1[Vec]>(cast<static>(base::in, 65535))
+                    );
                   }
                 }
                 if<generation>(value(type::is_signed(ToBase))) {

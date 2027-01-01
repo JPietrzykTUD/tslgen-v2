@@ -1568,11 +1568,15 @@ prim<v:=cptr+> load_convert_up(ptr):
             implementation:
               tsil """
                    let<type>(OutVec, vector::as_base(ToBase));
-                   var<const_infer>(loaded, intrin<svld1, build>(
+                   // The conversion reads every second f32 lane, so each value needs 64 bits.
+                   var<const_infer>(loaded, intrin<svld1uw_u64>(
                      call<primitive=mask_true[OutVec]>(),
-                     ptr
+                     cast<reinterpret, type=const_ptr>(scalar::ui32, ptr)
                    ));
-                   complete(intrin<svcvt_, build[infix=ToBase, suffix=base::in, post=x]>(call<primitive=mask_true[OutVec]>(), loaded));
+                   complete(intrin<svcvt_, build[infix=ToBase, suffix=base::in, post=x]>(
+                     call<primitive=mask_true[OutVec]>(),
+                     intrin<svreinterpret_f32_u64>(loaded)
+                   ));
                 """
     [clang_v128, clang_v256, clang_v512, clang_v128_bool, clang_v256_bool, clang_v512_bool]:
       arith:

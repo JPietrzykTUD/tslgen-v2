@@ -414,7 +414,8 @@ fn saturating_from_f64<U: Copy + 'static>(v: f64) -> U {
         return unsafe { core::mem::transmute_copy(&r) };
     }
     if type_is_same::<U, f32>() {
-        let r = if v.is_nan() { f32::NAN } else if v > f32::MAX as f64 { f32::MAX } else if v < -(f32::MAX as f64) { -f32::MAX } else { v as f32 };
+        // Values outside the range become infinite, as the narrowing instructions do it.
+        let r = v as f32;
         return unsafe { core::mem::transmute_copy(&r) };
     }
     if type_is_same::<U, f64>() {

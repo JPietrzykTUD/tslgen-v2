@@ -124,6 +124,15 @@ VS Code extension have independent version lines.
 - `convert_lanes` from floating point to integers of the same width uses vector
   conversions on NEON, SVE, RVV, and, for `f32`, WebAssembly instead of a
   per-lane loop.
+- `load_convert_up` from `f32` to `f64` on SVE converted every second value and
+  read up to twice as much memory as promised.
+- `shift_right` with an immediate and `PreserveSign = false` did not compile for
+  `si8` and `si16` on RVV.
+- `convert_down` on WebAssembly returned 0 instead of the largest value for
+  unsigned lanes with the highest bit set, for example for 40000 as `ui8`.
+- `convert_down` from `f64` to `f32` returned the largest finite value for lanes
+  that are too large for `f32`, in scalar code and wherever a target converts
+  lane by lane. It returns an infinity on every target now.
 
 ### Changed
 

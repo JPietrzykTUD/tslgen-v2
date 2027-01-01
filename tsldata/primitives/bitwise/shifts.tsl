@@ -2515,8 +2515,10 @@ prim<v:=(v,sImm)> shift_right(data, shift):
                     complete(shifted);
                   } else<compile> {
                     let<type>(UBase, base::unsigned_of(base::in));
-                    var<const_infer>(mask_bits, cast<static>(UBase, -1) >>
-                      cast<static>(UBase, shift));
+                    // C++ computes with shorter integers as `int`.
+                    var<const_infer>(mask_bits, cast<static>(
+                      UBase, cast<static>(UBase, -1) >> cast<static>(UBase, shift)
+                    ));
                     complete(call<primitive=binary_and[Vec]>(
                       shifted,
                       call<primitive=set1[Vec]>(
