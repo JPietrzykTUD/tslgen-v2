@@ -1082,7 +1082,7 @@ well as vector results. A mask result fails when it sets a bit above the lane
 count. A store writes into a buffer twice the vector length, whose second half
 must stay unchanged. Checked twins get one invalid operand on `generic` and on
 every hardware type, so each target runs its own guard. Indexed loads and stores
-run on every fixed-width hardware type with a different address in each lane and
+run on every hardware type with a different address in each lane and
 with every scale that has its own instruction form; their expected values follow
 from the operands
 ([value_tests/_case_hardware_indexed.py](src/tslc/value_tests/_case_hardware_indexed.py)).
@@ -1104,7 +1104,10 @@ gets whole numbers, NaN, and infinities, whose sum is the same in every order.
 Primitives with floating rules also get derived NaN and signed-zero cases whose
 expected values come from the rules, so these cases check `generic` as well
 ([value_tests/floating_cases.py](src/tslc/value_tests/floating_cases.py)). Vectors of more than 64 lanes
-are skipped, because the generic reference cannot represent their masks.
+are skipped, because the generic reference cannot represent their masks. The length of a `generic`
+vector is known to the compiler, that of an SVE or RISC-V register may not be. Such a register is
+compared at 128, 256, and 512 bits, and each case runs only where the machine has its length
+([value_tests/_case_hardware_common.py](src/tslc/value_tests/_case_hardware_common.py)).
 [output/verify.py](src/tslc/output/verify.py) then actually compiles and
 runs them — optionally under **Intel SDE**, **qemu-aarch64**, or
 **qemu-riscv64** so target code runs on hardware that lacks it. Scalable

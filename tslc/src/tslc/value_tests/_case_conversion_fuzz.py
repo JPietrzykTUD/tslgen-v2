@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from tslc.catalog.conversion import (
     ConversionKind,
     LaneCountRelation,
@@ -10,14 +12,13 @@ from tslc.catalog.conversion import (
 from tslc.catalog.model import Catalog
 from tslc.catalog.scalar_types import SCALAR_TYPE_INFOS
 from tslc.lower.lowerer import LoweredSpecialization
-from tslc.value_tests._case_conversion import fixed_hardware_specs, fuzz_seed
+from tslc.value_tests._case_conversion import fuzz_seed
+from tslc.value_tests._case_hardware_common import hardware_targets
 from tslc.value_tests.case_helpers import sanitize, valid_generic_lanes
-from tslc.value_tests.lane_math import whole_lanes
 from tslc.value_tests.model import (
     HarnessPrimitiveNames,
     ValueTestCasePlan,
     ValueTestConversionFuzz,
-    ValueTestDifferential,
     ValueTestInvocation,
     ValueTestTarget,
 )
@@ -28,6 +29,7 @@ def conversion_fuzz_cases(
     specs: tuple[LoweredSpecialization, ...],
     catalog: Catalog,
     harness: HarnessPrimitiveNames,
+    backend_id: str,
     iterations: int,
 ) -> list[ValueTestCasePlan]:
     """One loop per hardware extension, source type, and target type.
@@ -45,13 +47,14 @@ def conversion_fuzz_cases(
         return []
     keeps_lanes = contract.lane_count is LaneCountRelation.PRESERVE_LANE_COUNT
     emitted: list[ValueTestCasePlan] = []
-    for spec, extension in fixed_hardware_specs(specs, catalog):
+    for hardware in hardware_targets(specs, catalog, harness, backend_id):
+        spec = hardware.spec
         target = _target_type(spec)
-        lanes = whole_lanes(extension.vector_bits, spec.type_tag)
+        lanes = hardware.lanes(spec.type_tag)
         if target is None or lanes is None:
             continue
         target_tag, target_spelling = target
-        register_lanes = whole_lanes(extension.vector_bits, target_tag)
+        register_lanes = hardware.lanes(target_tag)
         if register_lanes is None:
             continue
         target_lanes = lanes if keeps_lanes else register_lanes
@@ -68,7 +71,7 @@ def conversion_fuzz_cases(
             if not available:
                 continue
             function_name = (
-                f"fuzz_convert_{spec.extension_name}_{sanitize(name)}"
+                f"fuzz_convert_{hardware.name}_{sanitize(name)}"
                 f"_{spec.type_tag}_to_{target_tag}"
                 + ("_register" if keeps_lanes and hardware_target else "")
             )
@@ -90,10 +93,8 @@ def conversion_fuzz_cases(
                         base_spelling=target_spelling,
                         lanes=target_lanes,
                     ),
-                    differential=ValueTestDifferential(
-                        hardware_extension=spec.extension_name,
-                        from_array_name=harness.from_array,
-                        to_array_name=harness.to_array,
+                    differential=replace(
+                        hardware.differential(harness, backend_id, masked=False),
                         fuzz_seed=fuzz_seed(function_name),
                         fuzz_iterations=iterations,
                         conversion=ValueTestConversionFuzz(

@@ -7,21 +7,21 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from tslc.catalog.model import Catalog, Extension, Primitive
+from tslc.catalog.model import Catalog, Primitive
 from tslc.catalog.param_types import resolve_param_type_scalar_tag
 from tslc.catalog.scalar_types import SCALAR_TYPE_INFOS, normalize_scalar_tag
 from tslc.lower.lowerer import LoweredSpecialization
-from tslc.value_tests._case_conversion import axis_name_suffix, fixed_hardware_specs
+from tslc.value_tests._case_conversion import axis_name_suffix
 from tslc.value_tests._case_hardware_common import (
     MAX_LANES,
-    hardware_differential,
+    HardwareTarget,
     hardware_invocation,
+    hardware_targets,
     is_aligned,
     mask_bits,
     opposite_lane_masks,
 )
 from tslc.value_tests.case_helpers import sanitize
-from tslc.value_tests.lane_math import whole_lanes
 from tslc.value_tests.model import (
     HarnessPrimitiveNames,
     ValueTestCasePlan,
@@ -35,10 +35,9 @@ from tslc.value_tests.param_layouts import param_layout_rule
 
 @dataclass(frozen=True, slots=True)
 class _MaskMemory:
-    """One mask and the words that hold it, for one specialization."""
+    """One mask and the words that hold it, for one native type."""
 
-    spec: LoweredSpecialization
-    extension: Extension
+    hardware: HardwareTarget
     lanes: int
     active: tuple[bool, ...]
     case_name: str
@@ -69,7 +68,7 @@ def hardware_mask_load_cases(
     if harness.from_array is None or harness.to_integral is None:
         return []
     emitted: list[ValueTestCasePlan] = []
-    for memory in _mask_memories(specs, catalog, backend_id, primitive):
+    for memory in _mask_memories(specs, catalog, harness, backend_id, primitive):
         # The words set one bit at a time, so a test of only some bits shows.
         buffer = memory.tokens([1 << lane % memory.word_bits for lane in range(memory.lanes)])
         emitted.append(
@@ -101,7 +100,7 @@ def hardware_mask_store_cases(
     if harness.from_array is None or harness.to_array is None or harness.to_mask is None:
         return []
     emitted: list[ValueTestCasePlan] = []
-    for memory in _mask_memories(specs, catalog, backend_id, primitive):
+    for memory in _mask_memories(specs, catalog, harness, backend_id, primitive):
         stored = memory.tokens([(1 << memory.word_bits) - 1] * memory.lanes)
         # The memory behind the mask must stay unchanged.
         stored += ("0",) * (len(stored) - memory.offset)
@@ -124,12 +123,14 @@ def hardware_mask_store_cases(
 def _mask_memories(
     specs: tuple[LoweredSpecialization, ...],
     catalog: Catalog,
+    harness: HarnessPrimitiveNames,
     backend_id: str,
     primitive: Primitive,
 ) -> Iterator[_MaskMemory]:
     spellings = catalog.type_spellings.get(backend_id, {})
-    for spec, extension in fixed_hardware_specs(specs, catalog):
-        lanes = whole_lanes(extension.vector_bits, spec.type_tag)
+    for hardware in hardware_targets(specs, catalog, harness, backend_id):
+        spec = hardware.spec
+        lanes = hardware.lanes(spec.type_tag)
         attrs = dict(spec.axis)
         rule = param_layout_rule(primitive, "ptr", attrs)
         if lanes is None or lanes > MAX_LANES or rule is None:
@@ -140,8 +141,7 @@ def _mask_memories(
             continue
         for label, active in opposite_lane_masks(lanes):
             yield _MaskMemory(
-                spec=spec,
-                extension=extension,
+                hardware=hardware,
                 lanes=lanes,
                 active=active,
                 case_name=f"{spec.type_tag}{axis_name_suffix(spec.axis)}{label}",
@@ -163,13 +163,13 @@ def _case(
     expected: tuple[str, ...],
     buffer_length: int,
 ) -> ValueTestCasePlan:
-    spec = memory.spec
+    spec = memory.hardware.spec
     return ValueTestCasePlan(
         kind=kind,
         function_name=(
-            f"test_diff_{spec.extension_name}_{sanitize(name)}_{memory.case_name}"
+            f"test_diff_{memory.hardware.name}_{sanitize(name)}_{memory.case_name}"
         ),
-        case_name=f"{name}:{spec.extension_name}:{memory.case_name}",
+        case_name=f"{name}:{memory.hardware.name}:{memory.case_name}",
         call_name=name,
         type_tag=spec.type_tag,
         base_spelling=spec.base_type_spelling,
@@ -183,8 +183,8 @@ def _case(
             buffer_length=buffer_length,
             storage="lane_words",
         ),
-        differential=hardware_differential(
-            memory.extension, harness, backend_id, masked="m" in spec.param_kinds
+        differential=memory.hardware.differential(
+            harness, backend_id, masked="m" in spec.param_kinds
         ),
     )
 

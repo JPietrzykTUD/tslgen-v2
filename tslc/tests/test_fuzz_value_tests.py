@@ -2,17 +2,24 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import Path
 
+import pytest
+
 from tslc.api import generate_project
+from tslc.catalog.machine_profiles import MachineProfile
 from tslc.catalog.scalar_types import SCALAR_TYPE_INFOS
 from tslc.value_tests._case_conversion import FUZZ_ITERATIONS, fuzz_seed
+from tslc.value_tests._case_hardware_common import RUNTIME_VECTOR_BITS
 from tslc.value_tests._render_cpp_conversion import _differential_fuzz
 from tslc.value_tests._render_cpp_conversion_fuzz import _conversion_fuzz
 from tslc.value_tests.model import (
     ValueTestCasePlan,
     ValueTestDifferential,
     ValueTestInvocation,
+    ValueTestRuntimeLength,
 )
 
 
@@ -229,12 +236,19 @@ def test_fuzz_renderer_compares_mask_counts() -> None:
 # --------------------------------------------------------------------------- integration
 
 
-def _values_source(data_root: Path, machine_profiles_path: Path, *, fuzz: bool) -> str:
+def _values_source(
+    data_root: Path,
+    machine_profiles_path: Path,
+    *,
+    fuzz: bool,
+    primitives: tuple[str, ...] = ("add",),
+    profile: str = "avx2",
+) -> str:
     result = generate_project(
         [data_root],
         machine_profiles_path=machine_profiles_path,
-        primitives=["add"],
-        profiles=["avx2"],
+        primitives=primitives,
+        profiles=[profile],
         backends=["cpp"],
         test_harness=True,
         value_test_fuzz=fuzz,
@@ -542,3 +556,81 @@ def test_fuzz_covers_every_arith_type(data_root: Path, machine_profiles_path: Pa
 
 def test_fuzz_iterations_constant_is_reasonable() -> None:
     assert FUZZ_ITERATIONS >= 64
+
+
+# --------------------------------------------------------------- runtime register length
+
+
+def _with_runtime_length(plan: ValueTestCasePlan) -> ValueTestCasePlan:
+    assert plan.differential is not None
+    return replace(
+        plan,
+        differential=replace(
+            plan.differential,
+            hardware_extension="sve",
+            mask_from_bits_template="from_bits<{vec}>({mask_bits}, {authored_lanes}, {lanes})",
+            runtime_length=ValueTestRuntimeLength(
+                lanes_template="svcntb() / sizeof({base_type})",
+                mask_check_template="check_bits<{vec}>({case_name}, {mask}, {expected_bits}, {lanes})",
+                load_name="load",
+                store_name="store",
+            ),
+        ),
+    )
+
+
+def test_runtime_length_runs_only_at_the_length_of_the_reference() -> None:
+    code = _differential_fuzz(_with_runtime_length(_plan()))
+    assert "if (static_cast<std::size_t>(svcntb() / sizeof(int32_t)) != 8) return 0;" in code
+    assert "using Ref = tsl::simd<int32_t, tsl::generic<8>>;" in code
+    # Such a register has no array type, so its lanes go through memory.
+    assert "array_for" not in code
+    assert "tsl::add<Hw>(tsl::load<Hw, false>(hin0.data()), tsl::load<Hw, false>(hin1.data()))" in code
+    assert "tsl::store<Hw, false>(hw.data(), tsl::add<Hw>(" in code
+
+
+def test_runtime_length_compares_a_mask_lane_by_lane() -> None:
+    code = _differential_fuzz(
+        _with_runtime_length(
+            _plan(
+                result_kind="m",
+                call_name="mask_and",
+                param_kinds=("m", "m"),
+                to_mask_name="to_mask",
+            )
+        )
+    )
+    assert "typename Hw::mask_type hm0 = from_bits<Hw>(mask_bits0, 8, 8);" in code
+    assert "auto hw = tsl::mask_and<Hw>(hm0, hm1);" in code
+    assert (
+        'check_bits<Hw>("fuzz_diff_avx2_add_si32", hw, static_cast<std::uint64_t>(ref), 8)'
+        in code
+    )
+    assert "to_integral" not in code
+
+
+@pytest.mark.parametrize("profile", ("sve", "rvv"))
+def test_the_emulators_run_every_length_that_the_cases_compare(
+    machine_profiles: Mapping[str, MachineProfile], profile: str
+) -> None:
+    runner = machine_profiles[profile].runner
+    assert runner is not None
+    lengths = (runner.vector_bits, *(variant.vector_bits for variant in runner.variants))
+    assert lengths == RUNTIME_VECTOR_BITS
+
+
+@pytest.mark.parametrize("profile", ("sve", "rvv"))
+def test_functions_that_move_lanes_are_compared_at_every_runtime_length(
+    data_root: Path, machine_profiles_path: Path, profile: str
+) -> None:
+    source = _values_source(
+        data_root,
+        machine_profiles_path,
+        fuzz=True,
+        primitives=("reverse", "expand_load", "load_mask_repr"),
+        profile=profile,
+    )
+    for bits in RUNTIME_VECTOR_BITS:
+        assert f"int fuzz_diff_{profile}_{bits}_reverse_ui8()" in source
+        assert f"int test_diff_{profile}_{bits}_expand_load_f64" in source
+        assert f"int test_diff_{profile}_{bits}_load_mask_repr_ui8" in source

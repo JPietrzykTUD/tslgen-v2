@@ -9,7 +9,13 @@ from tslc.value_tests.model import ValueTestCasePlan
 from tslc.value_tests.render_cpp_helpers import (
     append_runtime_vector_input,
     cpp_string_literal,
+    hardware_array,
+    hardware_length_guard,
     hardware_mask,
+    hardware_mask_check,
+    hardware_mask_result,
+    hardware_register,
+    hardware_result,
     plus_zero as _plus_zero,
     replace_invalid_argument,
     scalable_header,
@@ -396,7 +402,7 @@ def _append_differential_arguments(
     for position, values in enumerate(case.inputs.vectors):
         literals = cpp_literal_list(values, case.type_tag)
         lines.append(f"  static const {case.base_spelling} in{position}[{case.lanes}] = {{{literals}}};")
-        lines.append(f"  typename tsl::array_for<Hw>::type hin{position};")
+        lines.append(f"  {hardware_array(case, case.lanes)} hin{position};")
         copies = f"hin{position}[i] = in{position}[i];"
         if reference:
             lines.append(f"  typename Ref::register_type r{position};")
@@ -436,9 +442,7 @@ def _append_differential_arguments(
             hw_args.append(f"hw_out + {offset}")
             ref_args.append(f"ref_out + {offset}")
         elif kind == "v":
-            hw_args.append(
-                f"tsl::{differential.from_array_name}<Hw>(hin{vector_index})"
-            )
+            hw_args.append(hardware_register(case, f"hin{vector_index}"))
             ref_args.append(f"r{vector_index}")
             vector_index += 1
         elif kind == "m":
@@ -491,6 +495,7 @@ def _hardware_checked_precondition(case: ValueTestCasePlan) -> str:
     assert checked is not None and differential is not None
     lines = [
         f"int {case.function_name}() {{",
+        *hardware_length_guard(case),
         f"  using Hw = tsl::simd<{case.base_spelling}, tsl::{differential.hardware_extension}>;",
     ]
     args, _ = _append_differential_arguments(lines, case, reference=False)
@@ -514,6 +519,7 @@ def _differential(case: ValueTestCasePlan) -> str:
     assert differential is not None
     lines = [
         f"int {case.function_name}() {{",
+        *hardware_length_guard(case),
         f"  using Hw = tsl::simd<{case.base_spelling}, tsl::{differential.hardware_extension}>;",
         f"  using Ref = tsl::simd<{case.base_spelling}, tsl::generic<{case.lanes}>>;",
     ]
@@ -540,11 +546,10 @@ def _differential(case: ValueTestCasePlan) -> str:
             f'"{case.function_name}", hw_out, ref_out, {2 * case.lanes});'
         )
     elif case.invocation.result_kind == "m":
-        lines.append(f"  auto hw = tsl::{differential.to_integral_name}<Hw>({hw_call});")
+        lines.append(f"  auto hw = {hardware_mask_result(case, hw_call)};")
         lines.append(f"  typename Ref::mask_type ref = {ref_call};")
         lines.append(
-            f'  return tsl::test::check_mask_match("{case.function_name}", '
-            f"hw, ref, {case.lanes});"
+            f"  return {hardware_mask_check(case, case.function_name, 'hw', 'ref')};"
         )
     elif case.invocation.result_kind == "s":
         zero = _plus_zero(case)
@@ -555,7 +560,7 @@ def _differential(case: ValueTestCasePlan) -> str:
             f'"{case.function_name}", hw, ref);'
         )
     else:
-        lines.append(f"  typename tsl::array_for<Hw>::type hout = tsl::{differential.to_array_name}<Hw>({hw_call});")
+        lines.append(f"  {hardware_result(case, 'hout', hw_call, case.lanes)}")
         lines.append(f"  typename Ref::register_type ref = {ref_call};")
         check = (
             "check_match_bitwise"
@@ -611,6 +616,7 @@ def _differential_fuzz(case: ValueTestCasePlan) -> str:
 
     lines = [
         f"int {case.function_name}() {{",
+        *hardware_length_guard(case),
         f"  using Hw = tsl::simd<{base}, tsl::{differential.hardware_extension}>;",
         f"  using Ref = tsl::simd<{base}, tsl::generic<{lanes}>>;",
         f"  std::uint64_t rng = {differential.fuzz_seed}ULL;",
@@ -645,7 +651,7 @@ def _differential_fuzz(case: ValueTestCasePlan) -> str:
     for position in scalar_positions:
         lines.append(f"    const {base} s{position} = {random_value(position)};")
     for vector_index in range(len(vector_positions)):
-        lines.append(f"    typename tsl::array_for<Hw>::type hin{vector_index};")
+        lines.append(f"    {hardware_array(case, lanes)} hin{vector_index};")
         lines.append(f"    typename Ref::register_type r{vector_index};")
     lines.append(f"    for (std::size_t i = 0; i < {lanes}; ++i) {{")
     for position in vector_positions:
@@ -696,9 +702,7 @@ def _differential_fuzz(case: ValueTestCasePlan) -> str:
             ref_args.append(f"ref_out + {offset}")
         else:
             vector_index = vector_index_by_position[position]
-            hw_args.append(
-                f"tsl::{differential.from_array_name}<Hw>(hin{vector_index})"
-            )
+            hw_args.append(hardware_register(case, f"hin{vector_index}"))
             ref_args.append(f"r{vector_index}")
     generic_values = "".join(
         f", {value}"
@@ -714,9 +718,9 @@ def _differential_fuzz(case: ValueTestCasePlan) -> str:
             f"hw_out, ref_out, {2 * lanes})"
         )
     elif case.invocation.result_kind == "m":
-        lines.append(f"    auto hw = tsl::{differential.to_integral_name}<Hw>({hw_call});")
+        lines.append(f"    auto hw = {hardware_mask_result(case, hw_call)};")
         lines.append(f"    typename Ref::mask_type ref = {ref_call};")
-        check = f'tsl::test::check_mask_match("{case.function_name}", hw, ref, {lanes})'
+        check = hardware_mask_check(case, case.function_name, "hw", "ref")
     elif case.invocation.result_kind == "im":
         lines.append(f"    const auto hw = {hw_call};")
         lines.append(f"    const auto ref = {ref_call};")
@@ -731,7 +735,7 @@ def _differential_fuzz(case: ValueTestCasePlan) -> str:
         lines.append(f"    const std::size_t ref = {ref_call};")
         check = f'tsl::test::check_scalar<std::size_t>("{case.function_name}", hw, ref)'
     else:
-        lines.append(f"    typename tsl::array_for<Hw>::type hw = tsl::{differential.to_array_name}<Hw>({hw_call});")
+        lines.append(f"    {hardware_result(case, 'hw', hw_call, lanes)}")
         lines.append(f"    typename Ref::register_type ref = {ref_call};")
         check = f'tsl::test::check_match<{base}>("{case.function_name}", hw, ref, {lanes})'
     lines.append(f"    if ({check} != 0) {{")

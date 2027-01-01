@@ -532,6 +532,16 @@ def _serialize_value_test_differential(
                 "in_range_only": value.conversion.in_range_only,
             }
         ),
+        "runtime_length": (
+            None
+            if value.runtime_length is None
+            else {
+                "lanes_template": value.runtime_length.lanes_template,
+                "mask_check_template": value.runtime_length.mask_check_template,
+                "load_name": value.runtime_length.load_name,
+                "store_name": value.runtime_length.store_name,
+            }
+        ),
         "fuzz_seed": value.fuzz_seed,
         "fuzz_iterations": value.fuzz_iterations,
     }

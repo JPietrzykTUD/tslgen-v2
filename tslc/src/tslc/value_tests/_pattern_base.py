@@ -214,6 +214,7 @@ def hardware_conversion_fuzz_cases(
             context.specs,
             context.catalog,
             context.harness,
+            context.backend.backend_id,
             context.fuzz_iterations,
         )
     )

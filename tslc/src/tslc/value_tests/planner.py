@@ -581,13 +581,33 @@ def _missing_differential_helpers(
         result_role, result_helper = "to_integral", differential.to_integral_name
     else:
         result_role, result_helper = "to_array", differential.to_array_name
+    index_type = None if case.index is None else case.index.type_tag
+    runtime = differential.runtime_length
+    if runtime is not None:
+        operand_types = tuple(tag for tag in (case.type_tag, index_type) if tag is not None)
+        return tuple(
+            dict.fromkeys(
+                name
+                for name, type_tag in (
+                    *((runtime.load_name, tag) for tag in operand_types),
+                    *(
+                        ((runtime.store_name, result_type),)
+                        if compares_result and case.invocation.result_kind == "v"
+                        else ()
+                    ),
+                )
+                if not _provides(
+                    specializations, name, differential.hardware_extension, type_tag
+                )
+            )
+        )
     missing: list[str] = []
     for role, helper_name, type_tag in (
         ("from_array", differential.from_array_name, case.type_tag),
         ("from_array", differential.from_array_name, result_type),
         *(
-            (("from_array", differential.from_array_name, case.index.type_tag),)
-            if case.index is not None and case.index.type_tag is not None
+            (("from_array", differential.from_array_name, index_type),)
+            if index_type is not None
             else ()
         ),
         *(((result_role, result_helper, result_type),) if compares_result else ()),
@@ -601,13 +621,23 @@ def _missing_differential_helpers(
         if helper_name is None:
             missing.append(role)
             continue
-        if not any(
-            spec.extension_name == differential.hardware_extension
-            and spec.type_tag == type_tag
-            for spec in specializations.get(helper_name, ())
+        if not _provides(
+            specializations, helper_name, differential.hardware_extension, type_tag
         ):
             missing.append(helper_name)
     return tuple(dict.fromkeys(missing))
+
+
+def _provides(
+    specializations: Mapping[str, tuple[LoweredSpecialization, ...]],
+    name: str,
+    extension_name: str,
+    type_tag: str,
+) -> bool:
+    return any(
+        spec.extension_name == extension_name and spec.type_tag == type_tag
+        for spec in specializations.get(name, ())
+    )
 
 
 def _duplicate_case_diagnostics(

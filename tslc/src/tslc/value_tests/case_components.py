@@ -337,6 +337,25 @@ class ValueTestConversionFuzz:
 
 
 @dataclass(frozen=True, slots=True)
+class ValueTestRuntimeLength:
+    """A register whose length only the machine knows. The case runs where the lengths agree.
+
+    Such a register has no array type and no integral mask, so lanes travel through memory and
+    a mask is compared lane by lane."""
+
+    lanes_template: str
+    mask_check_template: str
+    load_name: str
+    store_name: str
+
+    def __post_init__(self) -> None:
+        if not all(
+            (self.lanes_template, self.mask_check_template, self.load_name, self.store_name)
+        ):
+            raise ValueError("value-test runtime length requires templates and load/store names")
+
+
+@dataclass(frozen=True, slots=True)
 class ValueTestDifferential:
     """Hardware-vs-generic comparison harness, optionally with runtime fuzzing."""
 
@@ -351,6 +370,7 @@ class ValueTestDifferential:
     # Draw whole numbers whose sum is exact in every order of the additions.
     exact_sum_inputs: bool = False
     conversion: ValueTestConversionFuzz | None = None
+    runtime_length: ValueTestRuntimeLength | None = None
     fuzz_seed: int | None = None
     fuzz_iterations: int = 0
 

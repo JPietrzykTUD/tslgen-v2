@@ -3,6 +3,12 @@
 from __future__ import annotations
 
 from tslc.value_tests.model import ValueTestCasePlan
+from tslc.value_tests.render_cpp_helpers import (
+    hardware_array,
+    hardware_length_guard,
+    hardware_register,
+    hardware_result,
+)
 
 
 def _conversion_fuzz(case: ValueTestCasePlan) -> str:
@@ -13,9 +19,17 @@ def _conversion_fuzz(case: ValueTestCasePlan) -> str:
     conversion = differential.conversion
     base, to = case.base_spelling, target.base_spelling
     hardware = f"tsl::{differential.hardware_extension}"
-    result = hardware if conversion.hardware_target else f"tsl::generic<{target.lanes}>"
+    call = f"tsl::{case.call_name}<Hw, HwTo>({hardware_register(case, 'hin')})"
+    if conversion.hardware_target:
+        assert target.lanes is not None
+        result = hardware
+        store = hardware_result(case, "hw", call, target.lanes, vector="HwTo")
+    else:
+        result = f"tsl::generic<{target.lanes}>"
+        store = f"typename HwTo::register_type hw = {call};"
     lines = [
         f"int {case.function_name}() {{",
+        *hardware_length_guard(case),
         f"  using Hw = tsl::simd<{base}, {hardware}>;",
         f"  using HwTo = tsl::simd<{to}, {result}>;",
         f"  using Ref = tsl::simd<{base}, tsl::generic<{conversion.reference_lanes}>>;",
@@ -23,13 +37,11 @@ def _conversion_fuzz(case: ValueTestCasePlan) -> str:
         f"tsl::generic<{conversion.reference_lanes}>>;",
         f"  std::uint64_t rng = {differential.fuzz_seed}ULL;",
         f"  for (std::size_t iter = 0; iter < {differential.fuzz_iterations}; ++iter) {{",
-        "    typename tsl::array_for<Hw>::type hin;",
+        f"    {hardware_array(case, case.lanes)} hin;",
         "    typename Ref::register_type rin{};",
         f"    for (std::size_t i = 0; i < {case.lanes}; ++i) "
         f"hin[i] = rin[i] = tsl::test::fuzz_next<{base}>(rng);",
-        f"    typename tsl::array_for<HwTo>::type hw = "
-        f"tsl::{differential.to_array_name}<HwTo>(tsl::{case.call_name}<Hw, HwTo>("
-        f"tsl::{differential.from_array_name}<Hw>(hin)));",
+        f"    {store}",
         f"    typename RefTo::register_type ref = tsl::{case.call_name}<Ref, RefTo>(rin);",
     ]
     if conversion.in_range_only:

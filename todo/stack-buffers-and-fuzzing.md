@@ -1,6 +1,6 @@
 # Backlog: stack buffers for SVE and RISC-V, and fuzzing for Rust and RISC-V
 
-Status: step 1 done, steps 2 and 3 planned for rc.5. Added 29 December 2026.
+Status: steps 1 and 2 done, step 3 planned for rc.5. Added 29 December 2026.
 
 **Fuzzing** means: give thousands of random and special inputs to the SIMD version and to a simple reference version, and compare the results.
 
@@ -15,10 +15,12 @@ Done on 31 December 2026, on the branch `rc5-stack-buffers`.
 - **Masks:** `tsl::with_lane_bits<Vec>(mask, function)` passes the bits of a mask to a function, from a box of one register.
 
 ## Step 2: fuzz the variable-length builds
+Done on 1 January 2027, on the branch `rc5-processor-report`.
+
 - **The problem:** the reference must know the vector length when it is compiled. These builds learn it only when they run.
-- **The trick:** compare in pieces of 128 bits. If each result lane depends only on the same input lane, the reference can check piece by piece, for any length.
-- **Run it** at 128, 256 and 512 bits in the emulator, with the same program.
-- **Not covered this way:** primitives that move or combine lanes, such as `reverse`, `compress` and `hmax`. Most of their code is shared with the fixed-length variants, which are fuzzed.
+- **The solution:** each test exists for 128, 256 and 512 bits, with a reference of that length, and runs only where the machine has this length. The first plan was to compare pieces of 128 bits. That would have left out every function that moves lanes, such as `reverse` and `compress`.
+- **Result:** of 147 functions, tests now call 126 directly instead of 109. All of them pass in the emulator at all three lengths.
+- **Check:** three planted mistakes were found, one of them only from 256 bits on.
 
 ## Step 3: fuzz Rust
 - **Today:** Rust runs only the hand-written tests on real SIMD types. The old wrong `cast` was in Rust too, and nobody noticed.
