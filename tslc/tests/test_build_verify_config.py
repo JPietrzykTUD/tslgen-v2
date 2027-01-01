@@ -1206,7 +1206,7 @@ def test_cpp_value_test_run_configures_sde_as_test_launcher(tmp_path: Path) -> N
     assert f"-DTSL_TEST_LAUNCHER={sys.executable};-hsw;--" in configure
     assert seen[-2].argv[0] == "cmake"
     assert seen[-1].argv[0] == "ctest"
-    assert seen[-1].argv[-2:] == ("--timeout", "180")
+    assert seen[-1].argv[-2:] == ("--timeout", "600")
 
 
 def test_sde_cpp_value_tests_pin_default_compiler_over_ambient_cxx(
@@ -1412,7 +1412,7 @@ def test_cpp_qemu_value_tests_configure_cmake_cross_emulator(
     assert emulator.startswith(f"-DCMAKE_CROSSCOMPILING_EMULATOR={sys.executable};")
     assert emulator.endswith(";-cpu;cortex-a76")
     assert seen[-1].argv[0] == "ctest"
-    assert seen[-1].argv[-2:] == ("--timeout", "180")
+    assert seen[-1].argv[-2:] == ("--timeout", "600")
 
 
 def test_cpp_runner_variants_execute_one_built_binary_for_every_vector_length(
@@ -1506,7 +1506,7 @@ def test_cpp_runner_variants_execute_one_built_binary_for_every_vector_length(
     ) == (128, 256, 512)
     assert len({command.argv[-1] for command in tests}) == 1
     assert tests[0].argv[0] == sys.executable
-    assert all(command.timeout_seconds == 180 for command in tests)
+    assert all(command.timeout_seconds == 600 for command in tests)
     assert report.attestation_path == (
         tmp_path / ".tslctmp/verification/attestation.json"
     )
@@ -1697,7 +1697,7 @@ def test_cpp_wasm_value_tests_configure_wasi_and_wasmtime(tmp_path: Path) -> Non
     assert "-DCMAKE_CXX_COMPILER_TARGET=wasm32-wasip1" in configure
     assert f"-DTSL_TEST_LAUNCHER={sys.executable}" in configure
     assert seen[-1].argv[0] == "ctest"
-    assert seen[-1].argv[-2:] == ("--timeout", "180")
+    assert seen[-1].argv[-2:] == ("--timeout", "600")
 
 
 def test_cpp_wasm_default_compiler_uses_configured_wasi_tool_or_clang() -> None:
