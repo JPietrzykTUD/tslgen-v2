@@ -756,6 +756,22 @@ def test_immediates_constants_and_chunks_run_on_hardware_types(
     assert immediates("fuzz_convert_avx2_convert_up_si16_to_si32_chunk_") == {"0", "1"}
 
 
+@pytest.mark.parametrize(("profile", "compared"), (("rvv512m2", True), ("rvv1024m4", False)))
+def test_chunk_conversions_need_a_reference_of_the_same_length(
+    data_root: Path, machine_profiles_path: Path, profile: str, compared: bool
+) -> None:
+    source = _values_source(
+        data_root,
+        machine_profiles_path,
+        fuzz=True,
+        primitives=("convert_up", "load_convert_up"),
+        profile=profile,
+    )
+    # The generic chunk conversions end at 512 bits, other generic conversions take any length.
+    assert (f"int fuzz_convert_{profile}_convert_up_si16_to_si32_chunk_1()" in source) is compared
+    assert f"int fuzz_convert_{profile}_load_convert_up_si16_to_si32()" in source
+
+
 def test_resized_registers_expect_lanes_of_their_operands(
     data_root: Path, machine_profiles_path: Path
 ) -> None:

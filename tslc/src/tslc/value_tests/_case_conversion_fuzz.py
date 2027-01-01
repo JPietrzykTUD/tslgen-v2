@@ -64,6 +64,8 @@ def conversion_fuzz_cases(
             continue
         target_lanes = lanes if keeps_lanes else register_lanes
         if spec.immediate is not None:
+            if not _generic_converts_chunks(specs, spec.type_tag, target_tag, lanes):
+                continue
             reference_lanes, reference_target_lanes = lanes, register_lanes
             compared_lanes = register_lanes
         elif contract is not None and contract.kind is ConversionKind.BIT_PATTERN:
@@ -133,6 +135,21 @@ def conversion_fuzz_cases(
                 )
             )
     return emitted
+
+
+def _generic_converts_chunks(
+    specs: tuple[LoweredSpecialization, ...], source_tag: str, target_tag: str, lanes: int
+) -> bool:
+    """These generic conversions exist for each register length on its own, up to 512 bits."""
+
+    return any(
+        spec.uses_sized_vector
+        and spec.type_tag == source_tag
+        and spec.target is not None
+        and spec.target.base_tag == target_tag
+        and spec.lane_parameter == str(lanes)
+        for spec in specs
+    )
 
 
 def _chunks(spec: LoweredSpecialization) -> tuple[str | None, ...]:
