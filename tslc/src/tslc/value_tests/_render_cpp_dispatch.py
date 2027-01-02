@@ -32,7 +32,6 @@ from tslc.value_tests._render_cpp_core import (
 from tslc.value_tests._render_cpp_conversion import (
     _convert,
     _differential,
-    _differential_fuzz,
     _extension_extract,
     _extension_insert,
     _extension_result,
@@ -43,7 +42,7 @@ from tslc.value_tests._render_cpp_conversion import (
     _scalable_repr_cast,
     _target_imask,
 )
-from tslc.value_tests._render_cpp_conversion_fuzz import _conversion_fuzz
+from tslc.value_tests._render_cpp_fuzz import _conversion_fuzz, _differential_fuzz
 from tslc.value_tests._render_cpp_memory import (
     _indexed_load,
     _indexed_store,
@@ -64,6 +63,7 @@ from tslc.value_tests._render_cpp_memory import (
     _scalable_masked_pointer_load,
     _scalable_masked_pointer_store,
     _scalar_pointer_load,
+    _scalar_pointer_store,
     _store,
     _stream,
 )
@@ -128,6 +128,7 @@ CPP_VALUE_TEST_RENDERER = ValueTestRendererCapability(
         "runtime_failure": _runtime_failure,
         "repr_cast": _repr_cast,
         "scalar_pointer_load": _scalar_pointer_load,
+        "scalar_pointer_store": _scalar_pointer_store,
         "scalar_result": _scalar_result,
         "scalar_vector": _scalar_vector,
         "scalable_golden": render_value_case,

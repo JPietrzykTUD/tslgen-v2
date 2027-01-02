@@ -56,7 +56,7 @@ from tslc.backend.cpp_profile import (
 from tslc.backend.cpp_processor import CPP_PROCESSOR_HEADER
 from tslc.backend.emitted_profile import EmittedProfile, used_extensions
 from tslc.backend.helper_requirements import BackendHelperPlan
-from tslc.backend.processor_choice import processors_to_test
+from tslc.backend.processor_choice import processors_to_test, tailored_processors
 from tslc.backend.target_capability import is_width_indexed_register_extension
 from tslc.catalog.model import Extension
 from tslc.catalog.processors import Processor
@@ -190,6 +190,8 @@ class CppProfileRenderModel:
     compile_options: tuple[CppCompilerOption, ...]
     # Processors that additional test programs name.
     tested_processors: tuple[str, ...] = ()
+    # Processors that change a choice when a build names them.
+    tailored_processors: tuple[str, ...] = ()
 
     @property
     def base_header(self) -> CppProfileHeader:
@@ -247,6 +249,9 @@ def cpp_project_render_model(
             replace(
                 _cpp_profile_model(profile),
                 tested_processors=tested_processors[profile.profile.name],
+                tailored_processors=tailored_processors(
+                    profile.specializations("cpp")
+                ),
             )
             for profile in profiles
         ),

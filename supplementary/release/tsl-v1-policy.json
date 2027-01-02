@@ -138,7 +138,8 @@
         "shift_right_imask#im:=(im,usize)",
         "test_imask#im:=(im,usize)",
         "to_integral#im:=m",
-        "to_mask#m:=im"
+        "to_mask#m:=im",
+        "trim_imask#im:=im"
       ],
       "type_tags": [],
       "reason_id": "TSL-V1-RUNTIME-SCALABLE-NO-INTEGRAL-MASK",
@@ -153,7 +154,8 @@
         "shift_right_imask#im:=(im,usize)",
         "test_imask#im:=(im,usize)",
         "to_integral#im:=m",
-        "to_mask#m:=im"
+        "to_mask#m:=im",
+        "trim_imask#im:=im"
       ],
       "type_tags": ["si8", "ui8"],
       "reason_id": "TSL-V1-NO-INTEGRAL-MASK-ABOVE-64-LANES",
@@ -361,6 +363,7 @@
       "shift_left_imask#im:=(im,usize)",
       "shift_right_imask#im:=(im,usize)",
       "table_lookup#v:=(v,vidx,v)",
+      "trim_imask#im:=im",
       "tzc#usize:=m"
     ]
   }

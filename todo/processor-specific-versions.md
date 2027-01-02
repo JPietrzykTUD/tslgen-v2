@@ -18,7 +18,6 @@ processors is `tsldata/detail/processors.tsl`. For native builds the compiler te
 
 **Open:**
 
-- The build does not say which processor it took. It only reports an unknown name.
 - AVX2 on Zen 4 and Zen 1: a plain loop is still faster than every version with AVX2, except on Zen 1 with 32-bit
   lanes and nearly all rows kept.
 - Zen 2 and Zen 3 are not measured. They take the version for Zen 1 and Zen 4.
@@ -49,8 +48,9 @@ only choose by instruction set today.
 
 | Case | Fast on | Slow on |
 | --- | --- | --- |
-| `compress_store`, AVX2, 32- and 64-bit lanes, one masked store | Intel, AMD Zen 5 | AMD Zen 1 to Zen 4: up to 1.9 times as slow as copying in pieces on Zen 1 and about twice on Zen 4 (both measured) |
+| `compress_store`, AVX2, 32- and 64-bit lanes, one masked store | Intel, AMD Zen 5 | AMD Zen 1 to Zen 4: storing both halves (`store_halves`) takes 17 to 25 percent less time for 32-bit lanes on Zen 1 and Zen 4. Copying in pieces only looked faster, because the measurement repeated its data |
 | `compress_store`, AVX-512, 32- and 64-bit lanes, packing into memory | Intel | AMD Zen 4: 10 to 19 times as slow as packing in the register ([measured](zen4-measurement.md)), which costs Intel up to 1.5 times |
+| `gather`, 256 bits, 32- and 64-bit lanes, one instruction | AMD Zen 4, Intel Sapphire Rapids | Intel Cascade Lake: 2.9 to 4.1 times as slow as loading lane by lane, because its microcode protects against gather data sampling. The version `load_lanes` does that |
 
 **Requirements from the user:**
 

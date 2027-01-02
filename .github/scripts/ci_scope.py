@@ -134,7 +134,10 @@ def classify_paths(paths: tuple[str, ...]) -> CiScope:
 
     build_tests = generated_profiles or _any_path(
         changed,
-        exact=("tslc/tests/test_build_verify.py",),
+        exact=(
+            "tslc/tests/test_build_verify.py",
+            "tslc/tests/test_value_tests.py",
+        ),
     )
 
     coverage = shared_ci or compiler or profiles or _any_path(

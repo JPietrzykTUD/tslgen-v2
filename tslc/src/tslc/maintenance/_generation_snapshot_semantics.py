@@ -521,6 +521,8 @@ def _serialize_value_test_differential(
         "mask_from_bits_template": value.mask_from_bits_template,
         "nonzero_argument_index": value.nonzero_argument_index,
         "lane_bit_count_argument_index": value.lane_bit_count_argument_index,
+        "lane_index_argument_index": value.lane_index_argument_index,
+        "lane_bits_only": value.lane_bits_only,
         "exact_sum_inputs": value.exact_sum_inputs,
         "conversion": (
             None
@@ -528,8 +530,19 @@ def _serialize_value_test_differential(
             else {
                 "hardware_target": value.conversion.hardware_target,
                 "reference_lanes": value.conversion.reference_lanes,
+                "reference_target_lanes": value.conversion.reference_target_lanes,
                 "compared_lanes": value.conversion.compared_lanes,
                 "in_range_only": value.conversion.in_range_only,
+            }
+        ),
+        "runtime_length": (
+            None
+            if value.runtime_length is None
+            else {
+                "lanes_template": value.runtime_length.lanes_template,
+                "mask_check_template": value.runtime_length.mask_check_template,
+                "load_name": value.runtime_length.load_name,
+                "store_name": value.runtime_length.store_name,
             }
         ),
         "fuzz_seed": value.fuzz_seed,

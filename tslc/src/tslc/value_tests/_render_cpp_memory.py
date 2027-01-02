@@ -11,7 +11,13 @@ from tslc.value_tests.render_cpp_helpers import (
     append_runtime_vector_input as _append_runtime_vector_input,
     axis_suffix as _axis_suffix,
     cpp_string_literal as _cpp_string_literal,
+    hardware_array as _hardware_array,
+    hardware_length_guard as _hardware_length_guard,
     hardware_mask as _hardware_mask,
+    hardware_mask_check as _hardware_mask_check,
+    hardware_mask_result as _hardware_mask_result,
+    hardware_register as _hardware_register,
+    hardware_result as _hardware_result,
     scalable_header as _scalable_header,
     scalable_mask_check as _scalable_mask_check,
     scalable_mask_from_bits as _scalable_mask_from_bits,
@@ -48,17 +54,16 @@ def _vector_type(case: ValueTestCasePlan, base: str, lanes: int) -> str:
 def _register(
     case: ValueTestCasePlan, vector: str, name: str, source: str, lanes: int
 ) -> list[str]:
-    differential = case.differential
-    if differential is None:
+    if case.differential is None:
         return [
             f"  typename {vector}::register_type {name};",
             f"  for (std::size_t i = 0; i < {lanes}; ++i) {name}[i] = {source}[i];",
         ]
     return [
-        f"  typename tsl::array_for<{vector}>::type {name}_lanes;",
+        f"  {_hardware_array(case, lanes, vector=vector)} {name}_lanes;",
         f"  for (std::size_t i = 0; i < {lanes}; ++i) {name}_lanes[i] = {source}[i];",
         f"  typename {vector}::register_type {name} = "
-        f"tsl::{differential.from_array_name}<{vector}>({name}_lanes);",
+        f"{_hardware_register(case, f'{name}_lanes', vector=vector)};",
     ]
 
 
@@ -69,13 +74,9 @@ def _control_mask(case: ValueTestCasePlan) -> str:
 
 
 def _vector_result(case: ValueTestCasePlan, call: str) -> str:
-    differential = case.differential
-    if differential is None:
+    if case.differential is None:
         return f"  typename Vec::register_type result = {call};"
-    return (
-        "  typename tsl::array_for<Vec>::type result = "
-        f"tsl::{differential.to_array_name}<Vec>({call});"
-    )
+    return f"  {_hardware_result(case, 'result', call, case.lanes, vector='Vec')}"
 
 
 def _memory_alignment(case: ValueTestCasePlan) -> str:
@@ -99,6 +100,24 @@ def _scalar_pointer_load(case: ValueTestCasePlan) -> str:
         f"  {case.base_spelling} result = tsl::{case.call_name}<Vec{axis}>(buf + {memory.buffer_offset});",
         f"  {case.base_spelling} expected = {expected};",
         f'  return tsl::test::check_scalar<{case.base_spelling}>("{case.case_name}", result, expected);',
+        "}",
+    ]
+    return "\n".join(lines)
+
+def _scalar_pointer_store(case: ValueTestCasePlan) -> str:
+    memory = _memory(case)
+    value = cpp_literal(case.inputs.scalars[0], case.type_tag)
+    expected = cpp_literal_list(case.expectation.values, case.type_tag)
+    buflen = _buffer_length(case)
+    lines = [
+        f"int {case.function_name}() {{",
+        f"  using Vec = tsl::simd<{case.base_spelling}, tsl::generic<{case.lanes}>>;",
+        f"  const {case.base_spelling} value = {value};",
+        f"  {case.base_spelling} buf[{buflen}] = {{0}};",
+        f"  tsl::{case.call_name}<Vec{_axis_suffix(case)}>(buf + {memory.buffer_offset}, value);",
+        f"  static const {case.base_spelling} expected[{buflen}] = {{{expected}}};",
+        f'  return tsl::test::check_lanes<{case.base_spelling}>('
+        f'"{case.case_name}", buf, expected, {buflen});',
         "}",
     ]
     return "\n".join(lines)
@@ -134,6 +153,7 @@ def _mask_pointer_load(case: ValueTestCasePlan) -> str:
     )
     lines = [
         f"int {case.function_name}() {{",
+        *_hardware_length_guard(case),
         f"  using Vec = {_vector_type(case, case.base_spelling, case.lanes)};",
         f"  static const {storage_type} in0[{buflen}] = {{{literals}}};",
         f"  {_memory_alignment(case)}{storage_type} buf[{buflen}] = {{0}};",
@@ -142,9 +162,16 @@ def _mask_pointer_load(case: ValueTestCasePlan) -> str:
     if case.differential is not None:
         lines.extend(
             [
-                f"  auto result = tsl::{case.differential.to_integral_name}<Vec>({call});",
-                f'  return tsl::test::check_mask_match("{case.case_name}", result, '
-                f"{_uint_literal(str(expected_bits))}, {case.lanes});",
+                f"  auto result = {_hardware_mask_result(case, call, vector='Vec')};",
+                "  return "
+                + _hardware_mask_check(
+                    case,
+                    case.case_name,
+                    "result",
+                    _uint_literal(str(expected_bits)),
+                    vector="Vec",
+                )
+                + ";",
                 "}",
             ]
         )
@@ -167,6 +194,7 @@ def _mask_store(case: ValueTestCasePlan) -> str:
     buflen = _buffer_length(case)
     lines = [
         f"int {case.function_name}() {{",
+        *_hardware_length_guard(case),
         f"  using Vec = {_vector_type(case, case.base_spelling, case.lanes)};",
         _control_mask(case),
         f"  {_memory_alignment(case)}{buffer_type} buf[{buflen}] = {{0}};",
@@ -191,6 +219,7 @@ def _masked_pointer_load(case: ValueTestCasePlan) -> str:
     axis = _axis_suffix(case)
     lines = [
         f"int {case.function_name}() {{",
+        *_hardware_length_guard(case),
         f"  using Vec = {_vector_type(case, case.base_spelling, case.lanes)};",
         _control_mask(case),
         f"  static const {case.base_spelling} in0[{case.lanes}] = {{{literals}}};",
@@ -332,6 +361,7 @@ def _indexed_load(case: ValueTestCasePlan) -> str:
     pointer_indices = index.style == "pointer"
     lines = [
         f"int {case.function_name}() {{",
+        *_hardware_length_guard(case),
         f"  using Vec = {_vector_type(case, case.base_spelling, lanes)};",
         f"  using Indices = {_vector_type(case, index_base, index_lanes)};",
         f"  static const {case.base_spelling} data_in[{len(case.inputs.vectors[0])}] = {{{data}}};",
@@ -379,6 +409,7 @@ def _indexed_store(case: ValueTestCasePlan) -> str:
     buflen = _buffer_length(case)
     lines = [
         f"int {case.function_name}() {{",
+        *_hardware_length_guard(case),
         f"  using Vec = {_vector_type(case, case.base_spelling, lanes)};",
         f"  using Indices = {_vector_type(case, index_base, index_lanes)};",
         f"  static const {case.base_spelling} value_in[{lanes}] = {{{values}}};",
@@ -678,6 +709,7 @@ def _load(case: ValueTestCasePlan) -> str:
     axis = _axis_suffix(case)
     lines = [
         f"int {case.function_name}() {{",
+        *_hardware_length_guard(case),
         f"  using Vec = {_vector_type(case, case.base_spelling, case.lanes)};",
         f"  static const {case.base_spelling} data[{case.lanes}] = {{{literals}}};",
         f"  {_memory_alignment(case)}{case.base_spelling} "
@@ -886,6 +918,7 @@ __all__ = (
     "_scalable_lane_bits_load",
     "_scalable_lane_bits_store",
     "_scalar_pointer_load",
+    "_scalar_pointer_store",
     "_mask_pointer_load",
     "_mask_store",
     "_scalable_mask_store",

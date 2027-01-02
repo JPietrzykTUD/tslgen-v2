@@ -25,6 +25,7 @@ from tslc.value_tests._case_memory import (
     masked_pointer_store_case,
     memory_copy_case,
     scalar_pointer_load_case,
+    scalar_pointer_store_case,
     store_case,
     stream_case,
 )
@@ -139,6 +140,9 @@ def default_value_test_patterns(
             differential=True,
         ),
         _simple(
+            scalar_pointer_store_case, "void", ("ptr", "s"), support=support, allow_axis=True
+        ),
+        _simple(
             masked_pointer_store_case,
             "void",
             ("m", "ptr", "v"),
@@ -169,11 +173,12 @@ def default_value_test_patterns(
         ),
         _simple(scalar_result_case, "s", ("m",), support=support),
         _simple(scalar_result_case, "s", ("s",), support=support),
-        _simple(scalar_result_case, "s", ("v", "s"), support=support),
+        _simple(scalar_result_case, "s", ("v", "s"), support=support, differential=True),
         _MaskCountPattern(),
-        _simple(scalar_result_case, "usize", ("s",), support=support),
+        _simple(scalar_result_case, "usize", ("s",), support=support, differential=True),
         _MaskConversionPattern(scalar_result_case, "im", ("m",)),
         _TargetImaskPattern(),
+        _simple(scalar_result_case, "im", ("im",), support=support, differential=True),
         _simple(
             scalar_result_case,
             "im",
@@ -187,13 +192,15 @@ def default_value_test_patterns(
             ("im", "usize"),
             support=support,
             allow_generic_params=True,
+            differential=True,
         ),
-        _simple(scalar_result_case, "im", ("im", "im"), support=support),
+        _simple(scalar_result_case, "im", ("im", "im"), support=support, differential=True),
         _simple(
             scalar_result_case,
             "im",
             ("im", "im", "usize"),
             support=support,
+            differential=True,
         ),
         _simple(scalar_result_case, "im", ("im", "im", "im"), support=support),
         _simple(
@@ -218,7 +225,7 @@ def default_value_test_patterns(
         _MaskLogicPattern(),
         _MaskConstantPattern(),
         _MaskConversionPattern(mask_result_case, "m", ("im",)),
-        _simple(mask_result_case, "m", ("m", "v"), support=support),
+        _simple(mask_result_case, "m", ("m", "v"), support=support, differential=True),
         _simple(
             mask_result_case,
             "m",
@@ -235,8 +242,8 @@ def default_value_test_patterns(
             build_hardware_cases=hardware_mask_load_cases,
         ),
         _simple(vector_to_array_case, "s[]", ("v",), support=support),
-        _simple(broadcast_case, "v", ("s",), support=support),
-        _simple(scalar_vector_case, "v", ("s", "s"), support=support),
+        _simple(broadcast_case, "v", ("s",), support=support, differential=True),
+        _simple(scalar_vector_case, "v", ("s", "s"), support=support, differential=True),
         _simple(
             scalar_vector_case,
             "v",
@@ -253,7 +260,9 @@ def default_value_test_patterns(
             differential=True,
         ),
         _MaskedScalarVectorPattern(),
-        _simple(lane_list_case, "v", (support.lane_list_kind,), support=support),
+        _simple(
+            lane_list_case, "v", (support.lane_list_kind,), support=support, differential=True
+        ),
         _ImmediatePattern(support),
         _MaskToVectorPattern(),
         _MaskStorePattern(),

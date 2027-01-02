@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from cpp_value_sources import cpp_value_tests, render_cpp_value_tests
 import tslc.pipeline as pipeline_module
 from tslc.api import generate_project
 from tslc.catalog.machine_profiles import MachineProfile
@@ -91,7 +92,7 @@ from tslc.value_tests.model import (
 from tslc.value_tests.param_layouts import scalar_type_tag_from_expr
 from tslc.value_tests.renderer_capability import ValueTestRendererCapability
 from tslc.value_tests._render_cpp_dispatch import CPP_VALUE_TEST_RENDERER
-from tslc.value_tests.render_cpp import CPP_VALUE_TEST_SUPPORT, render_cpp_values_runner
+from tslc.value_tests.render_cpp import CPP_VALUE_TEST_SUPPORT
 from tslc.value_tests.render_rust import (
     RUST_VALUE_TEST_RENDERER,
     RUST_VALUE_TEST_SUPPORT,
@@ -377,7 +378,7 @@ def test_runtime_failure_cases_plan_and_render_for_both_backends(
     assert [case.kind for case in plan.profiles_for("rust")[0].cases] == [
         "runtime_failure"
     ]
-    cpp_source = render_cpp_values_runner(
+    cpp_source = render_cpp_value_tests(
         plan.profiles_for("cpp")[0], render_assets
     )
     rust_source = render_rust_values_file(plan.profiles_for("rust"), render_assets)
@@ -447,7 +448,7 @@ def test_scalable_runtime_failure_materializes_vector_and_mask_inputs(
     scalable = plan.profiles[0].cases[1]
     assert scalable.scalable is not None
     assert scalable.scalable.mask_bits == (10,)
-    source = render_cpp_values_runner(plan.profiles[0], render_assets)
+    source = render_cpp_value_tests(plan.profiles[0], render_assets)
     assert "using Vec = tsl::simd<std::int32_t, tsl::sve>;" in source
     assert "tsl::load<Vec, false>(in0.data())" in source
     assert "make_mask<tsl::simd<std::int32_t, tsl::sve>>(10ull, 4, lanes)" in source
@@ -738,7 +739,7 @@ def test_masked_immediate_cases_plan_and_render_for_both_backends(
     assert [case.kind for case in plan.profiles_for("rust")[0].cases] == [
         "immediate"
     ]
-    cpp_source = render_cpp_values_runner(
+    cpp_source = render_cpp_value_tests(
         plan.profiles_for("cpp")[0], render_assets
     )
     rust_source = render_rust_values_file(plan.profiles_for("rust"), render_assets)
@@ -925,7 +926,7 @@ def test_arithmetic_checked_and_immediate_corpus_cases_have_typed_coverage(
     assert len(rust_negative_manifests) == 4
     assert all(
         path.removeprefix("cpp/tests/").removesuffix(".cpp")
-        not in artifacts["cpp/tests/values_avx2.cpp"]
+        not in cpp_value_tests(artifacts, "avx2")
         for path in cpp_negative_paths
     )
     assert all(
@@ -1466,7 +1467,7 @@ def test_planner_preserves_trailing_masks_for_indexed_memory_cases(
         ("gather_mask", ("10",)),
         ("scatter_mask", ("10",)),
     ]
-    source = render_cpp_values_runner(plan.profiles_for("cpp")[0], render_assets)
+    source = render_cpp_value_tests(plan.profiles_for("cpp")[0], render_assets)
     assert "gather_mask<Vec, Indices, 4>(mask, data, idx, source)" in source
     assert "scatter_mask<Vec, Indices, 4>(mask, data, idx, values)" in source
 
@@ -1640,7 +1641,7 @@ def test_runtime_lane_and_mask_mutation_shapes_reuse_typed_case_kinds(
         ("set_mask_lane", "checked_precondition"),
     ]
     checked = [case for case in cases if case.kind == "checked_precondition"]
-    cpp = render_cpp_values_runner(
+    cpp = render_cpp_value_tests(
         ValueTestProfilePlan("cpp", "unit", tuple(checked)), render_assets
     )
     assert "Vec::lane_count()" in cpp
@@ -1843,7 +1844,7 @@ def test_lane_list_value_tests_are_planned_and_rendered(
 
     assert [case.kind for case in plan.profiles_for("cpp")[0].cases] == ["lane_list"]
     assert [case.kind for case in plan.profiles_for("rust")[0].cases] == ["lane_list"]
-    cpp_source = render_cpp_values_runner(plan.profiles_for("cpp")[0], render_assets)
+    cpp_source = render_cpp_value_tests(plan.profiles_for("cpp")[0], render_assets)
     rust_source = render_rust_values_file(plan.profiles_for("rust"), render_assets)
     assert "typename tsl::array_for<Vec>::type values;" in cpp_source
     assert "tsl::set<Vec>(values)" in cpp_source
@@ -1944,12 +1945,68 @@ def test_lane_bits_store_plan_uses_a_byte_buffer(
         assert case.memory is not None
         assert case.memory.storage == "lane_bits"
         assert case.memory.buffer_length == 1
-    cpp_source = render_cpp_values_runner(plan.profiles_for("cpp")[0], render_assets)
+    cpp_source = render_cpp_value_tests(plan.profiles_for("cpp")[0], render_assets)
     rust_source = render_rust_values_file(
         (plan.profiles_for("rust")[0],), render_assets
     )
     assert "std::uint8_t buf[1]" in cpp_source
     assert "[u8; 1]" in rust_source
+
+
+@pytest.mark.parametrize(
+    ("expected", "status"),
+    # The case must say what the buffer holds at the place of the value.
+    ((("0", "5", "0"), "emitted"), (("0",), "authored_unplanned")),
+)
+def test_scalar_store_plan_checks_the_whole_buffer(
+    render_assets: RenderAssets, expected: tuple[str, ...], status: str
+) -> None:
+    primitive = Primitive(
+        "store",
+        "void:=(ptr,s)",
+        ("ptr", "scalar"),
+        (),
+        (),
+        attributes={"aligned": "false"},
+        tests=(
+            TslTestCase(
+                name="store_si32_scalar",
+                type_tag="si32",
+                tags=("scalar",),
+                inputs=(TslTestArg("scalar", scalar="5"),),
+                expected=expected,
+                offset=1,
+                attrs={"aligned": "false"},
+            ),
+        ),
+    )
+    catalog = _catalog(primitive, *_harness_primitives())
+    spec = _spec(
+        "store",
+        "store",
+        param_kinds=("ptr", "s"),
+        result_kind="void",
+        axis=(("aligned", "false"),),
+    )
+    profile = _profile(cpp={"store": (spec,)}, rust={"store": (spec,)})
+
+    plan = ValueTestPlanner(catalog, _VALUE_TEST_SUPPORTS).plan(_inputs(profile))
+
+    assert {entry.status for entry in plan.coverage} == {status}
+    if status != "emitted":
+        return
+    for backend in ("cpp", "rust"):
+        case = plan.profiles_for(backend)[0].cases[0]
+        assert case.kind == "scalar_pointer_store"
+        assert case.inputs.scalars == ("5",)
+        assert case.memory is not None
+        assert (case.memory.buffer_offset, case.memory.buffer_length) == (1, 3)
+    cpp_source = render_cpp_value_tests(plan.profiles_for("cpp")[0], render_assets)
+    rust_source = render_rust_values_file((plan.profiles_for("rust")[0],), render_assets)
+    assert "tsl::store<Vec, false>(buf + 1, value);" in cpp_source
+    assert "expected[3] = {0, 5, 0};" in cpp_source
+    assert "store::<Vec, false, _>(" in rust_source
+    assert "buf.as_mut_ptr().add(1)," in rust_source
 
 
 def test_pointer_layout_scalar_resolver_uses_param_type_expression_parser() -> None:
@@ -2138,7 +2195,7 @@ def test_renderers_consume_prebuilt_plans_without_catalog(
         result_kind="v",
         param_kinds=("v", "v"),
     )
-    cpp_source = render_cpp_values_runner(
+    cpp_source = render_cpp_value_tests(
         ValueTestProfilePlan("cpp", "unit-profile", (cpp_case,)), render_assets
     )
     assert "tsl::plus<Vec>(v0, v1)" in cpp_source
@@ -2157,7 +2214,7 @@ def test_renderers_consume_prebuilt_plans_without_catalog(
         result_kind="v",
         param_kinds=("v",),
     )
-    cpp_bitwise_source = render_cpp_values_runner(
+    cpp_bitwise_source = render_cpp_value_tests(
         ValueTestProfilePlan("cpp", "unit-profile", (cpp_bitwise_case,)),
         render_assets,
     )
@@ -2180,7 +2237,7 @@ def test_renderers_consume_prebuilt_plans_without_catalog(
         index_base_spelling="std::uint32_t",
         index_lanes=2,
     )
-    cpp_permute_source = render_cpp_values_runner(
+    cpp_permute_source = render_cpp_value_tests(
         ValueTestProfilePlan("cpp", "unit-profile", (cpp_permute_case,)),
         render_assets,
     )
@@ -2202,7 +2259,7 @@ def test_renderers_consume_prebuilt_plans_without_catalog(
         header_group="clang",
         required_compiler_capabilities=("ext_vector_type_boolean",),
     )
-    guarded_source = render_cpp_values_runner(
+    guarded_source = render_cpp_value_tests(
         ValueTestProfilePlan("cpp", "unit-profile", (guarded_cpp_case,)),
         render_assets,
     )
@@ -2228,7 +2285,7 @@ def test_renderers_consume_prebuilt_plans_without_catalog(
         index_lanes=2,
         index_style="register",
     )
-    cpp_indexed_source = render_cpp_values_runner(
+    cpp_indexed_source = render_cpp_value_tests(
         ValueTestProfilePlan("cpp", "unit-profile", (cpp_indexed_case,)),
         render_assets,
     )
@@ -2265,7 +2322,7 @@ def test_renderers_consume_prebuilt_plans_without_catalog(
         index_lanes=8,
         index_style="pointer",
     )
-    cpp_pointer_source = render_cpp_values_runner(
+    cpp_pointer_source = render_cpp_value_tests(
         ValueTestProfilePlan("cpp", "unit-profile", (cpp_pointer_indexed_case,)),
         render_assets,
     )
@@ -2292,7 +2349,7 @@ def test_renderers_consume_prebuilt_plans_without_catalog(
         store_name="store",
         runtime_lanes_template="svcntb() / sizeof({base_type})",
     )
-    cpp_scalable_source = render_cpp_values_runner(
+    cpp_scalable_source = render_cpp_value_tests(
         ValueTestProfilePlan("cpp", "unit-profile", (cpp_scalable_case,)),
         render_assets,
     )
@@ -2688,7 +2745,7 @@ def test_extension_result_renderers_use_distinct_fixed_extensions(
         from_array_name="from_array",
         to_array_name="to_array",
     )
-    cpp_source = render_cpp_values_runner(
+    cpp_source = render_cpp_value_tests(
         ValueTestProfilePlan("cpp", "unit-profile", (concat,)), render_assets
     )
     assert "using Vec = tsl::simd<std::int32_t, tsl::sse>;" in cpp_source
@@ -3108,7 +3165,11 @@ def test_fuzz_without_backend_fuzz_renderer_reports_explicit_coverage() -> None:
         uses_sized_vector=False,
         lane_parameter=None,
     )
-    planner = ValueTestPlanner(catalog, (RUST_VALUE_TEST_SUPPORT,), fuzz=True)
+    without_fuzz = replace(
+        RUST_VALUE_TEST_SUPPORT,
+        case_kinds=RUST_VALUE_TEST_SUPPORT.case_kinds - {"differential_fuzz"},
+    )
+    planner = ValueTestPlanner(catalog, (without_fuzz,), fuzz=True)
 
     plan = planner.plan(
         (
@@ -3217,10 +3278,9 @@ def test_opt_in_clang_overlays_get_guarded_differential_targets(
         for case in comparison_cases
     )
 
-    values_source = next(
-        artifact.content
-        for artifact in result.artifacts.artifacts
-        if artifact.logical_path == "cpp/tests/values_avx2.cpp"
+    values_source = cpp_value_tests(
+        {artifact.logical_path: artifact.content for artifact in result.artifacts.artifacts},
+        "avx2",
     )
     assert "#if defined(TSL_ENABLE_CLANG)" in values_source
     assert "#if TSL_COMPILER_HAS_EXT_VECTOR_TYPE_BOOLEAN" in values_source
@@ -3480,7 +3540,7 @@ def test_scalable_immediate_cases_plan_and_render_runtime_lanes(
     assert scalable[1].scalable is not None
     assert scalable[1].scalable.mask_bits == (10,)
 
-    source = render_cpp_values_runner(plan.profiles[0], render_assets)
+    source = render_cpp_value_tests(plan.profiles[0], render_assets)
     assert "tsl::load<Vec, false>(in0.data())" in source
     assert "tsl::mul_imm<Vec, 3>(v0)" in source
     assert "tsl::mul_imm_maskz<Vec, 3>(" in source
@@ -3572,7 +3632,7 @@ def test_scalable_lane_conversion_tests_success_and_checked_mismatch(
         cases[1].checked_precondition.kind
         is PreconditionKind.EQUAL_LANE_COUNT
     )
-    source = render_cpp_values_runner(plan.profiles_for("cpp")[0], render_assets)
+    source = render_cpp_value_tests(plan.profiles_for("cpp")[0], render_assets)
     assert "using ToVec = tsl::simd<float, tsl::sve>;" in source
     assert "tsl::convert_lanes<Vec, ToVec>(v0)" in source
     assert "using ToVec = tsl::simd<double, tsl::sve>;" in source
@@ -3967,7 +4027,7 @@ def test_scalable_mask_count_uses_runtime_tiled_oracle(
     assert case.scalable is not None
     assert case.scalable.mask_bits == (10,)
 
-    source = render_cpp_values_runner(plan.profiles[0], render_assets)
+    source = render_cpp_value_tests(plan.profiles[0], render_assets)
     assert "using Vec = tsl::simd<std::int32_t, tsl::sve>;" in source
     assert "make_mask<tsl::simd<std::int32_t, tsl::sve>>(10ull, 4, lanes)" in source
     assert "auto result = tsl::mask_count<Vec>(mask);" in source
@@ -4417,8 +4477,8 @@ def test_render_tests_project_stays_an_assembler() -> None:
 
 def test_value_test_modules_keep_owned_boundaries() -> None:
     value_tests = Path("tslc/src/tslc/value_tests")
-    cpp_values_template = Path(
-        "tslc/src/tslc/backend/assets/cpp_value_tests.cpp.tmpl"
+    cpp_main_template = Path(
+        "tslc/src/tslc/backend/assets/cpp_value_tests_main.cpp.tmpl"
     ).read_text(encoding="utf-8")
     rust_values_template = Path(
         "tslc/src/tslc/backend/assets/rust_value_tests.rs.tmpl"
@@ -4538,7 +4598,8 @@ def test_value_test_modules_keep_owned_boundaries() -> None:
     assert "assets.fill" in render_cpp_entry
     assert "cpp_value_tests.cpp.tmpl" in render_cpp_entry
     assert "std::fprintf" not in render_cpp_entry
-    assert "std::fprintf" in cpp_values_template
+    assert "cpp_value_tests_main.cpp.tmpl" in render_cpp_entry
+    assert "std::fprintf" in cpp_main_template
     assert "assets.fill" in render_rust
     assert "rust_value_tests.rs.tmpl" in render_rust
     assert "rust_value_tests_profile.rs.tmpl" in render_rust
@@ -4851,10 +4912,9 @@ def test_mask_literals_of_wide_registers_stay_within_64_bits(
         test_harness=True,
         value_test_fuzz=True,
     )
-    tests = next(
-        artifact.content
-        for artifact in result.artifacts.artifacts
-        if artifact.logical_path == "cpp/tests/values_rvv1024m1.cpp"
+    tests = cpp_value_tests(
+        {artifact.logical_path: artifact.content for artifact in result.artifacts.artifacts},
+        "rvv1024m1",
     )
 
     assert "mask_from_bits<Hw>(18446744073709551615ull, 64, 128)" in tests

@@ -34,8 +34,9 @@ from tslc.output.verify_model import (
     VerifyProfile,
 )
 
-# Only a hanging program should reach this. Tests of Clang vectors take over a minute in an emulator.
-_TEST_TIMEOUT_SECONDS = 180
+# Only a hanging program should reach this. Tests of Clang vectors take up to three
+# minutes in an emulator.
+_TEST_TIMEOUT_SECONDS = 600
 
 
 def create_cpp_verify_driver() -> VerifyBackendDriver:

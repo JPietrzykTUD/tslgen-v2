@@ -198,7 +198,7 @@ pub unsafe fn store_prefix_halves<T: Copy, const N: usize>(
     count: usize,
 ) {
     let lane = core::mem::size_of::<T>();
-    let mut scratch = core::mem::MaybeUninit::<[T; N]>::uninit();
+    let mut scratch = first;
     let scratch = scratch.as_mut_ptr().expose_provenance();
     let due = BLOCK_FITS.get_unchecked(count);
     let begin = out.expose_provenance();

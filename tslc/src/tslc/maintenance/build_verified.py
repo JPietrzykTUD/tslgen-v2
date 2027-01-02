@@ -210,6 +210,7 @@ BUILD_VERIFIED_PRIMITIVE_SETS: Mapping[str, tuple[str, ...]] = MappingProxyType(
             "overlay_imask",
             "insert_imask",
             "extract_imask",
+            "trim_imask",
         ),
         "test_mask_population_count_builds": ("mask_population_count",),
         "test_nullary_constants_build": ("set_zero", "set_undef", "mask_false"),

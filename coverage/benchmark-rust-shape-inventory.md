@@ -12,11 +12,11 @@ manifest hashes, candidate IDs/body hashes, and policy mapping hashes live in
 ## Summary
 
 - **24 Rust machine profiles** are probed.
-- **5498 selected variant slots** are accounted for.
+- **5600 selected variant slots** are accounted for.
 - **116 benchmark reports** are emitted.
 - **Policy-mapped reports: 1**; **report-only: 115**.
-- **0 signature shapes benchmarked**, **54 not applicable**, **15 gaps**.
-- **5385 strict audit issues**.
+- **0 signature shapes benchmarked**, **55 not applicable**, **15 gaps**.
+- **5487 strict audit issues**.
 
 ## Signature shapes
 
@@ -25,6 +25,7 @@ manifest hashes, candidate IDs/body hashes, and policy mapping hashes live in
 | `im:=(im,im,usize)` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `im:=(im,usize)` | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `im:=(imt,im,usize)` | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
+| `im:=im` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `im:=m` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `m:=()` | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `m:=(m,m)` | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
@@ -54,7 +55,7 @@ manifest hashes, candidate IDs/body hashes, and policy mapping hashes live in
 | `usize:=s` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `v:=()` | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `v:=(cptr,cptr,sImm)` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
-| `v:=(cptr,vidx,sImm)` | 2 | 1 | 1 | 1 | 32 | 0 | 0 | 0 | gap |
+| `v:=(cptr,vidx,sImm)` | 2 | 2 | 9 | 9 | 134 | 0 | 0 | 0 | gap |
 | `v:=(lanes<s>)` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `v:=(m,cptr)` | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `v:=(m,cptr,v)` | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
@@ -99,12 +100,12 @@ manifest hashes, candidate IDs/body hashes, and policy mapping hashes live in
 | masked primitive | 52 | 1 | 0 | 0 | gap |
 | representation-changing result | 16 | 0 | 0 | 0 | not applicable |
 | cross-lane semantics | 22 | 9 | 2995 | 16 | gap |
-| caller-unsafe implementation | 33 | 5 | 596 | 0 | gap |
-| compile-time immediate operand | 21 | 6 | 752 | 6 | gap |
+| caller-unsafe implementation | 33 | 6 | 698 | 0 | gap |
+| compile-time immediate operand | 21 | 7 | 854 | 6 | gap |
 | lane-list operand | 1 | 0 | 0 | 0 | not applicable |
-| generic SIMD-type parameter | 11 | 5 | 1650 | 0 | gap |
+| generic SIMD-type parameter | 11 | 6 | 1752 | 0 | gap |
 | boolean attribute axis | 21 | 2 | 564 | 0 | gap |
-| sized-vector implementation | 176 | 0 | 0 | 0 | not applicable |
+| sized-vector implementation | 177 | 0 | 0 | 0 | not applicable |
 | scalable-vector implementation | 174 | 6 | 781 | 12 | gap |
 | opt-in compiler header implementation | 0 | 0 | 0 | 0 | not applicable |
 
@@ -112,5 +113,5 @@ manifest hashes, candidate IDs/body hashes, and policy mapping hashes live in
 
 | Kind | Count |
 |---|---:|
-| `coverage-gap` | 5382 |
+| `coverage-gap` | 5484 |
 | `inactive-authored-shape` | 3 |

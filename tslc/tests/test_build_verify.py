@@ -6,6 +6,7 @@ Skips a backend whose toolchain is unavailable; fails on any build error.
 from __future__ import annotations
 
 from copy import copy
+import json
 import os
 from pathlib import Path
 import shutil
@@ -236,6 +237,112 @@ def test_cpp_incomplete_compaction_keeps_admitted_algorithms_compilable(
         (str(executable),), check=False, capture_output=True, text=True
     )
     assert executed.returncode == 0, executed.stderr
+
+
+_FUZZ_LANES = (
+    ("si8", "std::int8_t", "i8"),
+    ("ui16", "std::uint16_t", "u16"),
+    ("si32", "std::int32_t", "i32"),
+    ("ui64", "std::uint64_t", "u64"),
+    ("f32", "float", "f32"),
+    ("f64", "double", "f64"),
+)
+
+
+def test_fuzz_inputs_are_the_same_in_both_languages(
+    data_root: Path, machine_profiles_path: Path, tmp_path: Path
+) -> None:
+    cxx, rustc = shutil.which("c++"), shutil.which("rustc")
+    if cxx is None or rustc is None:
+        pytest.skip("a native C++ compiler and rustc are required")
+    result = generate_project(
+        [data_root],
+        machine_profiles_path=machine_profiles_path,
+        primitives=["add"],
+        profiles=["scalar"],
+        type_tags=["si32"],
+        test_harness=True,
+    )
+    assert not has_errors(result.diagnostics), result.diagnostics
+    generated = tmp_path / "generated"
+    write_artifacts(result.artifacts, generated)
+    cpp_draws = "".join(
+        f"""
+    for (int i = 0; i < 2000; ++i) {{
+        show(tsl::test::fuzz_next<{cpp}>(rng));
+        {f"show(tsl::test::fuzz_exact_summand<{cpp}>(rng));" if tag.startswith("f") else ""}
+        std::printf("%d", tsl::test::in_integer_range<std::int32_t>(tsl::test::fuzz_next<{cpp}>(rng)));
+        std::printf("%d", tsl::test::in_integer_range<std::uint64_t>(tsl::test::fuzz_next<{cpp}>(rng)));
+    }}"""
+        for tag, cpp, _ in _FUZZ_LANES
+    )
+    rust_draws = "".join(
+        f"""
+    for _ in 0..2000 {{
+        show({rust}::fuzz_next(&mut rng).to_ne_bytes());
+        {f"show({rust}::fuzz_exact_summand(&mut rng).to_ne_bytes());" if tag.startswith("f") else ""}
+        print!("{{}}", in_integer_range::<i32>({rust}::fuzz_next(&mut rng)) as u8);
+        print!("{{}}", in_integer_range::<u64>({rust}::fuzz_next(&mut rng)) as u8);
+    }}"""
+        for tag, _, rust in _FUZZ_LANES
+    )
+    cpp_source = tmp_path / "draws.cpp"
+    cpp_source.write_text(
+        textwrap.dedent(
+            """\
+            #include "tsl_test_core.hpp"
+            template <class T> void show(T value) {
+                unsigned char bytes[sizeof(T)];
+                std::memcpy(bytes, &value, sizeof(T));
+                for (unsigned char byte : bytes) std::printf("%02x", byte);
+                std::printf(" ");
+            }
+            int main() {
+                std::uint64_t rng = 12345;
+            """
+        ).replace("#include", "#include <cstring>\n#include", 1)
+        + cpp_draws
+        + "\n}\n",
+        encoding="utf-8",
+    )
+    rust_source = tmp_path / "draws.rs"
+    helpers = generated / "rust" / "src" / "tsl_test_core.rs"
+    rust_source.write_text(
+        f"""#[path = {json.dumps(str(helpers))}]
+#[allow(dead_code)]
+mod helpers;
+use helpers::*;
+fn show<const N: usize>(bytes: [u8; N]) {{
+    for byte in bytes {{ print!("{{:02x}}", byte); }}
+    print!(" ");
+}}
+fn main() {{
+    let mut rng: u64 = 12345;
+{rust_draws}
+}}
+""",
+        encoding="utf-8",
+    )
+    outputs = []
+    for command in (
+        (
+            cxx,
+            "-std=c++17",
+            "-DTSL_PROFILE_SCALAR",
+            f"-I{generated / 'cpp' / 'include'}",
+            str(cpp_source),
+            "-o",
+            str(tmp_path / "draws_cpp"),
+        ),
+        (rustc, "--edition=2021", str(rust_source), "-o", str(tmp_path / "draws_rust")),
+    ):
+        compiled = subprocess.run(command, check=False, capture_output=True, text=True)
+        assert compiled.returncode == 0, compiled.stderr
+        executed = subprocess.run((command[-1],), check=True, capture_output=True, text=True)
+        outputs.append(executed.stdout)
+    cpp_output, rust_output = outputs
+    assert len(cpp_output) > 100_000
+    assert cpp_output == rust_output
 
 
 def test_cpp_core_headers_are_self_contained(
@@ -1881,18 +1988,10 @@ def test_rust_core_scalar_cast_matrix(
                     assert_eq!(saturating_cast_value::<$source, u32>(value), value as u32);
                     assert_eq!(saturating_cast_value::<$source, i64>(value), value as i64);
                     assert_eq!(saturating_cast_value::<$source, u64>(value), value as u64);
-                    let expected_f32 = if wide.is_nan() {
-                        f32::NAN
-                    } else if wide > f32::MAX as f64 {
-                        f32::MAX
-                    } else if wide < -(f32::MAX as f64) {
-                        -f32::MAX
-                    } else {
-                        wide as f32
-                    };
+                    // Only integer targets clamp: an f32 has infinities for values out of range.
                     assert_float_eq!(
                         saturating_cast_value::<$source, f32>(value),
-                        expected_f32
+                        wide as f32
                     );
                     assert_float_eq!(
                         saturating_cast_value::<$source, f64>(value),
@@ -2360,6 +2459,52 @@ def _qemu_processor(architecture: str, vector_bits: int) -> str:
         for bits in (128, 256, 512, 768)
     )
     return f"max,sve=on,{lengths}"
+
+
+def test_cpp_build_reports_the_processor_that_it_took(
+    data_root: Path,
+    machine_profiles_path: Path,
+    tmp_path: Path,
+) -> None:
+    if shutil.which("cmake") is None:
+        pytest.skip("cmake is required")
+    result = generate_project(
+        [data_root],
+        machine_profiles_path=machine_profiles_path,
+        primitives=["compress_store"],
+        profiles=["avx2"],
+        type_tags=["si32"],
+        backends=["cpp"],
+    )
+    assert not has_errors(result.diagnostics), result.diagnostics
+    write_report = write_artifacts(result.artifacts, tmp_path / "generated")
+    assert not has_errors(write_report.diagnostics), write_report.diagnostics
+
+    def configured(name: str, *options: str) -> str:
+        process = subprocess.run(
+            (
+                "cmake",
+                "-S",
+                str(tmp_path / "generated" / "cpp"),
+                "-B",
+                str(tmp_path / name),
+                "-DTSL_PROFILE=avx2",
+                *options,
+            ),
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        assert process.returncode == 0, process.stderr
+        return process.stdout
+
+    assert "TSL processor = none named" in configured("unnamed")
+    assert "TSL processor = amd::zen3\n" in configured(
+        "named", "-DTSL_PROCESSOR=amd::zen3"
+    )
+    assert "TSL processor = amd::zen2\n" in configured(
+        "option", "-DCMAKE_CXX_FLAGS=-march=znver2"
+    )
 
 
 @pytest.mark.parametrize(
@@ -3471,7 +3616,7 @@ def test_imask_ops_build(data_root: Path, machine_profiles_path: Path, tmp_path:
     # The imask bit-manipulation ops operate on integral mask storage, not the element type.
     # `overlay_imask` preserves the former OR-overlay behavior; `insert_imask` and
     # `extract_imask` directly change mask width through a target vector type and replacement/
-    # normalized-window semantics. Both backends.
+    # normalized-window semantics. `trim_imask` clears the bits above the last lane. Both backends.
     result = generate_project(
         [data_root],
         machine_profiles_path=machine_profiles_path,

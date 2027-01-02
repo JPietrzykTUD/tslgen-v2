@@ -166,6 +166,9 @@ jobs:
                   test_args+=(--compiler "${TSLC_COMPILER}" --fuzz)
                 elif [[ "${TSLC_BACKENDS}" == "cpp" ]]; then
                   test_args+=(--quality --fuzz)
+                elif [[ -z "${TSLC_VERIFY_PROFILES}" ]]; then
+                  # The shards for several profiles in one crate repeat profiles of the others.
+                  test_args+=(--fuzz)
                 fi
                 if [[ -n "${TSLC_VERIFY_PROFILES}" ]]; then
                   test_args+=(--verify-profiles "${TSLC_VERIFY_PROFILES}")
@@ -799,7 +802,8 @@ jobs:
                   --assert=plain \
                   --tb=short \
                   --durations=10 \
-                  tslc/tests/test_build_verify.py
+                  tslc/tests/test_build_verify.py \
+                  tslc/tests/test_value_tests.py
               '
 
       - name: Upload generated build test logs

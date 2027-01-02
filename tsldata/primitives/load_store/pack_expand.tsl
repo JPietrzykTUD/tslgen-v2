@@ -641,33 +641,38 @@ prim<v:=(m,cptr)>[aligned=*, op=expand] expand_load(m, ptr):
                }
                complete(result);
             """
-    wasm128:
-      arith:
-        requires [simd128]
+    # A masked load promises that the whole register can be read. Here only the active lanes can.
+    [avx2, sse]:
+      [?i32, ?i64, f32, f64]:
+        requires [avx2]
         safety:
           internal_unsafe true
           caller_unsafe true
-          reasons [raw_pointer]
+          reasons [intrinsic, raw_pointer]
         implementation:
           tsil """
-            var<const_infer>(imask, call<primitive=to_integral[Vec]>(m));
-            var<infer>(result, call<primitive=set_zero[Vec]>());
-            var<infer>(offset, 0);
-            loop<generation, scoped>(i, 0, value(vector::length), 1) {
-              if (mask<test, imask>(imask, value(i))) {
-                var<const_infer>(lane, *ptr_add(ptr, offset));
-                result = call<primitive=insert_value[Vec, i]>(
-                  result,
-                  lane
-                );
-                offset += 1;
-              }
-            }
-            complete(result);
+            let<type>(IndexVec, vector::as_base(si32));
+            var<const_infer>(active, cast<static>(scalar::si32, call<primitive=mask_population_count[Vec]>(m)));
+            var<const_infer>(filled, call<primitive=less_than[IndexVec]>(
+              call<primitive=sequence[IndexVec]>(),
+              call<primitive=set1[IndexVec]>(active * (value(type::size_bytes(base::in)) / 4))
+            ));
+            var<const_infer>(packed, intrin<maskload, build[suffix=si32]>(
+              cast<reinterpret, type=const_ptr>(scalar::si32, ptr),
+              filled
+            ));
+            complete(call<primitive=expand[Vec]>(
+              m,
+              call<primitive=set_zero[Vec]>(),
+              call<primitive=reinterpret[IndexVec, Vec]>(packed)
+            ));
           """
-    neon:
+    # Inactive lanes read the first active value, so that no lane needs a jump.
+    [neon, wasm128]:
       arith:
-        requires [neon]
+        requires:
+          neon [neon]
+          wasm128 [simd128]
         safety:
           internal_unsafe true
           caller_unsafe true
@@ -675,18 +680,17 @@ prim<v:=(m,cptr)>[aligned=*, op=expand] expand_load(m, ptr):
         implementation:
           tsil """
             var<const_infer>(imask, call<primitive=to_integral[Vec]>(m));
-            var<infer>(result, call<primitive=set_zero[Vec]>());
-            var<infer>(offset, 0);
-            loop<generation, scoped>(i, 0, value(vector::length), 1) {
-              if (mask<test, imask>(imask, value(i))) {
-                result = call<primitive=insert_value[Vec, i]>(
-                  result,
-                  *ptr_add(ptr, offset)
-                );
-                offset += 1;
+            var<infer>(values, call<primitive=set_zero[Vec]>());
+            if (imask != 0) {
+              var<typed>(scalar::size, offset, 0);
+              loop<generation, scoped>(i, 0, value(vector::length), 1) {
+                var<const_infer>(active, cast<static>(scalar::size, mask<test, imask>(imask, value(i))));
+                var<const_infer>(lane, *ptr_add(ptr, offset * active));
+                values = call<primitive=insert_value[Vec, i]>(values, lane);
+                offset = offset + active;
               }
             }
-            complete(result);
+            complete(call<primitive=mov[Vec], attrs[mask=zero]>(m, values));
           """
     [avx2, sse]:
       arith:
@@ -699,17 +703,18 @@ prim<v:=(m,cptr)>[aligned=*, op=expand] expand_load(m, ptr):
           reasons [raw_pointer]
         implementation:
           tsil """
-               var<const_infer>(imask, call<primitive=to_integral[Vec]>(m));
-               var<infer>(data_array, call<primitive=to_array[Vec]>(call<primitive=set_zero[Vec]>()));
-               var<infer>(offset, 0);
-               loop<generation, scoped>(i, 0, value(vector::length), 1)  {
-                if (mask<test, imask>(imask, value(i))) {
-                  data_array[value(i)] = *ptr_add(ptr, offset);
-                  offset += 1;
-                }
+            var<const_infer>(imask, call<primitive=to_integral[Vec]>(m));
+            var<infer>(values, call<primitive=to_array[Vec]>(call<primitive=set_zero[Vec]>()));
+            if (imask != 0) {
+              var<typed>(scalar::size, offset, 0);
+              loop<generation, scoped>(i, 0, value(vector::length), 1) {
+                var<const_infer>(active, cast<static>(scalar::size, mask<test, imask>(imask, value(i))));
+                values[value(i)] = *ptr_add(ptr, offset * active);
+                offset = offset + active;
               }
-               complete(call<primitive=from_array[Vec]>(data_array));
-            """
+            }
+            complete(call<primitive=mov[Vec], attrs[mask=zero]>(m, call<primitive=from_array[Vec]>(values)));
+          """
     [clang_v128, clang_v256, clang_v512, clang_v128_bool, clang_v256_bool, clang_v512_bool]:
       arith:
         prefer_fixed_native true
@@ -1563,11 +1568,15 @@ prim<v:=cptr+> load_convert_up(ptr):
             implementation:
               tsil """
                    let<type>(OutVec, vector::as_base(ToBase));
-                   var<const_infer>(loaded, intrin<svld1, build>(
+                   // The conversion reads every second f32 lane, so each value needs 64 bits.
+                   var<const_infer>(loaded, intrin<svld1uw_u64>(
                      call<primitive=mask_true[OutVec]>(),
-                     ptr
+                     cast<reinterpret, type=const_ptr>(scalar::ui32, ptr)
                    ));
-                   complete(intrin<svcvt_, build[infix=ToBase, suffix=base::in, post=x]>(call<primitive=mask_true[OutVec]>(), loaded));
+                   complete(intrin<svcvt_, build[infix=ToBase, suffix=base::in, post=x]>(
+                     call<primitive=mask_true[OutVec]>(),
+                     intrin<svreinterpret_f32_u64>(loaded)
+                   ));
                 """
     [clang_v128, clang_v256, clang_v512, clang_v128_bool, clang_v256_bool, clang_v512_bool]:
       arith:

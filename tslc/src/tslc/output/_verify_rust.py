@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from collections.abc import Mapping
 from dataclasses import replace
@@ -33,6 +34,9 @@ from tslc.output.verify_model import (
     VerifyBackend,
     VerifyProfile,
 )
+
+# The module of a generated test program that holds one part of its tests.
+_TEST_PART = re.compile(r"::part_(\d+)::")
 _RUST_WARNING_FLAGS = (
     "-Dwarnings",
     "-Dinvalid-value",
@@ -292,11 +296,15 @@ def _after_rust_command(
     )
     results: list[BuildCommandResult] = []
     diagnostics: list[Diagnostic] = list(followup_diagnostics)
-    for followup in followups:
-        followup_result = runner(followup)
-        results.append(followup_result)
-        if followup_result.returncode != 0:
-            diagnostics.append(command_failure_diagnostic(followup_result))
+    for listing in followups:
+        listed = runner(listing)
+        results.append(listed)
+        # Run the other parts after a failure as well, so that one run shows all failed tests.
+        ran = [runner(command) for command in _rust_test_part_commands(listed)]
+        results.extend(ran)
+        failed = [result for result in (listed, *ran) if result.returncode != 0]
+        diagnostics.extend(command_failure_diagnostic(result) for result in failed)
+        if failed:
             break
     return CommandFollowUp(
         commands=tuple(results),
@@ -397,7 +405,12 @@ def _rust_command_groups(
                 step = "build-tests"
                 extra_args = ("--no-run", "--message-format=json")
         test_environment = (
-            _rust_environment_with_cfg(profile, config, "tsl_value_tests")
+            (
+                *_rust_environment_with_cfg(profile, config, "tsl_value_tests"),
+                # Thousands of tests need a third less memory without debug information. A
+                # failed test shows its inputs and the line.
+                BuildCommandEnvironment(key="CARGO_PROFILE_DEV_DEBUG", value="0"),
+            )
             if config.run_value_tests
             else rust_environment(profile, config)
         )
@@ -602,6 +615,29 @@ def _rust_lint_environment(
     return tuple(environment)
 
 
+def _rust_test_part_commands(listed: BuildCommandResult) -> tuple[BuildCommand, ...]:
+    """One run for each ``part_<number>`` module of a test program, and one for the rest."""
+
+    if listed.returncode != 0:
+        return ()
+    names = [
+        name
+        for line in listed.stdout.splitlines()
+        if (name := line.strip().removesuffix(": test")) != line.strip()
+    ]
+    parts = {int(match[1]) for name in names if (match := _TEST_PART.search(name))}
+    arguments: list[tuple[str, ...]] = [(f"::part_{part}::",) for part in sorted(parts)]
+    if not parts:
+        arguments = [()]
+    elif any(_TEST_PART.search(name) is None for name in names):
+        arguments.append(("--skip", "::part_"))
+    command = listed.command
+    return tuple(
+        replace(command, step="test", argv=(*command.argv[:-1], *extra))
+        for extra in arguments
+    )
+
+
 def _rust_emulated_test_commands(
     result: BuildCommandResult,
     profile: VerifyProfile,
@@ -632,8 +668,8 @@ def _rust_emulated_test_commands(
             BuildCommand(
                 backend_id="rust",
                 profile_name=profile.profile_name,
-                step="test",
-                argv=(*prefix, executable),
+                step="list-tests",
+                argv=(*prefix, executable, "--list"),
                 cwd=result.command.cwd,
                 severity_on_failure=result.command.severity_on_failure,
             )

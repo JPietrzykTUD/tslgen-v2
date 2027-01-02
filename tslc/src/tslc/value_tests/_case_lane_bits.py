@@ -5,11 +5,10 @@ from __future__ import annotations
 from tslc.catalog.model import Catalog, Primitive, TestCase
 from tslc.lower.lowerer import LoweredSpecialization
 from tslc.value_tests._case_common import ordinary_base_spelling
-from tslc.value_tests._case_conversion import fixed_hardware_specs
 from tslc.value_tests._case_hardware_common import (
     MAX_LANES,
-    hardware_differential,
     hardware_invocation,
+    hardware_targets,
     mask_bits,
     opposite_lane_masks,
 )
@@ -23,7 +22,6 @@ from tslc.value_tests.case_helpers import (
     sanitize,
     vector_inputs,
 )
-from tslc.value_tests.lane_math import whole_lanes
 from tslc.value_tests.literals import mask_bits_value
 from tslc.value_tests.model import (
     HarnessPrimitiveNames,
@@ -122,8 +120,9 @@ def hardware_lane_bits_cases(
     ):
         return []
     emitted: list[ValueTestCasePlan] = []
-    for spec, extension in fixed_hardware_specs(specs, catalog):
-        lanes = whole_lanes(extension.vector_bits, spec.type_tag)
+    for target in hardware_targets(specs, catalog, harness, backend_id):
+        spec = target.spec
+        lanes = target.lanes(spec.type_tag)
         if lanes is None or lanes > MAX_LANES:
             continue
         loads = spec.result_kind == "m"
@@ -135,10 +134,10 @@ def hardware_lane_bits_cases(
                 ValueTestCasePlan(
                     kind="mask_pointer_load" if loads else "mask_store",
                     function_name=(
-                        f"test_diff_{spec.extension_name}_{sanitize(name)}"
+                        f"test_diff_{target.name}_{sanitize(name)}"
                         f"_{spec.type_tag}{label}"
                     ),
-                    case_name=f"{name}:{spec.extension_name}:{spec.type_tag}{label}",
+                    case_name=f"{name}:{target.name}:{spec.type_tag}{label}",
                     call_name=name,
                     type_tag=spec.type_tag,
                     base_spelling=spec.base_type_spelling,
@@ -157,8 +156,8 @@ def hardware_lane_bits_cases(
                         buffer_length=len(buffer),
                         storage="lane_bits",
                     ),
-                    differential=hardware_differential(
-                        extension, harness, backend_id, masked=not loads
+                    differential=target.differential(
+                        harness, backend_id, masked=not loads
                     ),
                 )
             )

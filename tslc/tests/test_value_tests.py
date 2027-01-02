@@ -797,6 +797,11 @@ def test_value_full_corpus_avx2_rust_parity_inventory_is_explicit(
             "to_mask_ui8_clang_v512_bool_clang_boolean_wide_edge",
         ),
         ("to_mask", "to_mask_ui8_clang_v512_clang_wide_edge"),
+        (
+            "trim_imask",
+            "trim_imask_f64_clang_v128_bool_clang_boolean_padding_edge",
+        ),
+        ("trim_imask", "trim_imask_f64_clang_v128_clang_padding_edge"),
     }
     assert all(
         len(entry.backend_statuses) == 1

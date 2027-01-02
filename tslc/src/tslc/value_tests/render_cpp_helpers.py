@@ -5,6 +5,7 @@ from __future__ import annotations
 from tslc.value_tests.case_components import (
     ValueTestCheckedPrecondition,
     ValueTestInvalidPreconditionValue,
+    ValueTestRuntimeLength,
 )
 from tslc.value_tests.lane_math import MASK_LITERAL_LANES, runtime_tile_index
 from tslc.value_tests.literals import cpp_literal, cpp_literal_list
@@ -193,6 +194,106 @@ def hardware_mask(case: ValueTestCasePlan, mask_bits: str, *, vector: str = "Hw"
     )
 
 
+def _runtime_length(case: ValueTestCasePlan) -> ValueTestRuntimeLength | None:
+    return None if case.differential is None else case.differential.runtime_length
+
+
+def hardware_length_guard(case: ValueTestCasePlan) -> list[str]:
+    """Leave a case for another register length than the one of this machine."""
+
+    runtime = _runtime_length(case)
+    if runtime is None:
+        return []
+    lanes = render_extension_test_template(
+        runtime.lanes_template, base_type=case.base_spelling, base=case.base_spelling
+    )
+    return [f"  if (static_cast<std::size_t>({lanes}) != {case.lanes}) return 0;"]
+
+
+def hardware_array(case: ValueTestCasePlan, lanes: int, *, vector: str = "Hw") -> str:
+    """The type of a buffer with the lanes of one hardware register."""
+
+    if _runtime_length(case) is None:
+        return f"typename tsl::array_for<{vector}>::type"
+    base = f"typename {vector}::base_type"
+    return f"tsl::array_type<{base}, {lanes}, alignof({base})>"
+
+
+def hardware_register(case: ValueTestCasePlan, buffer: str, *, vector: str = "Hw") -> str:
+    """Load a hardware register from its buffer."""
+
+    runtime = _runtime_length(case)
+    if runtime is None:
+        assert case.differential is not None
+        return f"tsl::{case.differential.from_array_name}<{vector}>({buffer})"
+    return f"tsl::{runtime.load_name}<{vector}, false>({buffer}.data())"
+
+
+def hardware_result(
+    case: ValueTestCasePlan, name: str, call: str, lanes: int, *, vector: str = "Hw"
+) -> str:
+    """Declare buffer ``name`` with the lanes of the register that ``call`` returns."""
+
+    array = hardware_array(case, lanes, vector=vector)
+    runtime = _runtime_length(case)
+    if runtime is None:
+        assert case.differential is not None
+        return f"{array} {name} = tsl::{case.differential.to_array_name}<{vector}>({call});"
+    return f"{array} {name}; tsl::{runtime.store_name}<{vector}, false>({name}.data(), {call});"
+
+
+def hardware_integral_mask(case: ValueTestCasePlan, call: str) -> str:
+    """The integral mask that ``call`` returns, without bits that its contract leaves open."""
+
+    assert case.differential is not None
+    bits = f"static_cast<std::uint64_t>({call})"
+    if case.differential.lane_bits_only and case.lanes < 64:
+        return f"{bits} & 0x{(1 << case.lanes) - 1:X}ULL"
+    return bits
+
+
+def hardware_mask_result(case: ValueTestCasePlan, call: str, *, vector: str = "Hw") -> str:
+    """The mask that ``call`` returns, in the form that ``hardware_mask_check`` takes."""
+
+    if _runtime_length(case) is not None:
+        return call
+    assert case.differential is not None
+    return f"tsl::{case.differential.to_integral_name}<{vector}>({call})"
+
+
+def hardware_mask_check(
+    case: ValueTestCasePlan, label: str, mask: str, expected: str, *, vector: str = "Hw"
+) -> str:
+    """Compare the lanes of a hardware mask with the bits of ``expected``."""
+
+    runtime = _runtime_length(case)
+    if runtime is None:
+        return f'tsl::test::check_mask_match("{label}", {mask}, {expected}, {case.lanes})'
+    return render_extension_test_template(
+        runtime.mask_check_template,
+        vec=vector,
+        case_name=cpp_string_literal(label),
+        mask=mask,
+        expected_bits=f"static_cast<std::uint64_t>({expected})",
+        authored_lanes=str(case.lanes),
+        lanes=str(case.lanes),
+        base_type=case.base_spelling,
+        base=case.base_spelling,
+    )
+
+
+def store_destinations(case: ValueTestCasePlan, *, indent: str) -> list[str]:
+    """Two equal destinations. Every lane that the store does not cover must survive."""
+
+    base = case.base_spelling
+    return [
+        f"{indent}alignas(64) {base} hw_out[{2 * case.lanes}];",
+        f"{indent}alignas(64) {base} ref_out[{2 * case.lanes}];",
+        f"{indent}for (std::size_t i = 0; i < {2 * case.lanes}; ++i) "
+        f"hw_out[i] = ref_out[i] = static_cast<{base}>(0x5A);",
+    ]
+
+
 def _scalable_vec_type(case: ValueTestCasePlan) -> str:
     scalable = case.scalable
     assert scalable is not None
@@ -293,7 +394,14 @@ __all__ = (
     "append_runtime_vector_input",
     "axis_suffix",
     "cpp_string_literal",
+    "hardware_array",
+    "hardware_integral_mask",
+    "hardware_length_guard",
     "hardware_mask",
+    "hardware_mask_check",
+    "hardware_mask_result",
+    "hardware_register",
+    "hardware_result",
     "plus_zero",
     "render_extension_test_template",
     "replace_invalid_argument",
@@ -303,5 +411,6 @@ __all__ = (
     "scalable_runtime_lanes",
     "scalar_expected",
     "scalar_result_type",
+    "store_destinations",
     "uint_literal",
 )

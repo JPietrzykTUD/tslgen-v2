@@ -107,6 +107,11 @@ WebAssembly. CI also builds representative x86 profiles with GCC 13. Windows MSV
 and IntelLLVM/OneAPI coverage remains remote CI evidence. These are verified release toolchains, not a promise that every older
 compiler is supported; see the [C++ quality evidence](../supplementary/release/tsl-v1-cpp-consumer-quality.md).
 
+Intel's `icpx` computes floating-point values loosely by default: results for NaN,
+the sign of zero, and the last digits can differ from the documented ones. Build
+with `-fp-model=precise` to get the documented results. The generated tests do so,
+but the CMake target does not set this option for your code.
+
 ## Rust consumption and profile selection
 
 The generated crate uses Rust edition 2021 and declares Rust 1.89 as its MSRV.
@@ -197,9 +202,21 @@ An integral mask (`Vec::imask_type`) is an unsigned integer with one bit for
 each lane. `to_integral`, `to_mask`, and the `*_imask` functions exist where one
 integer can hold all lanes. They are missing for runtime-scalable `sve` and
 `rvv`, and for the 128 lanes that `rvv1024m1` and `rvv1024m4` have for 8-bit
-types. `Vec::imask_type` is `void` there. `store_lane_bits` and
-`load_lane_bits` work for every vector. They keep one bit for each lane in
-memory, in `(Vec::lane_count() + 7) / 8` bytes:
+types. `Vec::imask_type` is `void` there.
+
+The type can have more bits than the vector has lanes, for example 8 bits for 2
+lanes. `to_integral` returns 0 in these bits and `to_mask` ignores them.
+`shift_left_imask` and `overlay_imask` can set them. That does no harm if you call
+`to_mask` next. Call `trim_imask` first if you use the number itself, for example
+to count its bits, to compare it, or to shift it back:
+
+```cpp
+const auto shifted = tsl::shift_left_imask<Vec>(tsl::to_integral<Vec>(mask), 1);
+const auto lanes_only = tsl::trim_imask<Vec>(shifted);
+```
+
+`store_lane_bits` and `load_lane_bits` work for every vector. They keep one bit
+for each lane in memory, in `(Vec::lane_count() + 7) / 8` bytes:
 
 ```cpp
 std::vector<std::uint8_t> bits((Vec::lane_count() + 7) / 8);
@@ -278,6 +295,14 @@ name, `compress_store` with AVX-512 took up to 1.5 times as long on two Intel
 processors, and with AVX2 up to 1.3 times as long on AMD Zen 4. Clang does not
 reveal Intel processors, so name those yourself. The known names are
 `amd::zen1` to `amd::zen5`, `intel::cascade_lake`, and `intel::sapphire_rapids`.
+
+You can check what a build took:
+
+- CMake prints `TSL processor = amd::zen4`. If the build names none, but a name
+  can make a difference for the profile, CMake lists these names. It sees the
+  options in `CMAKE_CXX_FLAGS`, but not those of a single target.
+- `tsl::active_processor` in C++ and `tsl::profile::ACTIVE_PROCESSOR` in Rust hold
+  the name, or an empty string.
 
 ## Implementation state
 

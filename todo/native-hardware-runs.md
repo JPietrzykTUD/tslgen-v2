@@ -1,6 +1,7 @@
 # Backlog: test runs on real SVE and RISC-V hardware
 
-Status: the CI job for SVE is written for rc.4 and not run yet. The RISC-V trial on the board passed for all seven builds.
+Status: the CI job for SVE runs on a Neoverse N2 and passes for `neon`, `sve` and `sve128`. The RISC-V trial on the board
+passed for all seven builds.
 
 **Need:** 1.0.0 is not published without one record of a passed test run on real SVE and one on real RISC-V hardware
 (`docs/releasing-tsl-v1.md`). A record names the exact release files, so it can only be made with the final ones. It

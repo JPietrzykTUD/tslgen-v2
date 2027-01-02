@@ -85,14 +85,61 @@ endif()
 @{profile_targets}
 
 set(TSL_PROCESSOR "" CACHE STRING "Processor to take the fastest versions for, such as amd::zen4; if empty, a compiler option such as -march or the profile may name it")
+set(_TSL_PROCESSORS @{processor_choices})
+set(_TSL_PROCESSOR_MACRO "")
 if(NOT TSL_PROCESSOR STREQUAL "")
-  set(_TSL_PROCESSORS @{processor_choices})
   if(NOT TSL_PROCESSOR IN_LIST _TSL_PROCESSORS)
     message(FATAL_ERROR "Unknown TSL_PROCESSOR='${TSL_PROCESSOR}'. Known processors: ${_TSL_PROCESSORS}")
   endif()
   string(REPLACE "::" "_" _TSL_PROCESSOR_MACRO "TSL_PROCESSOR_${TSL_PROCESSOR}")
   string(TOUPPER "${_TSL_PROCESSOR_MACRO}" _TSL_PROCESSOR_MACRO)
   target_compile_definitions(tsl_profile_${TSL_SELECTED_PROFILE} INTERFACE ${_TSL_PROCESSOR_MACRO})
+endif()
+
+# Processors with versions of their own in each profile.
+@{tailored_processors}
+if(_TSL_PROCESSORS)
+  # Only the compiler knows which processor its options name, so read the name from a small program.
+  set(_TSL_PROCESSOR_PROBE "${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/tsl_processor_probe")
+  file(WRITE "${_TSL_PROCESSOR_PROBE}.cpp"
+"#include <tsl_processor.hpp>
+char const text[] = \"tsl_processor=<\" TSL_PROCESSOR_NAME \">\";
+int main(int argc, char **) { return text[argc]; }
+")
+  string(TOUPPER "TSL_PROFILE_${TSL_SELECTED_PROFILE}" _TSL_PROFILE_MACRO)
+  set(_TSL_PROCESSOR_OPTIONS "-D${_TSL_PROFILE_MACRO}")
+  if(_TSL_PROCESSOR_MACRO)
+    list(APPEND _TSL_PROCESSOR_OPTIONS "-D${_TSL_PROCESSOR_MACRO}")
+  endif()
+  # The program needs the options of the profile, because some compilers build for the processor of
+  # this computer without them. try_compile does not evaluate $<$<CXX_COMPILER_ID:compilers>:option>.
+  get_target_property(_TSL_PROFILE_OPTIONS tsl_profile_${TSL_SELECTED_PROFILE} INTERFACE_COMPILE_OPTIONS)
+  foreach(_TSL_OPTION IN LISTS _TSL_PROFILE_OPTIONS)
+    if(_TSL_OPTION MATCHES "CXX_COMPILER_ID:([^>]*)>:(.*)>$")
+      set(_TSL_OPTION "${CMAKE_MATCH_2}")
+      string(REPLACE "," ";" _TSL_OPTION_COMPILERS "${CMAKE_MATCH_1}")
+      if(CMAKE_CXX_COMPILER_ID IN_LIST _TSL_OPTION_COMPILERS)
+        list(APPEND _TSL_PROCESSOR_OPTIONS "${_TSL_OPTION}")
+      endif()
+    endif()
+  endforeach()
+  try_compile(_TSL_PROCESSOR_PROBED "${_TSL_PROCESSOR_PROBE}" "${_TSL_PROCESSOR_PROBE}.cpp"
+    CMAKE_FLAGS "-DINCLUDE_DIRECTORIES=${CMAKE_CURRENT_LIST_DIR}/include"
+    COMPILE_DEFINITIONS ${_TSL_PROCESSOR_OPTIONS}
+    COPY_FILE "${_TSL_PROCESSOR_PROBE}.bin")
+  set(_TSL_ACTIVE_PROCESSOR "")
+  if(_TSL_PROCESSOR_PROBED)
+    file(STRINGS "${_TSL_PROCESSOR_PROBE}.bin" _TSL_PROCESSOR_TEXT LIMIT_COUNT 1 REGEX "tsl_processor=<[^>]*>")
+    string(REGEX REPLACE ".*tsl_processor=<([^>]*)>.*" "\\1" _TSL_ACTIVE_PROCESSOR "${_TSL_PROCESSOR_TEXT}")
+  endif()
+  if(NOT _TSL_PROCESSOR_PROBED)
+    message(STATUS "TSL processor = unknown, because its test program does not compile")
+  elseif(NOT _TSL_ACTIVE_PROCESSOR STREQUAL "")
+    message(STATUS "TSL processor = ${_TSL_ACTIVE_PROCESSOR}")
+  elseif(DEFINED _TSL_TAILORED_PROCESSORS_${TSL_SELECTED_PROFILE})
+    string(REPLACE ";" ", " _TSL_TAILORED_NAMES "${_TSL_TAILORED_PROCESSORS_${TSL_SELECTED_PROFILE}}")
+    message(STATUS "TSL processor = none named. Set TSL_PROCESSOR if this is one of ${_TSL_TAILORED_NAMES}: some functions are faster then")
+  endif()
 endif()
 
 add_library(tsl_generated INTERFACE)
@@ -215,7 +262,10 @@ if(TSL_BUILD_TESTS)
   enable_testing()
   add_executable(tsl_smoke tests/smoke_${TSL_SELECTED_PROFILE}.cpp)
   add_executable(tsl_consumer tests/consumer.cpp)
-  add_executable(tsl_values tests/values_${TSL_SELECTED_PROFILE}.cpp)
+  # Many tests are spread over further files, so that compilers need less memory.
+  file(GLOB _TSL_VALUES_PARTS CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/values_${TSL_SELECTED_PROFILE}_part*.cpp")
+  add_executable(tsl_values tests/values_${TSL_SELECTED_PROFILE}.cpp ${_TSL_VALUES_PARTS})
   target_link_libraries(tsl_smoke PRIVATE tsl_generated)
   target_link_libraries(tsl_consumer PRIVATE tsl_generated)
   target_link_libraries(tsl_values PRIVATE tsl_generated)
@@ -237,6 +287,8 @@ if(TSL_BUILD_TESTS)
   # complement) so the scalar `generic` reference agrees with wrapping SIMD on full-width random
   # inputs. Harmless for the in-range authored tests. GCC, Clang and the Intel compiler only.
   target_compile_options(tsl_values PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang,IntelLLVM>:-fwrapv>)
+  # The Intel compiler ignores NaN rules and the sign of zero by default. The tests check both.
+  target_compile_options(tsl_values PRIVATE $<$<CXX_COMPILER_ID:IntelLLVM>:-fp-model=precise>)
   if(TSL_TEST_LAUNCHER)
     add_test(NAME values COMMAND ${TSL_TEST_LAUNCHER} $<TARGET_FILE:tsl_values>)
   else()

@@ -307,7 +307,8 @@ pub(crate) use scalar::{bit_cast, reinterpret_unchecked, ValidBitPattern};
 pub mod detail {
     pub mod helpers {
         pub use super::super::mask::{
-            clz, compress_lane_indices, ctz, imask_extract, imask_insert, imask_low_bits, popcount,
+            clz, compress_lane_indices, ctz, expand_lane_indices, imask_extract, imask_insert,
+            imask_low_bits, popcount,
         };
         pub use super::super::memory::{
             load_unaligned, store_prefix, store_prefix_halves, store_unaligned,

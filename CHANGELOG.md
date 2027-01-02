@@ -40,9 +40,14 @@ VS Code extension have independent version lines.
   `Vec` can have on any processor.
 - `tsl::with_lane_bits<Vec>` in C++ passes the same words to a function and
   needs only one register of stack for runtime-sized vectors.
+- `trim_imask` clears the bits of an integral mask above the last lane. Such bits
+  exist where the mask type is wider than the vector has lanes, and
+  `shift_left_imask` and `overlay_imask` can set them.
 - A build can name its processor, for example with `-march=znver4`,
   `TSL_PROCESSOR=amd::zen4`, or the profile `zen4`. Functions with a faster version
-  for that processor then use it. The first one is `compress_store`.
+  for that processor then use it. These are `compress_store` and `gather`. CMake prints
+  the processor, and `tsl::active_processor` in C++ and `ACTIVE_PROCESSOR` in Rust
+  hold its name.
 - `tsl::vector_length_matches()` in C++ tells whether the processor has the
   vector length that a build with a fixed SVE or RVV length needs.
 - The generated documentation of `min`, `max`, `hmin`, `hmax`, and `hadd` states
@@ -55,6 +60,9 @@ VS Code extension have independent version lines.
   including its 128- and 256-bit forms.
 - `mask_binary_not` set bits above the lane count for 2- and 4-lane masks on the
   128- and 256-bit AVX-512 forms.
+- `to_mask` kept such bits from its input on the same forms. With such a mask,
+  `mask_population_count` counted lanes that do not exist, and `compress_store`
+  could overwrite memory behind the values that it stores.
 - `min` and `max` compared unsigned lanes as signed on WebAssembly.
 - `load_mask_repr` with `packed=true` converted the first element to a mask
   instead of reading the mask bits. It returned wrong masks for 8-bit integers,
@@ -108,11 +116,29 @@ VS Code extension have independent version lines.
   shuffles for 8-bit lanes on SSSE3 and for all lane types on NEON.
 - Counting the bits of a mask in C++ needs no jump any more, also for an empty
   mask.
+- `gather` with 256 bits loads its lanes one after the other in builds that name
+  `intel::cascade_lake`. The gather instruction is slow there, because the
+  microcode protects against gather data sampling. For 32-bit lanes this is 2.9
+  times as fast, and for 64-bit lanes 4.1 times.
+- `expand` and `expand_load` on AVX2, SSE, NEON, and WebAssembly no longer make a
+  jump for every lane. With half of the lanes active, `expand` is 5 to 50 times
+  and `expand_load` 2.8 to 25 times as fast on four x86 processors. If all lanes
+  are active, the old jumps were easy to predict, and `expand_load` can now take
+  up to twice as long.
 - `compress_store` for 8- and 16-bit lanes on AVX-512 packs in the register and
   stores with a mask, which is faster than packing into memory.
 - `convert_lanes` from floating point to integers of the same width uses vector
   conversions on NEON, SVE, RVV, and, for `f32`, WebAssembly instead of a
   per-lane loop.
+- `load_convert_up` from `f32` to `f64` on SVE converted every second value and
+  read up to twice as much memory as promised.
+- `shift_right` with an immediate and `PreserveSign = false` did not compile for
+  `si8` and `si16` on RVV.
+- `convert_down` on WebAssembly returned 0 instead of the largest value for
+  unsigned lanes with the highest bit set, for example for 40000 as `ui8`.
+- `convert_down` from `f64` to `f32` returned the largest finite value for lanes
+  that are too large for `f32`, in scalar code and wherever a target converts
+  lane by lane. It returns an infinity on every target now.
 
 ### Changed
 

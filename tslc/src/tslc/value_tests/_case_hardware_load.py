@@ -5,18 +5,17 @@ from __future__ import annotations
 from tslc.catalog.memory import MemoryAccess, MemoryAddressing
 from tslc.catalog.model import Catalog, Primitive
 from tslc.lower.lowerer import LoweredSpecialization
-from tslc.value_tests._case_conversion import axis_name_suffix, fixed_hardware_specs
+from tslc.value_tests._case_differential import axis_name_suffix
 from tslc.value_tests._case_hardware_common import (
     MAX_LANES,
-    hardware_differential,
     hardware_invocation,
+    hardware_targets,
     is_aligned,
     lane_tokens,
     mask_bits,
     opposite_lane_masks,
 )
 from tslc.value_tests.case_helpers import sanitize
-from tslc.value_tests.lane_math import whole_lanes
 from tslc.value_tests.model import (
     HarnessPrimitiveNames,
     ValueTestCasePlan,
@@ -53,8 +52,9 @@ def hardware_load_cases(
         return []
     compacted = contract.addressing is MemoryAddressing.COMPACTED
     emitted: list[ValueTestCasePlan] = []
-    for spec, extension in fixed_hardware_specs(specs, catalog):
-        lanes = whole_lanes(extension.vector_bits, spec.type_tag)
+    for target in hardware_targets(specs, catalog, harness, backend_id):
+        spec = target.spec
+        lanes = target.lanes(spec.type_tag)
         if lanes is None or lanes > MAX_LANES:
             continue
         memory = [lane + 1 for lane in range(lanes)]
@@ -73,9 +73,9 @@ def hardware_load_cases(
                 ValueTestCasePlan(
                     kind="masked_pointer_load" if masked else "load",
                     function_name=(
-                        f"test_diff_{spec.extension_name}_{sanitize(name)}_{case_name}"
+                        f"test_diff_{target.name}_{sanitize(name)}_{case_name}"
                     ),
-                    case_name=f"{name}:{spec.extension_name}:{case_name}",
+                    case_name=f"{name}:{target.name}:{case_name}",
                     call_name=name,
                     type_tag=spec.type_tag,
                     base_spelling=spec.base_type_spelling,
@@ -89,9 +89,7 @@ def hardware_load_cases(
                     ),
                     invocation=hardware_invocation(spec, specs),
                     memory=ValueTestMemory(buffer_offset=0 if is_aligned(spec) else 1),
-                    differential=hardware_differential(
-                        extension, harness, backend_id, masked=masked
-                    ),
+                    differential=target.differential(harness, backend_id, masked=masked),
                 )
             )
     return emitted

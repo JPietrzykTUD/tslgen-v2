@@ -169,6 +169,29 @@ static COMPRESS_LANE_INDEX_ROWS: [u64; 256] = compress_lane_index_rows();
 pub fn compress_lane_indices(imask: u64) -> u64 {
     COMPRESS_LANE_INDEX_ROWS[(imask & 0xFF) as usize]
 }
+// The counterpart for `expand`: byte k is the number of set bits below bit k, which is the packed
+// lane that an active lane k takes. Counterpart to C++ `tsl::detail::helpers::expand_lane_indices`.
+const fn expand_lane_index_rows() -> [u64; 256] {
+    let mut rows = [0u64; 256];
+    let mut mask = 0usize;
+    while mask < 256 {
+        let mut row = 0u64;
+        let mut active = 0u64;
+        let mut lane = 0u32;
+        while lane < 8 {
+            row |= active << (8 * lane);
+            active += ((mask >> lane) & 1) as u64;
+            lane += 1;
+        }
+        rows[mask] = row;
+        mask += 1;
+    }
+    rows
+}
+static EXPAND_LANE_INDEX_ROWS: [u64; 256] = expand_lane_index_rows();
+pub fn expand_lane_indices(imask: u64) -> u64 {
+    EXPAND_LANE_INDEX_ROWS[(imask & 0xFF) as usize]
+}
 pub fn imask_low_bits(count: usize) -> u64 {
     if count >= 64 {
         u64::MAX

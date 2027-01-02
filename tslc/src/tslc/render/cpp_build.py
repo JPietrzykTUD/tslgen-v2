@@ -57,6 +57,12 @@ def _cpp_cmakelists(
         processor_choices=_cmake_list(
             tuple(processor.name for processor in model.processors)
         ),
+        tailored_processors="\n".join(
+            f"set(_TSL_TAILORED_PROCESSORS_{slug(profile.profile_name)} "
+            f"{_cmake_list(profile.tailored_processors)})"
+            for profile in model.profiles
+            if profile.tailored_processors
+        ),
         processor_test_targets=_cpp_processor_test_targets(model.profiles),
         overlay_test_targets=_cpp_overlay_test_targets(
             model.profiles, model.value_test_compile_options
@@ -205,9 +211,12 @@ def _cpp_processor_test_targets(profiles: tuple[CppProfileRenderModel, ...]) -> 
             *lines,
             "  foreach(_TSL_NAMED IN LISTS _TSL_TESTED_PROCESSORS_${TSL_SELECTED_PROFILE})",
             "    set(_TSL_TARGET tsl_values_${_TSL_NAMED})",
-            "    add_executable(${_TSL_TARGET} tests/values_${TSL_SELECTED_PROFILE}_${_TSL_NAMED}.cpp)",
+            "    file(GLOB _TSL_NAMED_PARTS CONFIGURE_DEPENDS",
+            "      \"${CMAKE_CURRENT_SOURCE_DIR}/tests/values_${TSL_SELECTED_PROFILE}_${_TSL_NAMED}_part*.cpp\")",
+            "    add_executable(${_TSL_TARGET} tests/values_${TSL_SELECTED_PROFILE}_${_TSL_NAMED}.cpp ${_TSL_NAMED_PARTS})",
             "    target_link_libraries(${_TSL_TARGET} PRIVATE tsl_generated)",
             "    target_compile_options(${_TSL_TARGET} PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang,IntelLLVM>:-fwrapv>)",
+            "    target_compile_options(${_TSL_TARGET} PRIVATE $<$<CXX_COMPILER_ID:IntelLLVM>:-fp-model=precise>)",
             "    add_dependencies(tsl_values ${_TSL_TARGET})",
             "    if(TSL_TEST_LAUNCHER)",
             "      add_test(NAME values_${_TSL_NAMED} COMMAND ${TSL_TEST_LAUNCHER} $<TARGET_FILE:${_TSL_TARGET}>)",
@@ -243,7 +252,10 @@ def _cpp_overlay_test_targets(
                 f"  target_link_libraries(tsl_smoke_{group} PRIVATE "
                 f"tsl_profile_${{TSL_SELECTED_PROFILE}}_{group})"
             ),
-            f"  add_executable(tsl_values_{group} tests/values_${{TSL_SELECTED_PROFILE}}.cpp)",
+            (
+                f"  add_executable(tsl_values_{group} "
+                "tests/values_${TSL_SELECTED_PROFILE}.cpp ${_TSL_VALUES_PARTS})"
+            ),
             (
                 f"  target_link_libraries(tsl_values_{group} PRIVATE "
                 f"tsl_profile_${{TSL_SELECTED_PROFILE}}_{group})"

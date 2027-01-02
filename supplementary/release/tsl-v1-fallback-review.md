@@ -173,6 +173,7 @@ Exact identities:
 - `overlay_imask#im:=(im,im,usize)`
 - `shift_left_imask#im:=(im,usize)`
 - `shift_right_imask#im:=(im,usize)`
+- `trim_imask#im:=im`
 - `tzc#usize:=m`
 
 These operations manipulate the public integral-mask representation or reduce

@@ -753,8 +753,7 @@ prim<m:=im> to_mask(mask):
   detailed_description """
     Converts an integral mask representation into the target mask type. A set
     bit at lane position `i` activates lane `i`; a cleared bit deactivates that
-    lane. Bits outside the selected vector's lane range are ignored or preserved
-    only as allowed by the selected mask representation.
+    lane. Bits above the last lane are ignored.
     """
   semantics """
     input: integral mask
@@ -783,6 +782,12 @@ prim<m:=im> to_mask(mask):
     - {tags [edge], extension "avx512", type "ui32", lane_count 16, case {inputs [32769], expected 32769}}
     - {tags [basic], extension "avx512", type "ui64", lane_count 8, case {inputs [170], expected 170}}
     - {tags [edge], extension "avx512", type "ui64", lane_count 8, case {inputs [129], expected 129}}
+    - {tags [padding, edge], extension "avx2", type "si64", lane_count 4, case {inputs [254], expected 14}}
+    - {tags [padding, edge], extension "avx2", type "f64", lane_count 4, case {inputs [254], expected 14}}
+    - {tags [padding, edge], extension "sse", type "ui32", lane_count 4, case {inputs [254], expected 14}}
+    - {tags [padding, edge], extension "sse", type "f32", lane_count 4, case {inputs [254], expected 14}}
+    - {tags [padding, edge], extension "sse", type "ui64", lane_count 2, case {inputs [254], expected 2}}
+    - {tags [padding, edge], extension "sse", type "f64", lane_count 2, case {inputs [254], expected 2}}
     - {tags [basic], extension "sve512", type "ui32", lane_count 16, case {inputs [43690], expected 43690}}
     - {tags [clang, padding, edge], extension "clang_v128", type "f64", lane_count 2, case {inputs [255], expected 3}}
     - {tags [clang, wide, edge], extension "clang_v512", type "ui8", lane_count 64, case {inputs [9223372036854775809], expected 9223372036854775809}}
@@ -878,7 +883,9 @@ prim<m:=im> to_mask(mask):
           caller_unsafe false
           reasons []
         implementation:
-          tsil "complete(mask);"
+          tsil """
+            complete(mask & cast<static>(vector::imask, helper<imask_low_bits>(value(vector::length))));
+          """
     [sve128, sve256, sve512]:
       ?i8:
         requires [sve]

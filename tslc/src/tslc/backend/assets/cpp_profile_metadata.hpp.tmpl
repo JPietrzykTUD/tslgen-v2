@@ -10,5 +10,8 @@ namespace tsl {
 inline constexpr char const* active_profile = profiles::@{profile_namespace}::name;
 inline constexpr char const* active_profile_family =
     profiles::@{profile_namespace}::family;
+// The processor that this translation unit names, such as "amd::zen4", or "".
+// It is not `inline`, because each one can have its own compiler options.
+constexpr char const* active_processor = @{processor_name};
 
 }  // namespace tsl

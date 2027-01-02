@@ -332,8 +332,28 @@ class ValueTestConversionFuzz:
 
     hardware_target: bool
     reference_lanes: int
+    reference_target_lanes: int
     compared_lanes: int
     in_range_only: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ValueTestRuntimeLength:
+    """A register whose length only the machine knows. The case runs where the lengths agree.
+
+    Such a register has no array type and no integral mask, so lanes travel through memory and
+    a mask is compared lane by lane."""
+
+    lanes_template: str
+    mask_check_template: str
+    load_name: str
+    store_name: str
+
+    def __post_init__(self) -> None:
+        if not all(
+            (self.lanes_template, self.mask_check_template, self.load_name, self.store_name)
+        ):
+            raise ValueError("value-test runtime length requires templates and load/store names")
 
 
 @dataclass(frozen=True, slots=True)
@@ -348,9 +368,14 @@ class ValueTestDifferential:
     mask_from_bits_template: str | None = None
     nonzero_argument_index: int | None = None
     lane_bit_count_argument_index: int | None = None
+    # A lane position that must exist. Other positions may also lie behind the last lane.
+    lane_index_argument_index: int | None = None
+    # The contract lets an integral mask result set bits above the lane count.
+    lane_bits_only: bool = False
     # Draw whole numbers whose sum is exact in every order of the additions.
     exact_sum_inputs: bool = False
     conversion: ValueTestConversionFuzz | None = None
+    runtime_length: ValueTestRuntimeLength | None = None
     fuzz_seed: int | None = None
     fuzz_iterations: int = 0
 
@@ -373,4 +398,11 @@ class ValueTestDifferential:
         ):
             raise ValueError(
                 "differential lane bit-count argument index must be non-negative"
+            )
+        if (
+            self.lane_index_argument_index is not None
+            and self.lane_index_argument_index < 0
+        ):
+            raise ValueError(
+                "differential lane-index argument index must be non-negative"
             )

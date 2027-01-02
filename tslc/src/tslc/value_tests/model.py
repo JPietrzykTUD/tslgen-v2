@@ -27,6 +27,7 @@ from tslc.value_tests.case_components import (
     ValueTestInvalidPreconditionValue,
     ValueTestMemory,
     ValueTestRepresentation,
+    ValueTestRuntimeLength,
     ValueTestScalable,
     ValueTestTarget,
 )
@@ -153,6 +154,7 @@ __all__ = (
     "ValueTestProfilePlan",
     "ValueTestProjectPlan",
     "ValueTestRepresentation",
+    "ValueTestRuntimeLength",
     "ValueTestScalable",
     "ValueTestTarget",
 )

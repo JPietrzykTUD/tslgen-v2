@@ -17,10 +17,9 @@ from tslc.catalog.memory import (
 from tslc.catalog.model import Catalog, Primitive
 from tslc.catalog.scalar_types import SCALAR_TYPE_INFOS, normalize_scalar_tag
 from tslc.lower.lowerer import LoweredSpecialization
-from tslc.value_tests._case_conversion import fixed_hardware_specs
 from tslc.value_tests._case_hardware_common import (
     MAX_LANES,
-    hardware_differential,
+    hardware_targets,
     lane_tokens,
     mask_bits,
 )
@@ -80,14 +79,15 @@ def hardware_indexed_cases(
         return []
     spellings = catalog.type_spellings.get(backend_id, {})
     emitted: list[ValueTestCasePlan] = []
-    for spec, extension in fixed_hardware_specs(specs, catalog):
-        lanes = whole_lanes(extension.vector_bits, spec.type_tag)
+    for target in hardware_targets(specs, catalog, harness, backend_id):
+        spec = target.spec
+        lanes = target.lanes(spec.type_tag)
         if lanes is None or lanes > MAX_LANES:
             continue
         element_bytes = SCALAR_TYPE_INFOS[spec.type_tag].bit_width // 8
         for index_tag in _authored_index_types(primitive, spec):
             index_spelling = spellings.get(normalize_scalar_tag(index_tag))
-            index_lanes = _index_lanes(contract, extension.vector_bits, lanes, index_tag)
+            index_lanes = _index_lanes(contract, target.vector_bits, lanes, index_tag)
             if index_spelling is None or index_lanes is None:
                 continue
             active = tuple(not masked or lane % 3 != 1 for lane in range(index_lanes))
@@ -103,10 +103,10 @@ def hardware_indexed_cases(
                     ValueTestCasePlan(
                         kind="indexed_load" if loads else "indexed_store",
                         function_name=(
-                            f"test_diff_{spec.extension_name}_{sanitize(name)}"
+                            f"test_diff_{target.name}_{sanitize(name)}"
                             f"_{case_name}"
                         ),
-                        case_name=f"{name}:{spec.extension_name}:{case_name}",
+                        case_name=f"{name}:{target.name}:{case_name}",
                         call_name=name,
                         type_tag=spec.type_tag,
                         base_spelling=spec.base_type_spelling,
@@ -134,8 +134,8 @@ def hardware_indexed_cases(
                             if loads
                             else ValueTestMemory(buffer_length=access.memory_length)
                         ),
-                        differential=hardware_differential(
-                            extension, harness, backend_id, masked=masked
+                        differential=target.differential(
+                            harness, backend_id, masked=masked
                         ),
                     )
                 )

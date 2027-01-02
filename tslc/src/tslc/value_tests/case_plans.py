@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from tslc.value_tests._case_conversion import (
     convert_case,
-    differential_cases,
     extension_harness_available,
     extension_repr_case,
     lane_convert_case,
     load_convert_case,
     repr_cast_case,
 )
+from tslc.value_tests._case_differential import differential_cases
 from tslc.value_tests._case_core import (
     array_to_vector_case,
     broadcast_case,
@@ -42,6 +42,7 @@ from tslc.value_tests._case_memory import (
     pointer_free_case,
     pointer_lifetime_case,
     scalar_pointer_load_case,
+    scalar_pointer_store_case,
     store_case,
     stream_case,
 )
@@ -78,6 +79,7 @@ __all__ = (
     "runtime_failure_case",
     "repr_cast_case",
     "scalar_pointer_load_case",
+    "scalar_pointer_store_case",
     "scalar_result_case",
     "scalar_vector_case",
     "status_pointer_case",

@@ -31,6 +31,7 @@ from tslc.backend.rust_facade_public_declarations import (
     rust_facade_type_public_declarations,
 )
 from tslc.backend.rust_names import rust_profile_module_name
+from tslc.backend.rust_processor import rust_processor_name
 from tslc.backend.rust_public_declarations import (
     RustPublicDeclaration,
     rust_const_parameter,
@@ -43,6 +44,7 @@ from tslc.backend.rust_static_public_declarations import (
     rust_precondition_error_declaration,
 )
 from tslc.backend.rust_vectors import rust_extension_tag_registrations
+from tslc.catalog.processors import Processor
 from tslc.catalog.model import Extension
 from tslc.lower.lowerer import LoweredSpecialization
 from tslc.names import identifier_slug
@@ -426,6 +428,7 @@ def rust_public_api_manifest(
                 selection.profile_name,
                 profile_family=emitted_profile.profile.family,
                 physical_module=rust_profile_module_name(selection.profile_name),
+                processors=emitted_profile.processors,
                 reachability=reachability,
             )
         )
@@ -487,6 +490,7 @@ def rust_public_api_manifest(
             static_selection_plan.fallback_module.metadata_profile_name,
             profile_family=static_selection_plan.fallback_module.metadata_profile_family,
             physical_module="tsl_target_fallback",
+            processors=profiles[0].processors if profiles else (),
             reachability=fallback_reachability,
         )
     )
@@ -672,6 +676,7 @@ def _rust_profile_classification_declarations(
     *,
     profile_family: str,
     physical_module: str,
+    processors: tuple[Processor, ...],
     reachability: tuple[str, ...],
 ) -> tuple[RustPublicDeclaration, ...]:
     """Classify generated metadata outside the stable callable projection."""
@@ -719,6 +724,18 @@ def _rust_profile_classification_declarations(
             visibility="pub",
             type_spelling="&str",
             value=json.dumps(profile_family),
+        ),
+        RustPublicDeclaration(
+            identity=f"crate::profile::ACTIVE_PROCESSOR#{profile_name}",
+            name="ACTIVE_PROCESSOR",
+            owner="crate::profile",
+            reachability=reachability,
+            stability=PublicDeclarationStability.UNSTABLE,
+            kind=PublicDeclarationKind.CONSTANT,
+            overload="profile-metadata",
+            visibility="pub",
+            type_spelling="&str",
+            value=rust_processor_name(processors),
         ),
     )
 

@@ -797,10 +797,46 @@ prim<v:=(m,v,v)>[mask=pass_through, op=expand] expand(mask, to_keep, to_expand):
             }
             complete(result);
           """
-    [avx2, sse, neon, wasm128]:
-      arith:
+    avx2:
+      [?i32, f32]:
+        requires [avx, avx2]
+        safety:
+          internal_unsafe true
+          caller_unsafe false
+          reasons [intrinsic]
+        implementation:
+          tsil """
+              let<type>(IndexVec, vector::as_base(si32));
+              var<const_infer>(rows, helper<expand_lane_indices>(
+                cast<static>(scalar::ui64, call<primitive=to_integral[Vec]>(mask))
+              ));
+              var<const_infer>(moved, call<primitive=permute_lanes[IndexVec, IndexVec]>(
+                call<primitive=reinterpret[Vec, IndexVec]>(to_expand),
+                intrin<_mm256_cvtepi8_epi32>(intrin<_mm_cvtsi64_si128>(cast<static>(scalar::si64, rows)))
+              ));
+              complete(call<primitive=select[Vec]>(mask, call<primitive=reinterpret[IndexVec, Vec]>(moved), to_keep));
+            """
+      [?i64, f64]:
+        requires [avx, avx2]
+        safety:
+          internal_unsafe false
+          caller_unsafe false
+          reasons []
+        implementation:
+          tsil """
+              let<type>(PairVec, vector::as_base(si32));
+              complete(call<primitive=reinterpret[PairVec, Vec]>(
+                call<primitive=@self[PairVec]>(
+                  call<primitive=reinterpret[Vec, PairVec]>(mask),
+                  call<primitive=reinterpret[Vec, PairVec]>(to_keep),
+                  call<primitive=reinterpret[Vec, PairVec]>(to_expand)
+                )
+              ));
+            """
+    # Of two lanes, only the upper one has a choice: it takes value 1 if the lower lane is active.
+    [sse, neon, wasm128]:
+      [?i64, f64]:
         requires:
-          avx2 [avx2]
           sse [sse2]
           neon [neon]
           wasm128 [simd128]
@@ -810,17 +846,169 @@ prim<v:=(m,v,v)>[mask=pass_through, op=expand] expand(mask, to_keep, to_expand):
           reasons []
         implementation:
           tsil """
-              var<const_infer>(keep_values, call<primitive=to_array[Vec]>(to_keep));
+              var<const_infer>(moved, call<primitive=select[Vec]>(
+                call<primitive=mask_interleave_lo[Vec]>(mask, mask),
+                to_expand,
+                call<primitive=interleave_lo[Vec]>(to_expand, to_expand)
+              ));
+              complete(call<primitive=select[Vec]>(mask, moved, to_keep));
+            """
+    sse:
+      ?i8:
+        requires [sse, sse2, ssse3]
+        safety:
+          internal_unsafe true
+          caller_unsafe false
+          reasons [intrinsic]
+        implementation:
+          tsil """
+              let<type>(ByteVec, vector::as_base(si8));
+              var<const_infer>(imask, cast<static>(scalar::ui64, call<primitive=to_integral[Vec]>(mask)));
+              var<const_infer>(low_active, cast<static>(scalar::si64, helper<popcount>(imask & 0xFF)));
+              var<const_infer>(rows, intrin<_mm_set_epi64x>(
+                cast<static>(scalar::si64, helper<expand_lane_indices>(imask >> 8)) + low_active * 0x0101010101010101,
+                cast<static>(scalar::si64, helper<expand_lane_indices>(imask))
+              ));
+              var<const_infer>(moved, intrin<_mm_shuffle_epi8>(call<primitive=reinterpret[Vec, ByteVec]>(to_expand), rows));
+              complete(call<primitive=select[Vec]>(mask, call<primitive=reinterpret[ByteVec, Vec]>(moved), to_keep));
+            """
+      ?i16:
+        requires [sse, sse2, ssse3]
+        safety:
+          internal_unsafe true
+          caller_unsafe false
+          reasons [intrinsic]
+        implementation:
+          tsil """
+              let<type>(ByteVec, vector::as_base(si8));
+              var<const_infer>(rows, helper<expand_lane_indices>(
+                cast<static>(scalar::ui64, call<primitive=to_integral[Vec]>(mask))
+              ));
+              var<const_infer>(lanes, intrin<_mm_shuffle_epi8>(
+                intrin<_mm_cvtsi64_si128>(cast<static>(scalar::si64, rows)),
+                intrin<_mm_setr_epi8>(0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7)
+              ));
+              var<const_infer>(control, intrin<_mm_add_epi8>(
+                intrin<_mm_add_epi8>(lanes, lanes),
+                intrin<_mm_setr_epi8>(0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1)
+              ));
+              var<const_infer>(moved, intrin<_mm_shuffle_epi8>(call<primitive=reinterpret[Vec, ByteVec]>(to_expand), control));
+              complete(call<primitive=select[Vec]>(mask, call<primitive=reinterpret[ByteVec, Vec]>(moved), to_keep));
+            """
+      [?i32, f32]:
+        requires [sse, sse2, ssse3]
+        safety:
+          internal_unsafe true
+          caller_unsafe false
+          reasons [intrinsic]
+        implementation:
+          tsil """
+              let<type>(ByteVec, vector::as_base(si8));
+              var<const_infer>(rows, helper<expand_lane_indices>(
+                cast<static>(scalar::ui64, call<primitive=to_integral[Vec]>(mask))
+              ));
+              var<const_infer>(lanes, intrin<_mm_shuffle_epi8>(
+                intrin<_mm_cvtsi64_si128>(cast<static>(scalar::si64, rows)),
+                intrin<_mm_setr_epi8>(0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3)
+              ));
+              var<const_infer>(doubled, intrin<_mm_add_epi8>(lanes, lanes));
+              var<const_infer>(control, intrin<_mm_add_epi8>(
+                intrin<_mm_add_epi8>(doubled, doubled),
+                intrin<_mm_setr_epi8>(0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3)
+              ));
+              var<const_infer>(moved, intrin<_mm_shuffle_epi8>(call<primitive=reinterpret[Vec, ByteVec]>(to_expand), control));
+              complete(call<primitive=select[Vec]>(mask, call<primitive=reinterpret[ByteVec, Vec]>(moved), to_keep));
+            """
+    neon:
+      ?i8:
+        requires [neon]
+        safety:
+          internal_unsafe true
+          caller_unsafe false
+          reasons [intrinsic]
+        implementation:
+          tsil """
+              let<type>(ByteVec, vector::as_base(ui8));
+              var<const_infer>(imask, cast<static>(scalar::ui64, call<primitive=to_integral[Vec]>(mask)));
+              var<const_infer>(low_active, cast<static>(scalar::ui8, helper<popcount>(imask & 0xFF)));
+              var<const_infer>(rows, intrin<vcombine_u8>(
+                intrin<vcreate_u8>(helper<expand_lane_indices>(imask)),
+                intrin<vadd_u8>(intrin<vcreate_u8>(helper<expand_lane_indices>(imask >> 8)), intrin<vdup_n_u8>(low_active))
+              ));
+              var<const_infer>(moved, intrin<vqtbl1q_u8>(call<primitive=reinterpret[Vec, ByteVec]>(to_expand), rows));
+              complete(call<primitive=select[Vec]>(mask, call<primitive=reinterpret[ByteVec, Vec]>(moved), to_keep));
+            """
+      ?i16:
+        requires [neon]
+        safety:
+          internal_unsafe true
+          caller_unsafe false
+          reasons [intrinsic]
+        implementation:
+          tsil """
+              let<type>(ByteVec, vector::as_base(ui8));
+              let<type>(ShortVec, vector::as_base(ui16));
+              var<const_infer>(lanes, intrin<vmovl_u8>(intrin<vcreate_u8>(helper<expand_lane_indices>(
+                cast<static>(scalar::ui64, call<primitive=to_integral[Vec]>(mask))
+              ))));
+              // Each lane number becomes the numbers of its bytes.
+              var<const_infer>(control, call<primitive=add[ShortVec]>(
+                call<primitive=mul[ShortVec]>(lanes, call<primitive=set1[ShortVec]>(0x0202)),
+                call<primitive=set1[ShortVec]>(0x0100)
+              ));
+              var<const_infer>(moved, intrin<vqtbl1q_u8>(
+                call<primitive=reinterpret[Vec, ByteVec]>(to_expand),
+                call<primitive=reinterpret[ShortVec, ByteVec]>(control)
+              ));
+              complete(call<primitive=select[Vec]>(mask, call<primitive=reinterpret[ByteVec, Vec]>(moved), to_keep));
+            """
+      [?i32, f32]:
+        requires [neon]
+        safety:
+          internal_unsafe true
+          caller_unsafe false
+          reasons [intrinsic]
+        implementation:
+          tsil """
+              let<type>(ByteVec, vector::as_base(ui8));
+              let<type>(WordVec, vector::as_base(ui32));
+              var<const_infer>(rows, intrin<vmovl_u8>(intrin<vcreate_u8>(helper<expand_lane_indices>(
+                cast<static>(scalar::ui64, call<primitive=to_integral[Vec]>(mask))
+              ))));
+              var<const_infer>(lanes, intrin<vmovl_u16>(intrin<vget_low_u16>(rows)));
+              // Each lane number becomes the numbers of its bytes.
+              var<const_infer>(control, call<primitive=add[WordVec]>(
+                call<primitive=mul[WordVec]>(lanes, call<primitive=set1[WordVec]>(0x04040404)),
+                call<primitive=set1[WordVec]>(0x03020100)
+              ));
+              var<const_infer>(moved, intrin<vqtbl1q_u8>(
+                call<primitive=reinterpret[Vec, ByteVec]>(to_expand),
+                call<primitive=reinterpret[WordVec, ByteVec]>(control)
+              ));
+              complete(call<primitive=select[Vec]>(mask, call<primitive=reinterpret[ByteVec, Vec]>(moved), to_keep));
+            """
+    [avx2, sse, wasm128]:
+      arith:
+        requires:
+          avx2 [avx2]
+          sse [sse2]
+          wasm128 [simd128]
+        safety:
+          internal_unsafe false
+          caller_unsafe false
+          reasons []
+        implementation:
+          tsil """
+              var<const_infer>(imask, call<primitive=to_integral[Vec]>(mask));
               var<const_infer>(expand_values, call<primitive=to_array[Vec]>(to_expand));
-              var<infer>(result, keep_values);
-              var<infer>(in_idx, 0);
+              var<infer>(moved, expand_values);
+              var<typed>(scalar::size, in_idx, 0);
+              // Without a condition in the loop, no compiler makes a jump for each lane.
               loop<generation, scoped>(i, 0, value(vector::length), 1) {
-                if (mask<test>(mask, value(i))) {
-                  result[value(i)] = expand_values[in_idx];
-                  in_idx = in_idx + 1;
-                }
+                moved[value(i)] = expand_values[in_idx];
+                in_idx = in_idx + cast<static>(scalar::size, mask<test, imask>(imask, value(i)));
               }
-              complete(call<primitive=from_array[Vec]>(result));
+              complete(call<primitive=select[Vec]>(mask, call<primitive=from_array[Vec]>(moved), to_keep));
             """
     [generic, oneapi_fpga]:
       arith:

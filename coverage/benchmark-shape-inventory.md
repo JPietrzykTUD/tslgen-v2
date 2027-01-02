@@ -14,10 +14,10 @@ applicable**.
 ## Summary
 
 - **35 C++ machine profiles** are probed.
-- **16498 selected variant slots** are accounted for.
-- **3217 candidate sets** are emitted; compile-time immediate cases may fan one slot out into several sets.
-- **6 signature shapes benchmarked**, **54 not applicable**, **9 gaps**.
-- **12660 strict audit issues**.
+- **16600 selected variant slots** are accounted for.
+- **3251 candidate sets** are emitted; compile-time immediate cases may fan one slot out into several sets.
+- **5 signature shapes benchmarked**, **55 not applicable**, **10 gaps**.
+- **12728 strict audit issues**.
 
 ## Signature shapes
 
@@ -26,6 +26,7 @@ applicable**.
 | `im:=(im,im,usize)` | 1 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `im:=(im,usize)` | 5 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `im:=(imt,im,usize)` | 2 | 0 | 0 | 0 | 0 | 0 | not applicable |
+| `im:=im` | 1 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `im:=m` | 1 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `m:=()` | 2 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `m:=(m,m)` | 5 | 0 | 0 | 0 | 0 | 0 | not applicable |
@@ -55,7 +56,7 @@ applicable**.
 | `usize:=s` | 1 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `v:=()` | 3 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `v:=(cptr,cptr,sImm)` | 1 | 0 | 0 | 0 | 0 | 0 | not applicable |
-| `v:=(cptr,vidx,sImm)` | 2 | 1 | 1 | 1 | 32 | 32 | benchmarked |
+| `v:=(cptr,vidx,sImm)` | 2 | 2 | 9 | 9 | 134 | 66 | gap |
 | `v:=(lanes<s>)` | 1 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `v:=(m,cptr)` | 4 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `v:=(m,cptr,v)` | 2 | 0 | 0 | 0 | 0 | 0 | not applicable |
@@ -104,14 +105,14 @@ benchmark workload.
 | masked primitive | 52 | 1 | 40 | 0 | gap |
 | representation-changing result | 16 | 0 | 0 | 0 | not applicable |
 | cross-lane semantics | 22 | 9 | 11719 | 364 | gap |
-| caller-unsafe implementation | 33 | 5 | 676 | 32 | gap |
-| compile-time immediate operand | 21 | 6 | 5102 | 221 | gap |
+| caller-unsafe implementation | 33 | 6 | 778 | 66 | gap |
+| compile-time immediate operand | 21 | 7 | 5204 | 255 | gap |
 | lane-list operand | 1 | 0 | 0 | 0 | not applicable |
-| generic SIMD-type parameter | 11 | 5 | 1874 | 32 | gap |
+| generic SIMD-type parameter | 11 | 6 | 1976 | 66 | gap |
 | boolean attribute axis | 21 | 2 | 564 | 0 | gap |
-| sized-vector implementation | 176 | 0 | 0 | 0 | not applicable |
+| sized-vector implementation | 177 | 0 | 0 | 0 | not applicable |
 | scalable-vector implementation | 174 | 6 | 9483 | 517 | gap |
-| opt-in compiler header implementation | 181 | 5 | 11823 | 688 | gap |
+| opt-in compiler header implementation | 182 | 5 | 11823 | 688 | gap |
 
 ## Audit issue counts
 
@@ -120,4 +121,4 @@ Exact stable issue identities are stored in
 
 | Kind | Count |
 |---|---:|
-| `coverage-gap` | 12660 |
+| `coverage-gap` | 12728 |

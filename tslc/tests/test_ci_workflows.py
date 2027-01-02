@@ -197,7 +197,8 @@ def test_build_tests_run_completely_and_without_skips() -> None:
     assert '--shard "${{ matrix.shard }}/4"' in section
     assert "--run-generated-builds" in section
     assert "--forbid-skips" in section
-    assert "tslc/tests/test_build_verify.py\n" in section
+    assert "tslc/tests/test_build_verify.py \\\n" in section
+    assert "tslc/tests/test_value_tests.py\n" in section
 
 
 def test_pytest_options_split_a_run_and_turn_skips_into_failures(

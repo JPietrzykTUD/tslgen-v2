@@ -36,6 +36,7 @@ from tslc.value_tests._pattern_base import (
     ValueTestCaseContext,
     ValueTestPrimitiveContext,
     fixed_input_hardware_cases,
+    hardware_constant_cases,
     hardware_differential_cases,
     hardware_fuzz_cases,
 )
@@ -107,8 +108,6 @@ class _GenericGoldenPattern(_BasePattern):
         return tuple(plans)
 
     def fuzz_cases(self, context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
-        if "vidx" in context.specs[0].param_kinds:
-            return ()
         return hardware_fuzz_cases(context)
 
 class _MaskedPattern(_BasePattern):
@@ -205,6 +204,11 @@ class _VectorConstantPattern(_BasePattern):
             context.specs,
         )
         return (plan,) if plan is not None else ()
+
+    def hardware_cases(
+        self, context: ValueTestPrimitiveContext
+    ) -> tuple[ValueTestCasePlan, ...]:
+        return hardware_constant_cases(context)
 
 @dataclass(frozen=True, slots=True)
 class _SimpleShapePattern(_BasePattern):
@@ -322,6 +326,9 @@ class _IndexedScalarPattern(_BasePattern):
         )
         return (plan,) if plan is not None else ()
 
+    def fuzz_cases(self, context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
+        return hardware_fuzz_cases(context)
+
 
 class _MaskCountPattern(_BasePattern):
     def matches(self, specs: tuple[LoweredSpecialization, ...]) -> bool:
@@ -426,7 +433,11 @@ class _MaskedScalarVectorPattern(_BasePattern):
                 context.backend,
             )
         )
+        plans.extend(hardware_differential_cases(context))
         return tuple(plans)
+
+    def fuzz_cases(self, context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
+        return hardware_fuzz_cases(context)
 
 @dataclass(frozen=True, slots=True)
 class _ImmediatePattern(_BasePattern):
@@ -487,6 +498,9 @@ class _ImmediatePattern(_BasePattern):
         )
         plans.extend(hardware_differential_cases(context))
         return tuple(plans)
+
+    def fuzz_cases(self, context: ValueTestPrimitiveContext) -> tuple[ValueTestCasePlan, ...]:
+        return hardware_fuzz_cases(context)
 
 __all__ = (
     "_GenericGoldenPattern",
