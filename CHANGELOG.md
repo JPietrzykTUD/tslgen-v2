@@ -60,9 +60,8 @@ VS Code extension have independent version lines.
   including its 128- and 256-bit forms.
 - `mask_binary_not` set bits above the lane count for 2- and 4-lane masks on the
   128- and 256-bit AVX-512 forms.
-- `to_mask` kept such bits from its input on the same forms. With such a mask,
-  `mask_population_count` counted lanes that do not exist, and `compress_store`
-  could overwrite memory behind the values that it stores.
+- `to_mask` kept such bits from its input on the same forms, and
+  `mask_population_count` then counted lanes that do not exist.
 - `min` and `max` compared unsigned lanes as signed on WebAssembly.
 - `load_mask_repr` with `packed=true` converted the first element to a mask
   instead of reading the mask bits. It returned wrong masks for 8-bit integers,
@@ -155,6 +154,8 @@ VS Code extension have independent version lines.
   `table_lookup`, and `convert_up`, keep them on the stack and no longer request
   memory on every call. Eleven of them became 1.7 to 7 times as fast on a RISC-V
   processor with 256-bit vectors.
+- `<tsl.hpp>` no longer includes `<vector>` for SVE and RVV. Code that uses
+  `std::vector` has to include it itself.
 - Unsuffixed calls have an explicit no-hidden-sanitization contract. C++ states
   caller obligations in documentation; Rust exposes an `unsafe fn` exactly when
   a catastrophic obligation remains with the caller.
