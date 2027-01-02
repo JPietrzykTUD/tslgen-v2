@@ -99,9 +99,9 @@ extensions or LMULs, or stable Rust SVE/RVV.
 ## Stable callable universe
 
 - Scalar types: `si8`, `si16`, `si32`, `si64`, `ui8`, `ui16`, `ui32`, `ui64`, `f32`, `f64`.
-- Primitive callable families: 185.
+- Primitive callable families: 186.
 - Algorithm callable families: 44.
-- Accelerated-core callable families: 177.
+- Accelerated-core callable families: 178.
 - Portable utility callable families: 7.
 - Portable utility names: `allocate`, `allocate_aligned`, `custom_sequence`, `deallocate`, `memory_cp`, `sequence`, `to_ostream`.
 - Fixed-shape signature kinds: `lanes<s>`, `s[]`.
@@ -110,7 +110,7 @@ The exact callable-family records below are projected from
 `coverage/tsl-v1-public-api.json`; generated projects also carry their
 scope-exact backend declaration manifests.
 
-Public-API baseline SHA-256: `b65c88cff829ad59dc7620f829b0fcf3317f7defe734c559a0a73db3afc20c95`.
+Public-API baseline SHA-256: `c71eaf874b8905f0a251e18195e03a07171090b69096d8181ba25bb659046a17`.
 
 ### Primitive callable families
 
@@ -299,6 +299,7 @@ Public-API baseline SHA-256: `b65c88cff829ad59dc7620f829b0fcf3317f7defe734c559a0
 | `to_mask#m:=im` | no | no | operation |
 | `to_ostream#o:=(o,v,s)` | no | no | not yet annotated |
 | `to_vector#v:=m` | no | no | not yet annotated |
+| `trim_imask#im:=im` | no | no | not yet annotated |
 | `tzc#usize:=m` | no | no | not yet annotated |
 | `unequal_zero[value=zero]#m:=v` | no | no | not yet annotated |
 
@@ -313,8 +314,8 @@ Public-API baseline SHA-256: `b65c88cff829ad59dc7620f829b0fcf3317f7defe734c559a0
 ### Reviewed target-slot exclusions
 
 - `TSL-V1-RUNTIME-SCALABLE-FIXED-WIDTH-REPRESENTATION` (sve, rvv/cpp; concat#v:=(v,v)->extension:ToExtension, extract[cast=reinterpret]#v:=(v,sImm)->extension:ToExtension, insert[cast=reinterpret]#v:=(vt,v,sImm)->extension:ToExtension, resize_down#v:=v->extension:ToExtension, resize_up_undef[value=undef]#v:=v->extension:ToExtension, resize_up_zero[value=zero]#v:=v->extension:ToExtension; types all): The callable changes between statically ordered register widths and has no truthful meaning for one runtime-scalable register type.
-- `TSL-V1-RUNTIME-SCALABLE-NO-INTEGRAL-MASK` (sve, rvv/cpp; extract_imask#im:=(im,usize)->base:ToBase, extract_imask#im:=(im,usize)->extension:ToExtension, insert_imask#im:=(imt,im,usize)->base:ToBase, insert_imask#im:=(imt,im,usize)->extension:ToExtension, overlay_imask#im:=(im,im,usize), shift_left_imask#im:=(im,usize), shift_right_imask#im:=(im,usize), test_imask#im:=(im,usize), to_integral#im:=m, to_mask#m:=im; types all): An integral mask is one integer with a bit for every lane, and no integer is sure to have enough bits for a register whose size is known only at run time.
-- `TSL-V1-NO-INTEGRAL-MASK-ABOVE-64-LANES` (rvv1024m4, rvv1024m1/cpp; overlay_imask#im:=(im,im,usize), shift_left_imask#im:=(im,usize), shift_right_imask#im:=(im,usize), test_imask#im:=(im,usize), to_integral#im:=m, to_mask#m:=im; types si8, ui8): An integral mask is one integer with a bit for every lane, and these registers have 128 lanes of 8 bits.
+- `TSL-V1-RUNTIME-SCALABLE-NO-INTEGRAL-MASK` (sve, rvv/cpp; extract_imask#im:=(im,usize)->base:ToBase, extract_imask#im:=(im,usize)->extension:ToExtension, insert_imask#im:=(imt,im,usize)->base:ToBase, insert_imask#im:=(imt,im,usize)->extension:ToExtension, overlay_imask#im:=(im,im,usize), shift_left_imask#im:=(im,usize), shift_right_imask#im:=(im,usize), test_imask#im:=(im,usize), to_integral#im:=m, to_mask#m:=im, trim_imask#im:=im; types all): An integral mask is one integer with a bit for every lane, and no integer is sure to have enough bits for a register whose size is known only at run time.
+- `TSL-V1-NO-INTEGRAL-MASK-ABOVE-64-LANES` (rvv1024m4, rvv1024m1/cpp; overlay_imask#im:=(im,im,usize), shift_left_imask#im:=(im,usize), shift_right_imask#im:=(im,usize), test_imask#im:=(im,usize), to_integral#im:=m, to_mask#m:=im, trim_imask#im:=im; types si8, ui8): An integral mask is one integer with a bit for every lane, and these registers have 128 lanes of 8 bits.
 - `TSL-V1-NO-INTEGRAL-MASK-ABOVE-64-LANES` (rvv1024m4, rvv1024m1/cpp; extract_imask#im:=(im,usize)->base:ToBase; types si8, ui8): An integral mask is one integer with a bit for every lane, and these registers have 128 lanes of 8 bits.
 - `TSL-V1-NO-INTEGRAL-MASK-ABOVE-64-LANES` (rvv1024m1/cpp; extract_imask#im:=(im,usize)->extension:ToExtension; types si8, ui8): An integral mask is one integer with a bit for every lane, and these registers have 128 lanes of 8 bits.
 - `TSL-V1-NO-INTEGRAL-MASK-ABOVE-64-LANES` (rvv1024m4, rvv1024m1/cpp; insert_imask#im:=(imt,im,usize)->base:ToBase; types si16, ui16): An integral mask is one integer with a bit for every lane, and these registers have 128 lanes of 8 bits.
@@ -358,7 +359,7 @@ This conservative default prevents incomplete semantic annotations from
 silently weakening the quality gate. A fallback in that set is forbidden
 unless its exact identity is a
 reviewed exception with correctness and performance evidence. There are
-currently 52 exceptions.
+currently 53 exceptions.
 Their review record is `supplementary/release/tsl-v1-fallback-review.md`.
 
 The coarse implementation-state meanings are:

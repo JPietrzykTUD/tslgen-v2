@@ -3822,6 +3822,18 @@
         "source_contract_sha256": "f08f8d016be7670df0d0a841692268a35ffd96200937e65d12aa1fb87ac746e0"
       },
       {
+        "identity": "trim_imask#im:=im",
+        "name": "trim_imask",
+        "signature": "im:=im",
+        "attributes": {},
+        "result_target": [],
+        "overload": null,
+        "checked_companion": false,
+        "semantic_categories": [],
+        "fixed_shape_only": false,
+        "source_contract_sha256": "9b22dc6e25940ba34061f6773abee81728887d818eae1df934ae1bbe1b1cb813"
+      },
+      {
         "identity": "tzc#usize:=m",
         "name": "tzc",
         "signature": "usize:=m",
@@ -3941,7 +3953,8 @@
           "shift_right_imask#im:=(im,usize)",
           "test_imask#im:=(im,usize)",
           "to_integral#im:=m",
-          "to_mask#m:=im"
+          "to_mask#m:=im",
+          "trim_imask#im:=im"
         ],
         "type_tags": [],
         "reason_id": "TSL-V1-RUNTIME-SCALABLE-NO-INTEGRAL-MASK",
@@ -3959,7 +3972,8 @@
           "shift_right_imask#im:=(im,usize)",
           "test_imask#im:=(im,usize)",
           "to_integral#im:=m",
-          "to_mask#m:=im"
+          "to_mask#m:=im",
+          "trim_imask#im:=im"
         ],
         "type_tags": [
           "si8",
@@ -4386,6 +4400,7 @@
       "to_integral#im:=m",
       "to_mask#m:=im",
       "to_vector#v:=m",
+      "trim_imask#im:=im",
       "tzc#usize:=m",
       "unequal_zero[value=zero]#m:=v"
     ],
@@ -4401,10 +4416,10 @@
     "public_api_baseline": {
       "path": "coverage/tsl-v1-public-api.json",
       "schema_version": 4,
-      "sha256": "b65c88cff829ad59dc7620f829b0fcf3317f7defe734c559a0a73db3afc20c95",
+      "sha256": "c71eaf874b8905f0a251e18195e03a07171090b69096d8181ba25bb659046a17",
       "exact_declaration_counts": {
-        "cpp": 9831,
-        "rust": 13330
+        "cpp": 9866,
+        "rust": 13351
       }
     }
   },
@@ -4498,6 +4513,7 @@
       "shift_left_imask#im:=(im,usize)",
       "shift_right_imask#im:=(im,usize)",
       "table_lookup#v:=(v,vidx,v)",
+      "trim_imask#im:=im",
       "tzc#usize:=m"
     ]
   },

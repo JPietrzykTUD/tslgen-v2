@@ -15,7 +15,7 @@ manifest hashes, candidate IDs/body hashes, and policy mapping hashes live in
 - **5600 selected variant slots** are accounted for.
 - **116 benchmark reports** are emitted.
 - **Policy-mapped reports: 1**; **report-only: 115**.
-- **0 signature shapes benchmarked**, **54 not applicable**, **15 gaps**.
+- **0 signature shapes benchmarked**, **55 not applicable**, **15 gaps**.
 - **5487 strict audit issues**.
 
 ## Signature shapes
@@ -25,6 +25,7 @@ manifest hashes, candidate IDs/body hashes, and policy mapping hashes live in
 | `im:=(im,im,usize)` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `im:=(im,usize)` | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `im:=(imt,im,usize)` | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
+| `im:=im` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `im:=m` | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `m:=()` | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
 | `m:=(m,m)` | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | not applicable |
@@ -104,7 +105,7 @@ manifest hashes, candidate IDs/body hashes, and policy mapping hashes live in
 | lane-list operand | 1 | 0 | 0 | 0 | not applicable |
 | generic SIMD-type parameter | 11 | 6 | 1752 | 0 | gap |
 | boolean attribute axis | 21 | 2 | 564 | 0 | gap |
-| sized-vector implementation | 176 | 0 | 0 | 0 | not applicable |
+| sized-vector implementation | 177 | 0 | 0 | 0 | not applicable |
 | scalable-vector implementation | 174 | 6 | 781 | 12 | gap |
 | opt-in compiler header implementation | 0 | 0 | 0 | 0 | not applicable |
 

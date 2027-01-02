@@ -7982,6 +7982,26 @@
       "preconditions": []
     },
     {
+      "name": "trim_imask",
+      "signature": "im:=im",
+      "parameters": [
+        "mask"
+      ],
+      "attributes": {},
+      "result_target": [],
+      "immediate_parameters": [],
+      "generic_parameters": [],
+      "parameter_type_rules": [],
+      "overload": null,
+      "operation": null,
+      "arithmetic": null,
+      "memory": null,
+      "conversion": null,
+      "shift": null,
+      "checked_source_contract": false,
+      "preconditions": []
+    },
+    {
       "name": "tzc",
       "signature": "usize:=m",
       "parameters": [
@@ -567703,6 +567723,1696 @@
             }
           ],
           "result_type": "typename Vec::register_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:avx",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:avx2",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:cannonlake",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:cascadelake",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:cascadelake-oneapi",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:cooperlake",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:cooperlake-oneapi",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:icelake_rockerlake",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:icelake_rockerlake-oneapi",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:kml",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:knl",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:neon",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:rvv",
+            "header:base",
+            "guard:(defined(__riscv_vector) && (__riscv_vector == 1))"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:rvv1024m1",
+            "header:base",
+            "guard:(defined(__riscv_vector) && (__riscv_vector == 1)) && (defined(__riscv_v_fixed_vlen) && (__riscv_v_fixed_vlen == 1024))"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:rvv1024m4",
+            "header:base",
+            "guard:(defined(__riscv_vector) && (__riscv_vector == 1)) && (defined(__riscv_v_fixed_vlen) && (__riscv_v_fixed_vlen == 256))"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:rvv128mf2",
+            "header:base",
+            "guard:(defined(__riscv_vector) && (__riscv_vector == 1)) && (defined(__riscv_v_fixed_vlen) && (__riscv_v_fixed_vlen == 256))"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:rvv256m1",
+            "header:base",
+            "guard:(defined(__riscv_vector) && (__riscv_vector == 1)) && (defined(__riscv_v_fixed_vlen) && (__riscv_v_fixed_vlen == 256))"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:rvv512m2",
+            "header:base",
+            "guard:(defined(__riscv_vector) && (__riscv_vector == 1)) && (defined(__riscv_v_fixed_vlen) && (__riscv_v_fixed_vlen == 256))"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:rvv512mf2",
+            "header:base",
+            "guard:(defined(__riscv_vector) && (__riscv_vector == 1)) && (defined(__riscv_v_fixed_vlen) && (__riscv_v_fixed_vlen == 1024))"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:sapphire_emerald_granite_rapids",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:sapphire_emerald_granite_rapids-oneapi",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:scalar",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:skylake",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:skylake-oneapi",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:sse",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:sse2",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:sse3",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:sve",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:sve128",
+            "header:base",
+            "guard:(defined(__ARM_FEATURE_SVE_BITS) && (__ARM_FEATURE_SVE_BITS == 128))"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:sve256",
+            "header:base",
+            "guard:(defined(__ARM_FEATURE_SVE_BITS) && (__ARM_FEATURE_SVE_BITS == 256))"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:sve512",
+            "header:base",
+            "guard:(defined(__ARM_FEATURE_SVE_BITS) && (__ARM_FEATURE_SVE_BITS == 512))"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:tigerlake",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:wasm32-simd128",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:zen4",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
+          "specifiers": [
+            "inline"
+          ],
+          "attributes": [],
+          "noexcept": false,
+          "trailing_return": false,
+          "alias_target": null,
+          "type_form": null,
+          "underlying_type": null,
+          "enumerators": [],
+          "qualifiers": [],
+          "type_spelling": null,
+          "value": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "tsl::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "tsl",
+          "reachability": [
+            "tsl.hpp",
+            "profile:zen5",
+            "header:base"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "template_parameters": [
+            {
+              "name": "Vec",
+              "kind": "type",
+              "type": null,
+              "default": null,
+              "constraint": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "typename Vec::imask_type",
+              "role": "signature:im",
+              "declaration": null
+            }
+          ],
+          "result_type": "typename Vec::imask_type",
           "specifiers": [
             "inline"
           ],
@@ -1495764,6 +1497474,1187 @@
           "classification_scope": "exact"
         },
         {
+          "identity": "crate::profile::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "crate::profile",
+          "reachability": [
+            "crate",
+            "profile",
+            "selection:avx",
+            "target-arch:x86_64",
+            "target-features:avx,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512fp16,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,avx512vnni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,avx512vnni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vl,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512cd,avx512f,avx512vpopcntdq,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512cd,avx512f,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,rdrand,sse,sse2,sse4.1,sse4.2,ssse3"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "visibility": "pub",
+          "generic_parameters": [
+            {
+              "name": "S",
+              "kind": "type",
+              "declaration": "S: detail::primitives::Trim_imaskImpl",
+              "bounds": [
+                "detail::primitives::Trim_imaskImpl"
+              ],
+              "type": null,
+              "default": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "S::ImaskType",
+              "role": "signature:im",
+              "receiver": false
+            }
+          ],
+          "where_predicates": [],
+          "where_inline": true,
+          "result_type": "S::ImaskType",
+          "result_form": "direct",
+          "attributes": [],
+          "unsafe": false,
+          "const": false,
+          "type_spelling": null,
+          "value": null,
+          "type_form": null,
+          "alias_target": null,
+          "supertraits": [],
+          "associated_items": [],
+          "enumerators": [],
+          "reexport_target": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "crate::profile::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "crate::profile",
+          "reachability": [
+            "crate",
+            "profile",
+            "selection:avx2",
+            "target-arch:x86_64",
+            "target-features:avx,avx2,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512fp16,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,avx512vnni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,avx512vnni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vl,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512cd,avx512f,avx512vpopcntdq,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512cd,avx512f,rdrand,sse,sse2,sse4.1,sse4.2,ssse3"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "visibility": "pub",
+          "generic_parameters": [
+            {
+              "name": "S",
+              "kind": "type",
+              "declaration": "S: detail::primitives::Trim_imaskImpl",
+              "bounds": [
+                "detail::primitives::Trim_imaskImpl"
+              ],
+              "type": null,
+              "default": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "S::ImaskType",
+              "role": "signature:im",
+              "receiver": false
+            }
+          ],
+          "where_predicates": [],
+          "where_inline": true,
+          "result_type": "S::ImaskType",
+          "result_form": "direct",
+          "attributes": [],
+          "unsafe": false,
+          "const": false,
+          "type_spelling": null,
+          "value": null,
+          "type_form": null,
+          "alias_target": null,
+          "supertraits": [],
+          "associated_items": [],
+          "enumerators": [],
+          "reexport_target": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "crate::profile::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "crate::profile",
+          "reachability": [
+            "crate",
+            "profile",
+            "selection:cannonlake",
+            "target-arch:x86_64",
+            "target-features:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vl,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512fp16,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,avx512vnni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,avx512vnni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "visibility": "pub",
+          "generic_parameters": [
+            {
+              "name": "S",
+              "kind": "type",
+              "declaration": "S: detail::primitives::Trim_imaskImpl",
+              "bounds": [
+                "detail::primitives::Trim_imaskImpl"
+              ],
+              "type": null,
+              "default": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "S::ImaskType",
+              "role": "signature:im",
+              "receiver": false
+            }
+          ],
+          "where_predicates": [],
+          "where_inline": true,
+          "result_type": "S::ImaskType",
+          "result_form": "direct",
+          "attributes": [],
+          "unsafe": false,
+          "const": false,
+          "type_spelling": null,
+          "value": null,
+          "type_form": null,
+          "alias_target": null,
+          "supertraits": [],
+          "associated_items": [],
+          "enumerators": [],
+          "reexport_target": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "crate::profile::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "crate::profile",
+          "reachability": [
+            "crate",
+            "profile",
+            "selection:cascadelake",
+            "target-arch:x86_64",
+            "target-features:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,avx512vnni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512fp16,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,avx512vnni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "visibility": "pub",
+          "generic_parameters": [
+            {
+              "name": "S",
+              "kind": "type",
+              "declaration": "S: detail::primitives::Trim_imaskImpl",
+              "bounds": [
+                "detail::primitives::Trim_imaskImpl"
+              ],
+              "type": null,
+              "default": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "S::ImaskType",
+              "role": "signature:im",
+              "receiver": false
+            }
+          ],
+          "where_predicates": [],
+          "where_inline": true,
+          "result_type": "S::ImaskType",
+          "result_form": "direct",
+          "attributes": [],
+          "unsafe": false,
+          "const": false,
+          "type_spelling": null,
+          "value": null,
+          "type_form": null,
+          "alias_target": null,
+          "supertraits": [],
+          "associated_items": [],
+          "enumerators": [],
+          "reexport_target": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "crate::profile::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "crate::profile",
+          "reachability": [
+            "crate",
+            "profile",
+            "selection:cooperlake",
+            "target-arch:x86_64",
+            "target-features:avx,avx2,avx512bf16,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,avx512vnni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512fp16,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "visibility": "pub",
+          "generic_parameters": [
+            {
+              "name": "S",
+              "kind": "type",
+              "declaration": "S: detail::primitives::Trim_imaskImpl",
+              "bounds": [
+                "detail::primitives::Trim_imaskImpl"
+              ],
+              "type": null,
+              "default": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "S::ImaskType",
+              "role": "signature:im",
+              "receiver": false
+            }
+          ],
+          "where_predicates": [],
+          "where_inline": true,
+          "result_type": "S::ImaskType",
+          "result_form": "direct",
+          "attributes": [],
+          "unsafe": false,
+          "const": false,
+          "type_spelling": null,
+          "value": null,
+          "type_form": null,
+          "alias_target": null,
+          "supertraits": [],
+          "associated_items": [],
+          "enumerators": [],
+          "reexport_target": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "crate::profile::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "crate::profile",
+          "reachability": [
+            "crate",
+            "profile",
+            "selection:fallback",
+            "excludes:aarch64:neon",
+            "excludes:wasm32:simd128",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512fp16,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,avx512vnni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,avx512vnni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vl,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512cd,avx512f,avx512vpopcntdq,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512cd,avx512f,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:sse,sse2,ssse3",
+            "excludes:x86_64:sse,sse2",
+            "excludes:x86_64:sse"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "visibility": "pub",
+          "generic_parameters": [
+            {
+              "name": "S",
+              "kind": "type",
+              "declaration": "S: detail::primitives::Trim_imaskImpl",
+              "bounds": [
+                "detail::primitives::Trim_imaskImpl"
+              ],
+              "type": null,
+              "default": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "S::ImaskType",
+              "role": "signature:im",
+              "receiver": false
+            }
+          ],
+          "where_predicates": [],
+          "where_inline": true,
+          "result_type": "S::ImaskType",
+          "result_form": "direct",
+          "attributes": [],
+          "unsafe": false,
+          "const": false,
+          "type_spelling": null,
+          "value": null,
+          "type_form": null,
+          "alias_target": null,
+          "supertraits": [],
+          "associated_items": [],
+          "enumerators": [],
+          "reexport_target": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "crate::profile::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "crate::profile",
+          "reachability": [
+            "crate",
+            "profile",
+            "selection:icelake_rockerlake",
+            "target-arch:x86_64",
+            "target-features:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512fp16,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "visibility": "pub",
+          "generic_parameters": [
+            {
+              "name": "S",
+              "kind": "type",
+              "declaration": "S: detail::primitives::Trim_imaskImpl",
+              "bounds": [
+                "detail::primitives::Trim_imaskImpl"
+              ],
+              "type": null,
+              "default": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "S::ImaskType",
+              "role": "signature:im",
+              "receiver": false
+            }
+          ],
+          "where_predicates": [],
+          "where_inline": true,
+          "result_type": "S::ImaskType",
+          "result_form": "direct",
+          "attributes": [],
+          "unsafe": false,
+          "const": false,
+          "type_spelling": null,
+          "value": null,
+          "type_form": null,
+          "alias_target": null,
+          "supertraits": [],
+          "associated_items": [],
+          "enumerators": [],
+          "reexport_target": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "crate::profile::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "crate::profile",
+          "reachability": [
+            "crate",
+            "profile",
+            "selection:kml",
+            "target-arch:x86_64",
+            "target-features:avx,avx2,avx512cd,avx512f,avx512vpopcntdq,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512fp16,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,avx512vnni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,avx512vnni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vl,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,rdrand,sse,sse2,sse4.1,sse4.2,ssse3"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "visibility": "pub",
+          "generic_parameters": [
+            {
+              "name": "S",
+              "kind": "type",
+              "declaration": "S: detail::primitives::Trim_imaskImpl",
+              "bounds": [
+                "detail::primitives::Trim_imaskImpl"
+              ],
+              "type": null,
+              "default": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "S::ImaskType",
+              "role": "signature:im",
+              "receiver": false
+            }
+          ],
+          "where_predicates": [],
+          "where_inline": true,
+          "result_type": "S::ImaskType",
+          "result_form": "direct",
+          "attributes": [],
+          "unsafe": false,
+          "const": false,
+          "type_spelling": null,
+          "value": null,
+          "type_form": null,
+          "alias_target": null,
+          "supertraits": [],
+          "associated_items": [],
+          "enumerators": [],
+          "reexport_target": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "crate::profile::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "crate::profile",
+          "reachability": [
+            "crate",
+            "profile",
+            "selection:knl",
+            "target-arch:x86_64",
+            "target-features:avx,avx2,avx512cd,avx512f,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512fp16,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,avx512vnni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,avx512vnni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vl,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512cd,avx512f,avx512vpopcntdq,rdrand,sse,sse2,sse4.1,sse4.2,ssse3"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "visibility": "pub",
+          "generic_parameters": [
+            {
+              "name": "S",
+              "kind": "type",
+              "declaration": "S: detail::primitives::Trim_imaskImpl",
+              "bounds": [
+                "detail::primitives::Trim_imaskImpl"
+              ],
+              "type": null,
+              "default": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "S::ImaskType",
+              "role": "signature:im",
+              "receiver": false
+            }
+          ],
+          "where_predicates": [],
+          "where_inline": true,
+          "result_type": "S::ImaskType",
+          "result_form": "direct",
+          "attributes": [],
+          "unsafe": false,
+          "const": false,
+          "type_spelling": null,
+          "value": null,
+          "type_form": null,
+          "alias_target": null,
+          "supertraits": [],
+          "associated_items": [],
+          "enumerators": [],
+          "reexport_target": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "crate::profile::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "crate::profile",
+          "reachability": [
+            "crate",
+            "profile",
+            "selection:neon",
+            "target-arch:aarch64",
+            "target-features:neon"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "visibility": "pub",
+          "generic_parameters": [
+            {
+              "name": "S",
+              "kind": "type",
+              "declaration": "S: detail::primitives::Trim_imaskImpl",
+              "bounds": [
+                "detail::primitives::Trim_imaskImpl"
+              ],
+              "type": null,
+              "default": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "S::ImaskType",
+              "role": "signature:im",
+              "receiver": false
+            }
+          ],
+          "where_predicates": [],
+          "where_inline": true,
+          "result_type": "S::ImaskType",
+          "result_form": "direct",
+          "attributes": [],
+          "unsafe": false,
+          "const": false,
+          "type_spelling": null,
+          "value": null,
+          "type_form": null,
+          "alias_target": null,
+          "supertraits": [],
+          "associated_items": [],
+          "enumerators": [],
+          "reexport_target": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "crate::profile::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "crate::profile",
+          "reachability": [
+            "crate",
+            "profile",
+            "selection:sapphire_emerald_granite_rapids",
+            "target-arch:x86_64",
+            "target-features:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512fp16,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "visibility": "pub",
+          "generic_parameters": [
+            {
+              "name": "S",
+              "kind": "type",
+              "declaration": "S: detail::primitives::Trim_imaskImpl",
+              "bounds": [
+                "detail::primitives::Trim_imaskImpl"
+              ],
+              "type": null,
+              "default": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "S::ImaskType",
+              "role": "signature:im",
+              "receiver": false
+            }
+          ],
+          "where_predicates": [],
+          "where_inline": true,
+          "result_type": "S::ImaskType",
+          "result_form": "direct",
+          "attributes": [],
+          "unsafe": false,
+          "const": false,
+          "type_spelling": null,
+          "value": null,
+          "type_form": null,
+          "alias_target": null,
+          "supertraits": [],
+          "associated_items": [],
+          "enumerators": [],
+          "reexport_target": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "crate::profile::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "crate::profile",
+          "reachability": [
+            "crate",
+            "profile",
+            "selection:skylake",
+            "target-arch:x86_64",
+            "target-features:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512fp16,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,avx512vnni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,avx512vnni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vl,rdrand,sse,sse2,sse4.1,sse4.2,ssse3"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "visibility": "pub",
+          "generic_parameters": [
+            {
+              "name": "S",
+              "kind": "type",
+              "declaration": "S: detail::primitives::Trim_imaskImpl",
+              "bounds": [
+                "detail::primitives::Trim_imaskImpl"
+              ],
+              "type": null,
+              "default": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "S::ImaskType",
+              "role": "signature:im",
+              "receiver": false
+            }
+          ],
+          "where_predicates": [],
+          "where_inline": true,
+          "result_type": "S::ImaskType",
+          "result_form": "direct",
+          "attributes": [],
+          "unsafe": false,
+          "const": false,
+          "type_spelling": null,
+          "value": null,
+          "type_form": null,
+          "alias_target": null,
+          "supertraits": [],
+          "associated_items": [],
+          "enumerators": [],
+          "reexport_target": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "crate::profile::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "crate::profile",
+          "reachability": [
+            "crate",
+            "profile",
+            "selection:sse",
+            "target-arch:x86_64",
+            "target-features:sse",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512fp16,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,avx512vnni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,avx512vnni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vl,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512cd,avx512f,avx512vpopcntdq,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512cd,avx512f,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:sse,sse2,ssse3",
+            "excludes:x86_64:sse,sse2"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "visibility": "pub",
+          "generic_parameters": [
+            {
+              "name": "S",
+              "kind": "type",
+              "declaration": "S: detail::primitives::Trim_imaskImpl",
+              "bounds": [
+                "detail::primitives::Trim_imaskImpl"
+              ],
+              "type": null,
+              "default": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "S::ImaskType",
+              "role": "signature:im",
+              "receiver": false
+            }
+          ],
+          "where_predicates": [],
+          "where_inline": true,
+          "result_type": "S::ImaskType",
+          "result_form": "direct",
+          "attributes": [],
+          "unsafe": false,
+          "const": false,
+          "type_spelling": null,
+          "value": null,
+          "type_form": null,
+          "alias_target": null,
+          "supertraits": [],
+          "associated_items": [],
+          "enumerators": [],
+          "reexport_target": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "crate::profile::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "crate::profile",
+          "reachability": [
+            "crate",
+            "profile",
+            "selection:sse2",
+            "target-arch:x86_64",
+            "target-features:sse,sse2",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512fp16,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,avx512vnni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,avx512vnni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vl,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512cd,avx512f,avx512vpopcntdq,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512cd,avx512f,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:sse,sse2,ssse3"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "visibility": "pub",
+          "generic_parameters": [
+            {
+              "name": "S",
+              "kind": "type",
+              "declaration": "S: detail::primitives::Trim_imaskImpl",
+              "bounds": [
+                "detail::primitives::Trim_imaskImpl"
+              ],
+              "type": null,
+              "default": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "S::ImaskType",
+              "role": "signature:im",
+              "receiver": false
+            }
+          ],
+          "where_predicates": [],
+          "where_inline": true,
+          "result_type": "S::ImaskType",
+          "result_form": "direct",
+          "attributes": [],
+          "unsafe": false,
+          "const": false,
+          "type_spelling": null,
+          "value": null,
+          "type_form": null,
+          "alias_target": null,
+          "supertraits": [],
+          "associated_items": [],
+          "enumerators": [],
+          "reexport_target": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "crate::profile::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "crate::profile",
+          "reachability": [
+            "crate",
+            "profile",
+            "selection:sse3",
+            "target-arch:x86_64",
+            "target-features:sse,sse2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512fp16,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,avx512vnni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,avx512vnni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vl,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512bw,avx512cd,avx512dq,avx512f,avx512vl,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512cd,avx512f,avx512vpopcntdq,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,avx512cd,avx512f,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,avx2,rdrand,sse,sse2,sse4.1,sse4.2,ssse3",
+            "excludes:x86_64:avx,sse,sse2,sse4.1,sse4.2,ssse3"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "visibility": "pub",
+          "generic_parameters": [
+            {
+              "name": "S",
+              "kind": "type",
+              "declaration": "S: detail::primitives::Trim_imaskImpl",
+              "bounds": [
+                "detail::primitives::Trim_imaskImpl"
+              ],
+              "type": null,
+              "default": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "S::ImaskType",
+              "role": "signature:im",
+              "receiver": false
+            }
+          ],
+          "where_predicates": [],
+          "where_inline": true,
+          "result_type": "S::ImaskType",
+          "result_form": "direct",
+          "attributes": [],
+          "unsafe": false,
+          "const": false,
+          "type_spelling": null,
+          "value": null,
+          "type_form": null,
+          "alias_target": null,
+          "supertraits": [],
+          "associated_items": [],
+          "enumerators": [],
+          "reexport_target": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "crate::profile::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "crate::profile",
+          "reachability": [
+            "crate",
+            "profile",
+            "selection:tigerlake",
+            "target-arch:x86_64",
+            "target-features:avx,avx2,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512fp16,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "visibility": "pub",
+          "generic_parameters": [
+            {
+              "name": "S",
+              "kind": "type",
+              "declaration": "S: detail::primitives::Trim_imaskImpl",
+              "bounds": [
+                "detail::primitives::Trim_imaskImpl"
+              ],
+              "type": null,
+              "default": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "S::ImaskType",
+              "role": "signature:im",
+              "receiver": false
+            }
+          ],
+          "where_predicates": [],
+          "where_inline": true,
+          "result_type": "S::ImaskType",
+          "result_form": "direct",
+          "attributes": [],
+          "unsafe": false,
+          "const": false,
+          "type_spelling": null,
+          "value": null,
+          "type_form": null,
+          "alias_target": null,
+          "supertraits": [],
+          "associated_items": [],
+          "enumerators": [],
+          "reexport_target": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "crate::profile::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "crate::profile",
+          "reachability": [
+            "crate",
+            "profile",
+            "selection:wasm32-simd128",
+            "target-arch:wasm32",
+            "target-features:simd128"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "visibility": "pub",
+          "generic_parameters": [
+            {
+              "name": "S",
+              "kind": "type",
+              "declaration": "S: detail::primitives::Trim_imaskImpl",
+              "bounds": [
+                "detail::primitives::Trim_imaskImpl"
+              ],
+              "type": null,
+              "default": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "S::ImaskType",
+              "role": "signature:im",
+              "receiver": false
+            }
+          ],
+          "where_predicates": [],
+          "where_inline": true,
+          "result_type": "S::ImaskType",
+          "result_form": "direct",
+          "attributes": [],
+          "unsafe": false,
+          "const": false,
+          "type_spelling": null,
+          "value": null,
+          "type_form": null,
+          "alias_target": null,
+          "supertraits": [],
+          "associated_items": [],
+          "enumerators": [],
+          "reexport_target": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "crate::profile::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "crate::profile",
+          "reachability": [
+            "crate",
+            "profile",
+            "selection:zen4",
+            "target-arch:x86_64",
+            "target-features:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq",
+            "excludes:x86_64:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512fp16,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "visibility": "pub",
+          "generic_parameters": [
+            {
+              "name": "S",
+              "kind": "type",
+              "declaration": "S: detail::primitives::Trim_imaskImpl",
+              "bounds": [
+                "detail::primitives::Trim_imaskImpl"
+              ],
+              "type": null,
+              "default": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "S::ImaskType",
+              "role": "signature:im",
+              "receiver": false
+            }
+          ],
+          "where_predicates": [],
+          "where_inline": true,
+          "result_type": "S::ImaskType",
+          "result_form": "direct",
+          "attributes": [],
+          "unsafe": false,
+          "const": false,
+          "type_spelling": null,
+          "value": null,
+          "type_form": null,
+          "alias_target": null,
+          "supertraits": [],
+          "associated_items": [],
+          "enumerators": [],
+          "reexport_target": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "crate::profile::trim_imask#vector",
+          "name": "trim_imask",
+          "owner": "crate::profile",
+          "reachability": [
+            "crate",
+            "profile",
+            "selection:zen5",
+            "target-arch:x86_64",
+            "target-features:avx,avx2,avx512bf16,avx512bitalg,avx512bw,avx512cd,avx512dq,avx512f,avx512ifma,avx512vbmi,avx512vbmi2,avx512vl,avx512vnni,avx512vp2intersect,avx512vpopcntdq,gfni,rdrand,sse,sse2,sse4.1,sse4.2,ssse3,vaes,vpclmulqdq"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "vector:im=(im)",
+          "visibility": "pub",
+          "generic_parameters": [
+            {
+              "name": "S",
+              "kind": "type",
+              "declaration": "S: detail::primitives::Trim_imaskImpl",
+              "bounds": [
+                "detail::primitives::Trim_imaskImpl"
+              ],
+              "type": null,
+              "default": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "S::ImaskType",
+              "role": "signature:im",
+              "receiver": false
+            }
+          ],
+          "where_predicates": [],
+          "where_inline": true,
+          "result_type": "S::ImaskType",
+          "result_form": "direct",
+          "attributes": [],
+          "unsafe": false,
+          "const": false,
+          "type_spelling": null,
+          "value": null,
+          "type_form": null,
+          "alias_target": null,
+          "supertraits": [],
+          "associated_items": [],
+          "enumerators": [],
+          "reexport_target": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
           "identity": "crate::profile::tzc#vector",
           "name": "tzc",
           "owner": "crate::profile",
@@ -1498550,6 +1501441,39 @@
           "enumerators": [],
           "reexport_target": "tsl_facade::to_vector",
           "reexport_of": "crate::tsl_facade::to_vector#v:=(m)",
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "crate::trim_imask#im:=(im)",
+          "name": "trim_imask",
+          "owner": "crate",
+          "reachability": [
+            "crate"
+          ],
+          "stability": "stable",
+          "kind": "reexport",
+          "overload": "im:=(im):ordinary",
+          "visibility": "pub",
+          "generic_parameters": [],
+          "parameters": [],
+          "where_predicates": [],
+          "where_inline": false,
+          "result_type": null,
+          "result_form": "implicit-unit",
+          "attributes": [],
+          "unsafe": false,
+          "const": false,
+          "type_spelling": null,
+          "value": null,
+          "type_form": null,
+          "alias_target": null,
+          "supertraits": [],
+          "associated_items": [],
+          "enumerators": [],
+          "reexport_target": "tsl_facade::trim_imask",
+          "reexport_of": "crate::tsl_facade::trim_imask#im:=(im)",
           "checked_of": null,
           "error_form": null,
           "classification_scope": "exact"
@@ -1503685,6 +1506609,70 @@
           ],
           "where_inline": false,
           "result_type": "Simd<T, N>",
+          "result_form": "direct",
+          "attributes": [
+            "#[inline]",
+            "#[must_use]",
+            "#[allow(private_bounds)]"
+          ],
+          "unsafe": false,
+          "const": false,
+          "type_spelling": null,
+          "value": null,
+          "type_form": null,
+          "alias_target": null,
+          "supertraits": [],
+          "associated_items": [],
+          "enumerators": [],
+          "reexport_target": null,
+          "reexport_of": null,
+          "checked_of": null,
+          "error_form": null,
+          "classification_scope": "exact"
+        },
+        {
+          "identity": "crate::tsl_facade::trim_imask#im:=(im)",
+          "name": "trim_imask",
+          "owner": "crate::tsl_facade",
+          "reachability": [
+            "crate",
+            "opaque-facade"
+          ],
+          "stability": "stable",
+          "kind": "function",
+          "overload": "im:=(im):ordinary",
+          "visibility": "pub",
+          "generic_parameters": [
+            {
+              "name": "T",
+              "kind": "type",
+              "declaration": "T",
+              "bounds": [],
+              "type": null,
+              "default": null
+            },
+            {
+              "name": "N",
+              "kind": "const",
+              "declaration": "const N: usize",
+              "bounds": [],
+              "type": "usize",
+              "default": null
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mask",
+              "type": "u64",
+              "role": "signature:im",
+              "receiver": false
+            }
+          ],
+          "where_predicates": [
+            "T: SupportedSimd<N> + private::FacadePrimitiveFreeTrimImask<N>"
+          ],
+          "where_inline": false,
+          "result_type": "u64",
           "result_form": "direct",
           "attributes": [
             "#[inline]",
