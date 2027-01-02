@@ -178,6 +178,7 @@ def default_value_test_patterns(
         _simple(scalar_result_case, "usize", ("s",), support=support, differential=True),
         _MaskConversionPattern(scalar_result_case, "im", ("m",)),
         _TargetImaskPattern(),
+        _simple(scalar_result_case, "im", ("im",), support=support, differential=True),
         _simple(
             scalar_result_case,
             "im",

@@ -202,9 +202,21 @@ An integral mask (`Vec::imask_type`) is an unsigned integer with one bit for
 each lane. `to_integral`, `to_mask`, and the `*_imask` functions exist where one
 integer can hold all lanes. They are missing for runtime-scalable `sve` and
 `rvv`, and for the 128 lanes that `rvv1024m1` and `rvv1024m4` have for 8-bit
-types. `Vec::imask_type` is `void` there. `store_lane_bits` and
-`load_lane_bits` work for every vector. They keep one bit for each lane in
-memory, in `(Vec::lane_count() + 7) / 8` bytes:
+types. `Vec::imask_type` is `void` there.
+
+The type can have more bits than the vector has lanes, for example 8 bits for 2
+lanes. `to_integral` returns 0 in these bits and `to_mask` ignores them.
+`shift_left_imask` and `overlay_imask` can set them. That does no harm if you call
+`to_mask` next. Call `trim_imask` first if you use the number itself, for example
+to count its bits, to compare it, or to shift it back:
+
+```cpp
+const auto shifted = tsl::shift_left_imask<Vec>(tsl::to_integral<Vec>(mask), 1);
+const auto lanes_only = tsl::trim_imask<Vec>(shifted);
+```
+
+`store_lane_bits` and `load_lane_bits` work for every vector. They keep one bit
+for each lane in memory, in `(Vec::lane_count() + 7) / 8` bytes:
 
 ```cpp
 std::vector<std::uint8_t> bits((Vec::lane_count() + 7) / 8);

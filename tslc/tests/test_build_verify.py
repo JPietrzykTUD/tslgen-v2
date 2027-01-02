@@ -3616,7 +3616,7 @@ def test_imask_ops_build(data_root: Path, machine_profiles_path: Path, tmp_path:
     # The imask bit-manipulation ops operate on integral mask storage, not the element type.
     # `overlay_imask` preserves the former OR-overlay behavior; `insert_imask` and
     # `extract_imask` directly change mask width through a target vector type and replacement/
-    # normalized-window semantics. Both backends.
+    # normalized-window semantics. `trim_imask` clears the bits above the last lane. Both backends.
     result = generate_project(
         [data_root],
         machine_profiles_path=machine_profiles_path,

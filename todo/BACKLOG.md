@@ -16,7 +16,6 @@ Nothing left. The last item was [random tests for variable-length SVE and RISC-V
 | [Test runs on real SVE and RISC-V hardware](native-hardware-runs.md), which the final 1.0.0 needs | The official runs need the final release files. Rehearsals passed on the RISC-V board |
 | Document `tsl::span`, `tsl::simd` and the other core types of C++ | The documentation has no entry for them. Its generator reads `tsl_core.hpp`, which only includes other files |
 | Go once through the older plans in this folder | Nothing important should be hidden in them |
-| Decide: should `shift_left_imask` and `overlay_imask` drop the bits above the last lane? | Their contract keeps them, so the same call returns other numbers where the mask type has another width. `insert_imask` drops them. Dropping them everywhere is my proposal. It changes results that users may compare, so it has to happen before 1.0.0. Found on 1 January 2027 by the new random tests |
 
 ## After 1.0.0
 

@@ -1125,7 +1125,9 @@ prim<im:=(im,usize)> shift_right_imask(data, shift):
 prim<im:=(im,usize)> shift_left_imask(data, shift):
   brief_description "Shifts an integral mask value left by a scalar shift count."
   detailed_description """
-    Shifts an integral mask value left by a runtime scalar amount.
+    Shifts an integral mask value left by a runtime scalar amount. Bits that move
+    above the last lane stay set as far as the mask type has room for them. Use
+    `trim_imask` to clear them.
     """
   semantics """
     input: integral mask data, scalar shift

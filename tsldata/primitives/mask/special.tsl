@@ -184,12 +184,80 @@ prim<m:=(m,usize,usize)> set_mask_lane(mask, index, value):
             ));
           """
 
+prim<im:=im> trim_imask(mask):
+  brief_description "Clears the bits of an integral mask above the last lane."
+  detailed_description """
+    Keeps one bit for each lane and clears all higher bits. The mask type can have
+    more bits than the vector has lanes, for example 8 bits for 2 lanes. Such bits
+    can come from `shift_left_imask`, `overlay_imask`, or arithmetic on the number.
+    """
+  semantics """
+    input: integral mask mask
+    return mask & low_bits(lane_count)
+    """
+  tests:
+    - {tags [padding, edge], extension "sse", type "ui64", lane_count 2, case {inputs [254], expected 2}}
+    - {tags [padding, edge], extension "sse", type "f64", lane_count 2, case {inputs [255], expected 3}}
+    - {tags [padding, edge], extension "sse", type "ui32", lane_count 4, case {inputs [254], expected 14}}
+    - {tags [padding, edge], extension "sse", type "f32", lane_count 4, case {inputs [240], expected 0}}
+    - {tags [padding, edge], extension "avx2", type "si64", lane_count 4, case {inputs [254], expected 14}}
+    - {tags [all], extension "avx2", type "ui32", lane_count 8, case {inputs [255], expected 255}}
+    - {tags [all], extension "avx512", type "ui64", lane_count 8, case {inputs [255], expected 255}}
+    - {tags [all], extension "avx512", type "ui32", lane_count 16, case {inputs [65535], expected 65535}}
+    - {tags [all], extension "avx512", type "ui16", lane_count 32, case {inputs [4294967295], expected 4294967295}}
+    - {tags [all], extension "avx512", type "ui8", lane_count 64, case {inputs [18446744073709551615], expected 18446744073709551615}}
+    - {tags [clang, padding, edge], extension "clang_v128", type "f64", lane_count 2, case {inputs [254], expected 2}}
+    - {tags [clang, boolean, padding, edge], extension "clang_v128_bool", type "f64", lane_count 2, case {inputs [254], expected 2}}
+  impls:
+    [clang_v128, clang_v256, clang_v512, clang_v128_bool, clang_v256_bool, clang_v512_bool, avx512, avx2_vl, sse_vl, avx2, sse, neon, scalar, generic, oneapi_fpga, wasm128, sve128, sve256, sve512, rvv256m1, rvv512m2, rvv1024m4, rvv1024m1, rvv128mf2, rvv512mf2]:
+      arith:
+        prefer_fixed_native true
+        requires:
+          clang_v128 []
+          clang_v256 []
+          clang_v512 []
+          clang_v128_bool []
+          clang_v256_bool []
+          clang_v512_bool []
+          avx512 [avx512f]
+          avx2_vl [avx2, avx512f, avx512vl]
+          sse_vl [sse2, avx512f, avx512vl]
+          avx2 [avx]
+          sse [sse]
+          neon [neon]
+          scalar []
+          generic []
+          oneapi_fpga []
+          wasm128 [simd128]
+          sve128 [sve]
+          sve256 [sve]
+          sve512 [sve]
+          rvv256m1 [v]
+          rvv512m2 [v]
+          rvv1024m4 [v]
+          rvv1024m1 [v]
+          rvv128mf2 [v]
+          rvv512mf2 [v]
+        safety:
+          internal_unsafe false
+          caller_unsafe false
+          reasons []
+        implementation:
+          tsil """
+              complete(cast<static>(
+                vector::imask,
+                mask & cast<static>(vector::imask, helper<imask_low_bits>(value(vector::length)))
+              ));
+            """
+
 prim<im:=(im,im,usize)> overlay_imask(mask_a, mask_b, position):
   brief_description "Overlays one integral mask onto another at a runtime bit position."
   detailed_description """
     ORs the shifted bits of `mask_b` into `mask_a`. Existing set bits are never
     cleared; use `insert_imask` when the destination window must be replaced.
-    An out-of-range position leaves `mask_a` unchanged.
+    An out-of-range position leaves `mask_a` unchanged. Bits that move above the
+    last lane stay set as far as the mask type has room for them. Use
+    `trim_imask` to clear them.
     """
   semantics """
     input: integral masks mask_a and mask_b, size position

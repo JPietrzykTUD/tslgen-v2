@@ -40,6 +40,9 @@ VS Code extension have independent version lines.
   `Vec` can have on any processor.
 - `tsl::with_lane_bits<Vec>` in C++ passes the same words to a function and
   needs only one register of stack for runtime-sized vectors.
+- `trim_imask` clears the bits of an integral mask above the last lane. Such bits
+  exist where the mask type is wider than the vector has lanes, and
+  `shift_left_imask` and `overlay_imask` can set them.
 - A build can name its processor, for example with `-march=znver4`,
   `TSL_PROCESSOR=amd::zen4`, or the profile `zen4`. Functions with a faster version
   for that processor then use it. These are `compress_store` and `gather`. CMake prints
@@ -57,6 +60,9 @@ VS Code extension have independent version lines.
   including its 128- and 256-bit forms.
 - `mask_binary_not` set bits above the lane count for 2- and 4-lane masks on the
   128- and 256-bit AVX-512 forms.
+- `to_mask` kept such bits from its input on the same forms. With such a mask,
+  `mask_population_count` counted lanes that do not exist, and `compress_store`
+  could overwrite memory behind the values that it stores.
 - `min` and `max` compared unsigned lanes as signed on WebAssembly.
 - `load_mask_repr` with `packed=true` converted the first element to a mask
   instead of reading the mask bits. It returned wrong masks for 8-bit integers,

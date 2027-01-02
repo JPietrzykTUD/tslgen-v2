@@ -62,11 +62,11 @@ def _differential_fuzz(case: ValueTestCasePlan) -> str:
     hw_args = [""] * len(kinds)
     ref_args = [""] * len(kinds)
     shown: list[str] = []
-    # Bits above the lane count must stay clear in a mask result, which only holds when they are
-    # clear in its inputs. Vector results keep the noise there, to show that it is ignored.
+    # The noise above the lane count must not change a result. Only functions that move the bits
+    # of an integral mask could bring it into the lanes.
     lane_bits = (
         f" & 0x{(1 << lanes) - 1:X}"
-        if case.invocation.result_kind != "v" and lanes < 64
+        if differential.lane_bits_only and lanes < 64
         else ""
     )
     for index, position in enumerate(masks):

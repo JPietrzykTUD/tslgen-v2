@@ -119,8 +119,8 @@ def test_fuzz_renderer_compares_both_mask_conversions() -> None:
         "tsl::to_integral<Hw>(tsl::to_mask<Hw>("
         "static_cast<typename Hw::imask_type>(mask_bits0)))"
     ) in to_mask
-    # Bits above the lanes would be a wrong input here, as the result is compared above them.
-    assert "fuzz_mask(rng, iter) & 0xFFULL;" in to_mask
+    # The result is compared above the lanes too, so this shows that the noise there is dropped.
+    assert "fuzz_mask(rng, iter);" in to_mask
 
 
 def test_fuzz_renderer_handles_unary_arity() -> None:
@@ -156,7 +156,7 @@ def test_fuzz_renderer_zeros_inactive_masked_divisors_without_evaluating_them() 
     assert "else if (v1 == static_cast<int32_t>(0))" in code
 
 
-def test_fuzz_renderer_feeds_mask_operations_only_lane_bits() -> None:
+def test_fuzz_renderer_feeds_mask_operations_noisy_mask_bits() -> None:
     code = _differential_fuzz(
         _plan(
             result_kind="m",
@@ -166,7 +166,7 @@ def test_fuzz_renderer_feeds_mask_operations_only_lane_bits() -> None:
         )
     )
 
-    assert code.count("fuzz_mask(rng, iter) & 0xFFULL;") == 2
+    assert code.count("fuzz_mask(rng, iter);") == 2
     assert "tsl::mask_binary_and<Hw>(hm0, hm1)" in code
     assert "tsl::mask_binary_and<Ref>(rm0, rm1)" in code
     assert "mask_bits0=" in code and "mask_bits1=" in code
@@ -691,10 +691,44 @@ def test_fuzz_ignores_only_mask_bits_that_the_contract_leaves_open() -> None:
     plan = _plan(result_kind="im", call_name="shift_left_imask", param_kinds=("im", "usize"))
     assert plan.differential is not None
     open_bits = replace(plan, differential=replace(plan.differential, lane_bits_only=True))
+    # A shift would bring bits from above the lanes into them.
+    assert "fuzz_mask(rng, iter) & 0xFFULL;" in _differential_fuzz(open_bits)
+    assert "fuzz_mask(rng, iter);" in _differential_fuzz(plan)
+    assert "fuzz_mask(&mut rng, iteration) & 0xFF;" in _rust_differential_fuzz(open_bits)
+    assert "fuzz_mask(&mut rng, iteration);" in _rust_differential_fuzz(plan)
     assert "& 0xFFULL;\n    const auto ref" in _differential_fuzz(open_bits)
     assert "& 0xFFULL;\n    const auto ref" not in _differential_fuzz(plan)
     assert ") as u64 & 0xFF;" in _rust_differential_fuzz(open_bits)
     assert ") as u64 & 0xFF;" not in _rust_differential_fuzz(plan)
+
+
+def test_trim_imask_runs_with_bits_above_the_lanes(
+    data_root: Path, machine_profiles_path: Path
+) -> None:
+    result = generate_project(
+        [data_root],
+        machine_profiles_path=machine_profiles_path,
+        primitives=["trim_imask"],
+        profiles=["avx2"],
+        type_tags=["ui64"],
+        backends=["cpp", "rust"],
+        test_harness=True,
+        value_test_warnings=True,
+        value_test_fuzz=True,
+    )
+    assert not result.diagnostics, result.diagnostics
+    assert result.rendered is not None
+    artifacts = {item.logical_path: item.content for item in result.artifacts.artifacts}
+    for backend, suffix in (("cpp", ".cpp"), ("rust", ".rs")):
+        source = "\n".join(
+            content
+            for path, content in artifacts.items()
+            if path.startswith(f"{backend}/tests/values") and path.endswith(suffix)
+        )
+        assert "test_trim_imask_ui64_sse_padding_edge" in source
+        start = source.index("fuzz_diff_sse_trim_imask_ui64")
+        draw = next(line for line in source[start:].splitlines() if "fuzz_mask(" in line)
+        assert "0x3" not in draw
 
 
 def _hardware_cases(
@@ -830,7 +864,7 @@ def test_rust_fuzz_loop_checks_memory_behind_a_store() -> None:
     )
     assert "struct Destination([int32_t; 16]);" in code
     assert "for i in 0..16 { assert!(hw_out.0[i].lane_eq(ref_out.0[i])" in code
-    assert "fuzz_mask(&mut rng, iteration) & 0xFF;" in code
+    assert "fuzz_mask(&mut rng, iteration);" in code
 
 
 def test_cpp_spreads_many_tests_over_files(

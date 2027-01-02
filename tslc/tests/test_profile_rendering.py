@@ -428,7 +428,7 @@ def test_representative_project_shape_is_byte_stable(
     )
     expected = {
         "cpp/CMakeLists.txt": "c2a399a528f3dee176af9f2c576a1318e43b0fabc0b8354cae602729f0dd3f35",
-        "cpp/docs/input/tsl_api_docs.hpp": "5d793ee60abf7eb747ea52200678fee96ec5909250049c56db4c27e42d979ab4",
+        "cpp/docs/input/tsl_api_docs.hpp": "7469f1ded2b495bf9e13adca4f91ab663122adc291b8d0d9f4907701f57795e0",
         "cpp/include/tsl.hpp": "fdebd390b5777e6806b13f994ec33e3289bbf163cd91f9a3a6b183bbbc5ae5cb",
         "cpp/include/tsl_algorithm_detail_aggregate.hpp": "97520ffd902fbf7408cfe97de238b03dc3bb4ff4fa181f5d2a3d6623fdb91be8",
         "cpp/include/tsl_algorithm_detail_consume.hpp": "59938d6ce8907fd931931bccdfca0a12c7f435ef1ab4cf56ca84f4ef846f42d2",
@@ -440,12 +440,12 @@ def test_representative_project_shape_is_byte_stable(
         "cpp/include/tsl_algorithm_detail_select.hpp": "ddc7036aff252135e6f312b3b37726504bced2791f32ac263c14568bc338c9d5",
         "cpp/include/tsl_algorithm_detail_transform.hpp": "bae76ac37791a9be0ee51e59bb925da891e4b55208533cd6053196cc4cac1434",
         "cpp/include/tsl_primitives.hpp": "f46e96ae1f6b9c380454ab088c2c79031f7de0b9985e8f400868fb65dcd1cdda",
-        "cpp/include/tsl_scalar.hpp": "051cc3736303b3495393a94dc3b2d6ea5252c934dcc88d1096021c2c23a8331c",
+        "cpp/include/tsl_scalar.hpp": "37acc309a78bb734230b28ac7f16d327a2bddcb7425c2a1ec4b73967bae737e0",
         "cpp/tests/smoke_scalar.cpp": "a6ca86174b06389d9674c9f4aca347213d1774df171e1ef237aca7182e1dfccb",
         "rust/Cargo.toml": "994e9d912db23d0ba8d6f4763b54bdea83c838f6b8427af8e038be42b2f5f860",
         "rust/src/lib.rs": "c93adfa1f81739dcce7fcb241aa0cc7bb3720bb0bedb092cabd9b3bd28d1268f",
-        "rust/src/tsl_documentation.rs": "8a64918c29fa5e2231e4a19d4a7c670d172a7f57c8a033fda76efb010872353c",
-        "rust/src/tsl_scalar.rs": "2195b7199de887a2814530549b75ae41ca5575af060a0ad4bbd926d31aab1006",
+        "rust/src/tsl_documentation.rs": "bf36cf5fd6e2775b4bdd3832c444712636306e7dd35fd3ce8f56c4cf76829119",
+        "rust/src/tsl_scalar.rs": "5c5d38b22f5d2b96373e61485dda3a183b1d0528efda8b48f335de10994c17c9",
         "rust/tests/smoke.rs": "a4d108f502689e7f29ba5259e22779e8ef0afa36ab83c239022e2772d68d6b44",
     }
     actual = {

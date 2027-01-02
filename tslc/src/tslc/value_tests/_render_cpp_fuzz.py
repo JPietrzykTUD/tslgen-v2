@@ -88,11 +88,11 @@ def _differential_fuzz(case: ValueTestCasePlan) -> str:
         f"  std::uint64_t rng = {differential.fuzz_seed}ULL;",
         f"  for (std::size_t iter = 0; iter < {differential.fuzz_iterations}; ++iter) {{",
     ]
-    # Bits above the lane count must stay clear in a mask result, which only holds when they are
-    # clear in its inputs. Vector results keep the noise there, to show that it is ignored.
+    # The noise above the lane count must not change a result. Only functions that move the bits
+    # of an integral mask could bring it into the lanes.
     lane_bits = (
         f" & 0x{(1 << lanes) - 1:X}ULL"
-        if case.invocation.result_kind != "v" and lanes < 64
+        if differential.lane_bits_only and lanes < 64
         else ""
     )
     for mask_index, position in enumerate(mask_positions):
