@@ -154,6 +154,8 @@ VS Code extension have independent version lines.
   `table_lookup`, and `convert_up`, keep them on the stack and no longer request
   memory on every call. Eleven of them became 1.7 to 7 times as fast on a RISC-V
   processor with 256-bit vectors.
+- `<tsl.hpp>` no longer includes `<vector>` for SVE and RVV. Code that uses
+  `std::vector` has to include it itself.
 - Unsuffixed calls have an explicit no-hidden-sanitization contract. C++ states
   caller obligations in documentation; Rust exposes an `unsafe fn` exactly when
   a catastrophic obligation remains with the caller.
